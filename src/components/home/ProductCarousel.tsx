@@ -32,34 +32,34 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, viewAllLink, p
   const scroll = (direction: 'left' | 'right') => {
     if (scrollContainerRef.current) {
       const container = scrollContainerRef.current;
-      const scrollAmount = direction === 'left' ? 250 : -250;
+      const scrollAmount = direction === 'left' ? -300 : 300;
       container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     }
   };
 
   return (
     <div className={cn(
-      "py-8",
+      "py-10",
       variant === 'special' && "bg-gradient-to-r from-primary/5 to-secondary/5 rounded-2xl"
     )}>
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-2">
-            <Button 
-              onClick={() => scroll('right')} 
-              variant="outline" 
-              size="icon" 
-              className="h-9 w-9 rounded-full"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
+        <div className="flex justify-between items-center mb-8">
+          <div className="flex items-center gap-3">
             <Button 
               onClick={() => scroll('left')} 
               variant="outline" 
               size="icon" 
-              className="h-9 w-9 rounded-full"
+              className="h-10 w-10 rounded-full shadow-sm"
             >
               <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button 
+              onClick={() => scroll('right')} 
+              variant="outline" 
+              size="icon" 
+              className="h-10 w-10 rounded-full shadow-sm"
+            >
+              <ChevronRight className="h-5 w-5" />
             </Button>
           </div>
           
@@ -74,7 +74,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, viewAllLink, p
           
           <Link 
             to={viewAllLink} 
-            className="text-sm text-primary hover:text-primary/80 transition-colors"
+            className="text-sm text-primary hover:text-primary/80 transition-colors font-medium"
           >
             مشاهده همه
           </Link>
@@ -83,14 +83,14 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, viewAllLink, p
         <div 
           ref={scrollContainerRef}
           className="overflow-x-auto scrollbar-hide"
-          style={{ direction: 'ltr' }}
+          style={{ direction: 'ltr', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div 
-            className="flex flex-row-reverse gap-4 min-w-max pb-4" 
+            className="flex flex-row-reverse gap-5 min-w-max pb-4 px-2" 
             style={{ direction: 'rtl' }}
           >
             {products.map(product => (
-              <div key={product.id} className="min-w-[280px] max-w-[280px]">
+              <div key={product.id} className="min-w-[300px] max-w-[300px]">
                 <ProductCard product={product} variant={variant} />
               </div>
             ))}
