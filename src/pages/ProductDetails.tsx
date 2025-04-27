@@ -1,7 +1,6 @@
-
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Star, Heart, ShoppingCart, Share, MessageSquare, ChevronDown, ChevronUp, Plus, Minus } from 'lucide-react';
+import { Star, Heart, ShoppingCart, Share, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,7 +18,6 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   
-  // For now using mock data - would be replaced with API call
   const product = featuredProducts.find(p => p.id === Number(id));
 
   if (!product) return <div>محصول یافت نشد</div>;
@@ -29,14 +27,6 @@ const ProductDetails = () => {
       title: "به سبد خرید افزوده شد",
       description: `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
     });
-  };
-
-  const handleQuantityChange = (action: 'increase' | 'decrease') => {
-    if (action === 'increase') {
-      setQuantity(prev => prev + 1);
-    } else if (quantity > 1) {
-      setQuantity(prev => prev - 1);
-    }
   };
 
   return (
@@ -210,7 +200,7 @@ const ProductDetails = () => {
               <TabsTrigger value="comments">دیدگاه‌ها</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="details" className="mt-6">
+            <TabsContent value="details">
               <div className="space-y-6 text-right">
                 <h3 className="text-lg font-medium">مشخصات فنی</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -250,7 +240,7 @@ const ProductDetails = () => {
               </div>
             </TabsContent>
             
-            <TabsContent value="description" className="mt-6">
+            <TabsContent value="description">
               <div className="prose prose-lg max-w-none text-right">
                 <p>
                   لپ تاپ ایسوس مدل ROG Strix G18 یکی از قدرتمندترین لپ تاپ‌های گیمینگ موجود در بازار است. این لپ تاپ مجهز به پردازنده Intel Core i9-14900HX و کارت گرافیک NVIDIA RTX 4070 می‌باشد که عملکرد فوق‌العاده‌ای را برای اجرای بازی‌های سنگین و نرم‌افزارهای حرفه‌ای فراهم می‌کند.
@@ -264,7 +254,7 @@ const ProductDetails = () => {
               </div>
             </TabsContent>
             
-            <TabsContent value="comments" className="mt-6">
+            <TabsContent value="comments">
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <Button className="flex items-center gap-2">
