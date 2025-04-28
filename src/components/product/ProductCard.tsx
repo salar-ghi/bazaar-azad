@@ -1,22 +1,12 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Star } from 'lucide-react';
+import { Heart, Star, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
-
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  discountPrice?: number;
-  discountPercentage?: number;
-  image: string;
-  rating: number;
-  category: string;
-  isFavorite?: boolean;
-  isNew?: boolean;
-}
+import { Product } from '@/types/product';
+import { useBasketStore } from '@/store/basketStore';
 
 interface ProductCardProps {
   product: Product;
@@ -24,7 +14,20 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' }) => {
+  const { toast } = useToast();
+  const addToBasket = useBasketStore((state) => state.addItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
+  
+  const handleAddToBasket = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToBasket(product, 1);
+    
+    toast({
+      title: "محصول به سبد خرید اضافه شد",
+      description: `${product.name} با موفقیت به سبد خرید افزوده شد.`,
+    });
+  };
   
   return (
     <div className={cn(
@@ -33,11 +36,13 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' 
       variant === 'special' ? "border-2 border-primary/20" : "border border-gray-100"
     )}>
       <div className="relative aspect-square overflow-hidden bg-gray-50">
-        <img 
-          src={product.image} 
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+        <Link to={`/product/${product.id}`}>
+          <img 
+            src={product.image} 
+            alt={product.name}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        </Link>
         
         <div className="absolute top-3 right-3 flex flex-col gap-2">
           {product.isNew && (
@@ -95,8 +100,21 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' 
         </div>
       </div>
       
-      <div className="quick-view absolute inset-x-0 -bottom-14 bg-gradient-to-r from-primary to-secondary text-white py-3 text-center text-sm font-medium opacity-0 transition-all duration-300 group-hover:bottom-0 group-hover:opacity-100 shadow-lg">
-        مشاهده و خرید
+      <div className="product-actions absolute inset-x-0 -bottom-14 bg-gradient-to-r from-primary/90 to-secondary/90 text-white py-3 opacity-0 transition-all duration-300 group-hover:bottom-0 group-hover:opacity-100 shadow-lg flex justify-between items-center px-4">
+        <Button 
+          variant="ghost"
+          size="sm"
+          className="text-white hover:bg-white/20 hover:text-white p-2"
+          onClick={handleAddToBasket}
+        >
+          <ShoppingCart className="h-5 w-5" />
+        </Button>
+        <Link 
+          to={`/product/${product.id}`}
+          className="text-sm font-medium"
+        >
+          مشاهده محصول
+        </Link>
       </div>
     </div>
   );

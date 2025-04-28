@@ -7,43 +7,21 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ShoppingCart, Trash, Plus, Minus, ArrowRight, Info } from 'lucide-react';
-import { featuredProducts } from '@/data/mock-data';
-import { Product } from '@/types/product';
+import { useBasketStore } from '@/store/basketStore';
+import { useUserStore } from '@/store/userStore';
 import ProductCarousel from '@/components/home/ProductCarousel';
-
-interface BasketItem extends Product {
-  quantity: number;
-}
+import { featuredProducts } from '@/data/mock-data';
+import { useToast } from '@/hooks/use-toast';
 
 const BasketPage = () => {
-  const initialItems = featuredProducts.slice(0, 3).map(product => ({
-    ...product,
-    quantity: 1
-  }));
-  
-  const [basketItems, setBasketItems] = useState<BasketItem[]>(initialItems);
+  const { toast } = useToast();
   const [promoCode, setPromoCode] = useState('');
   
-  const updateQuantity = (id: number, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    
-    setBasketItems(items => 
-      items.map(item => 
-        item.id === id ? { ...item, quantity: newQuantity } : item
-      )
-    );
-  };
-  
-  const removeItem = (id: number) => {
-    setBasketItems(items => items.filter(item => item.id !== id));
-  };
-  
-  const getTotalPrice = () => {
-    return basketItems.reduce((total, item) => {
-      const price = item.discountPrice || item.price;
-      return total + (price * item.quantity);
-    }, 0);
-  };
+  const basketItems = useBasketStore(state => state.items);
+  const updateQuantity = useBasketStore(state => state.updateQuantity);
+  const removeItem = useBasketStore(state => state.removeItem);
+  const getTotalPrice = useBasketStore(state => state.getTotalPrice);
+  const isAuthenticated = useUserStore(state => state.isAuthenticated);
   
   const getOriginalPrice = () => {
     return basketItems.reduce((total, item) => {
@@ -53,6 +31,23 @@ const BasketPage = () => {
   
   const getDiscount = () => {
     return getOriginalPrice() - getTotalPrice();
+  };
+  
+  const handleApplyPromoCode = () => {
+    if (!promoCode) {
+      toast({
+        title: "خطا",
+        description: "لطفاً کد تخفیف را وارد کنید.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // In a real app, you would validate the promo code with an API call
+    toast({
+      title: "کد تخفیف اعمال شد",
+      description: "کد تخفیف با موفقیت اعمال شد.",
+    });
   };
 
   return (
@@ -174,10 +169,10 @@ const BasketPage = () => {
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value)}
                     />
-                    <Button variant="outline">اعمال</Button>
+                    <Button variant="outline" onClick={handleApplyPromoCode}>اعمال</Button>
                   </div>
                   
-                  <Link to="/checkout">
+                  <Link to={isAuthenticated ? "/checkout" : "/auth/login?redirect=/checkout"}>
                     <Button className="w-full">ادامه فرآیند خرید</Button>
                   </Link>
                   
