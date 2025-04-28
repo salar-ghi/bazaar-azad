@@ -2,37 +2,46 @@
 import React, { useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
+import { Product } from '@/types/product';
 
 interface ProductImageGalleryProps {
   mainImage: string;
   productName: string;
+  additionalImages?: string[];
 }
 
-const ProductImageGallery = ({ mainImage, productName }: ProductImageGalleryProps) => {
+const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: ProductImageGalleryProps) => {
   const [selectedImage, setSelectedImage] = useState(0);
+  
+  // Use the provided images or create placeholders
+  const images = additionalImages.length > 0 
+    ? [mainImage, ...additionalImages]
+    : [mainImage, mainImage, mainImage, mainImage];
 
   return (
-    <div className="space-y-5">
-      <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 border">
+    <div className="space-y-6">
+      <div className="aspect-square rounded-2xl overflow-hidden bg-white border shadow-sm hover:shadow-md transition-shadow duration-300">
         <img 
-          src={mainImage} 
+          src={images[selectedImage]} 
           alt={productName}
           className="w-full h-full object-contain p-6"
         />
       </div>
-      <Carousel>
+      <Carousel className="w-full">
         <CarouselContent>
-          {[...Array(4)].map((_, i) => (
+          {images.map((image, i) => (
             <CarouselItem key={i} className="basis-1/4 md:basis-1/4">
               <div 
                 className={cn(
-                  "aspect-square rounded-lg overflow-hidden bg-gray-50 cursor-pointer border",
-                  selectedImage === i && "ring-2 ring-primary"
+                  "aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all duration-300",
+                  selectedImage === i 
+                    ? "ring-2 ring-primary shadow-md scale-105" 
+                    : "hover:ring-1 hover:ring-primary/50 hover:scale-[1.03]"
                 )}
                 onClick={() => setSelectedImage(i)}
               >
                 <img 
-                  src={mainImage} 
+                  src={image} 
                   alt={`تصویر ${i + 1}`}
                   className="w-full h-full object-contain p-2"
                 />
