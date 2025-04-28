@@ -111,8 +111,15 @@ const UserAddresses: React.FC<UserAddressesProps> = ({ addresses }) => {
           description: "آدرس مورد نظر با موفقیت به‌روزرسانی شد.",
         });
       } else {
-        // Add new address
-        addAddress(data);
+        // Add new address - Fix for the first error: Ensure all fields are included
+        addAddress({
+          fullName: data.fullName,
+          address: data.address,
+          city: data.city,
+          state: data.state,
+          zipCode: data.zipCode,
+          isDefault: data.isDefault
+        });
         toast({
           title: "آدرس اضافه شد",
           description: "آدرس جدید با موفقیت اضافه شد.",
@@ -297,7 +304,8 @@ const UserAddresses: React.FC<UserAddressesProps> = ({ addresses }) => {
                       <RadioGroupItem
                         value={address.id.toString()}
                         id={`address-${address.id}`}
-                        onValueChange={() => setSelectedAddress(address)}
+                        // Fix for the second error: Remove onValueChange prop
+                        onChange={() => setSelectedAddress(address)}
                       />
                       <div>
                         <div className="flex items-center gap-2">
