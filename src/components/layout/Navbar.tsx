@@ -1,14 +1,13 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingCart, User, Menu, X } from 'lucide-react';
+import { Search, ShoppingCart, User, Menu, X, LogOut, Settings, UserCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   NavigationMenu,
   NavigationMenuContent,
   NavigationMenuItem,
-  NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
@@ -19,10 +18,19 @@ import {
   DrawerClose
 } from "@/components/ui/drawer";
 import { useIsMobile } from '@/hooks/use-mobile';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useUserStore } from '@/store/userStore';
 
 const Navbar = () => {
   const isMobile = useIsMobile();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useUserStore();
 
   const categories = [
     { title: "الکترونیک", url: "/category/electronics", hasSubmenu: true },
@@ -35,13 +43,17 @@ const Navbar = () => {
     { title: "سوپرمارکت", url: "/category/grocery", hasSubmenu: false },
   ];
 
+  const handleLogout = () => {
+    logout();
+  };
+
   return (
     <div className="sticky top-0 z-50 bg-white shadow-sm">
       <div className="container mx-auto">
         <div className="flex flex-col py-4">
           <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-4">
-              {isMobile ? (
+              {isMobile && (
                 <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
                   <DrawerTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -73,8 +85,9 @@ const Navbar = () => {
                     </div>
                   </DrawerContent>
                 </Drawer>
-              ) : (
-                <Button variant="ghost" size="icon" className="lg:hidden">
+              )}
+              {!isMobile && (
+                <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setIsDrawerOpen(true)}>
                   <Menu className="h-6 w-6" />
                 </Button>
               )}
@@ -91,9 +104,47 @@ const Navbar = () => {
             </div>
             
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon">
-                <User className="h-5 w-5" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <User className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  {isAuthenticated ? (
+                    <>
+                      <div className="flex items-center justify-start gap-2 p-2">
+                        <UserCircle className="h-4 w-4" />
+                        <p className="font-medium text-sm">{user?.name}</p>
+                      </div>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to="/user/profile" className="cursor-pointer w-full flex items-center">
+                          <Settings className="mr-2 h-4 w-4" />
+                          <span>حساب کاربری</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>خروج</span>
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link to="/auth/login" className="cursor-pointer w-full">
+                          ورود
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/auth/register" className="cursor-pointer w-full">
+                          ثبت‌نام
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Link to="/basket">
                 <Button variant="ghost" size="icon" className="relative">
                   <ShoppingCart className="h-5 w-5" />
