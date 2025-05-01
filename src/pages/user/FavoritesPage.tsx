@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { useUserStore } from '@/store/userStore';
 import { featuredProducts } from '@/data/mock-data';
 import { Product } from '@/types/product';
-import { Search, Heart, ShoppingCart, HeartOff, Compare, SortAsc, SortDesc } from 'lucide-react';
+import { Search, Heart, ShoppingCart, HeartOff, SplitSquare, SortAsc, SortDesc } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const FavoritesPage = () => {
@@ -120,7 +120,7 @@ const FavoritesPage = () => {
                   {selectedProducts.length > 1 && (
                     <Button asChild>
                       <Link to={compareUrl} className="gap-2">
-                        <Compare className="h-4 w-4" />
+                        <SplitSquare className="h-4 w-4" />
                         <span>مقایسه ({selectedProducts.length})</span>
                       </Link>
                     </Button>
@@ -200,7 +200,7 @@ const FavoritesPage = () => {
                           className={`h-8 w-8 ${selectedProducts.includes(product.id) ? 'bg-primary/10' : ''}`}
                           onClick={() => handleToggleCompare(product.id)}
                         >
-                          <Compare className={`h-4 w-4 ${selectedProducts.includes(product.id) ? 'text-primary' : 'text-gray-500'}`} />
+                          <SplitSquare className={`h-4 w-4 ${selectedProducts.includes(product.id) ? 'text-primary' : 'text-gray-500'}`} />
                         </Button>
                       </div>
                     </div>
