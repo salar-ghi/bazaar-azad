@@ -10,6 +10,7 @@ export interface Product {
   category: string;
   isFavorite?: boolean;
   isNew?: boolean;
+  description?: string;
   // Additional fields for comparison
   brand?: string;
   model?: string;
