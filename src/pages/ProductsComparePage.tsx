@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { featuredProducts } from '@/data/mock-data';
@@ -11,19 +11,27 @@ import EmptyCompare from '@/components/compare/EmptyCompare';
 
 const ProductsComparePage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isAuthenticated, updateUser } = useUserStore();
+  const { isAuthenticated } = useUserStore();
+  const [comparableProducts, setComparableProducts] = useState([]);
   
-  // Get product IDs from URL
-  const productIds = searchParams.get('ids')?.split(',').map(Number) || [];
-  
-  // Filter products that exist and share the same category as the first product
-  const firstProduct = featuredProducts.find(p => p.id === productIds[0]);
-  const comparableProducts = firstProduct 
-    ? featuredProducts.filter(p => 
+  useEffect(() => {
+    // Get product IDs from URL
+    const productIds = searchParams.get('ids')?.split(',').map(Number) || [];
+    
+    // Filter products that exist and share the same category as the first product
+    const firstProduct = featuredProducts.find(p => p.id === productIds[0]);
+    
+    if (firstProduct) {
+      const filteredProducts = featuredProducts.filter(p => 
         productIds.includes(p.id) && p.category === firstProduct.category
-      )
-    : [];
+      );
+      setComparableProducts(filteredProducts);
+    } else {
+      setComparableProducts([]);
+    }
+  }, [searchParams]);
   
   // Handle like/unlike product
   const handleToggleFavorite = (productId: number) => {
@@ -47,6 +55,18 @@ const ProductsComparePage = () => {
         title: updatedProducts[productIndex].isFavorite ? "به علاقه‌مندی‌ها اضافه شد" : "از علاقه‌مندی‌ها حذف شد",
         description: updatedProducts[productIndex].name,
       });
+      
+      // Force re-render by re-applying the filter
+      const firstProductId = Number(searchParams.get('ids')?.split(',')[0]);
+      const firstProduct = updatedProducts.find(p => p.id === firstProductId);
+      
+      if (firstProduct) {
+        const productIds = searchParams.get('ids')?.split(',').map(Number) || [];
+        const newComparableProducts = updatedProducts.filter(p => 
+          productIds.includes(p.id) && p.category === firstProduct.category
+        );
+        setComparableProducts(newComparableProducts);
+      }
     }
   };
 

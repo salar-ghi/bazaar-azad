@@ -1,13 +1,14 @@
 
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Star, ShoppingCart, Heart, Share, ArrowRight, Check } from 'lucide-react';
+import { Star, ShoppingCart, Heart, Share, ArrowRight, Check, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';

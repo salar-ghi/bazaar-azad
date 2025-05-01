@@ -26,11 +26,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUserStore } from '@/store/userStore';
+import { useBasketStore } from '@/store/basketStore';
 
 const Navbar = () => {
   const isMobile = useIsMobile();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { user, isAuthenticated, logout } = useUserStore();
+  const getItemsCount = useBasketStore(state => state.getItemsCount);
+  const basketItemCount = getItemsCount();
 
   const categories = [
     { title: "الکترونیک", url: "/category/electronics", hasSubmenu: true },
@@ -165,7 +168,11 @@ const Navbar = () => {
               <Link to="/basket">
                 <Button variant="ghost" size="icon" className="relative">
                   <ShoppingCart className="h-5 w-5" />
-                  <span className="absolute -top-1 -right-1 h-5 w-5 text-xs flex items-center justify-center bg-secondary text-white rounded-full">3</span>
+                  {basketItemCount > 0 && (
+                    <span className="absolute -top-1 -right-1 h-5 w-5 text-xs flex items-center justify-center bg-secondary text-white rounded-full">
+                      {basketItemCount}
+                    </span>
+                  )}
                 </Button>
               </Link>
             </div>

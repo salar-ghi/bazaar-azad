@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Star, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -11,10 +11,12 @@ import { useBasketStore } from '@/store/basketStore';
 interface ProductCardProps {
   product: Product;
   variant?: 'default' | 'special';
+  onToggleFavorite?: (product: Product) => void;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default', onToggleFavorite }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const addToBasket = useBasketStore((state) => state.addItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
   
@@ -27,6 +29,20 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' 
       title: "محصول به سبد خرید اضافه شد",
       description: `${product.name} با موفقیت به سبد خرید افزوده شد.`,
     });
+  };
+  
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onToggleFavorite) {
+      onToggleFavorite(product);
+    }
+  };
+  
+  const handleCompareClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`/compare?ids=${product.id}`);
   };
   
   return (
@@ -59,6 +75,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' 
           variant="outline"
           size="icon"
           className="absolute top-3 left-3 h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-sm"
+          onClick={handleToggleFavorite}
         >
           <Heart className={cn(
             "h-4 w-4 transition-colors",

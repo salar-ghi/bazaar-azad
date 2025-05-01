@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -18,9 +18,13 @@ const FavoritesPage = () => {
   const [sortOrder, setSortOrder] = useState<'price-asc' | 'price-desc'>('price-asc');
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
   const [viewType, setViewType] = useState<'grid' | 'list'>('grid');
+  const [likedProducts, setLikedProducts] = useState<Product[]>([]);
   
-  // Mock liked products (in a real app, this would come from the user's profile)
-  const likedProducts = featuredProducts.filter(p => p.isFavorite);
+  // Get liked products
+  useEffect(() => {
+    const liked = featuredProducts.filter(p => p.isFavorite);
+    setLikedProducts(liked);
+  }, []);
   
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/favorites" />;
@@ -38,9 +42,17 @@ const FavoritesPage = () => {
     });
   
   const handleToggleFavorite = (product: Product) => {
-    product.isFavorite = !product.isFavorite;
+    // Update in the mock data
+    const index = featuredProducts.findIndex(p => p.id === product.id);
+    if (index !== -1) {
+      featuredProducts[index].isFavorite = !featuredProducts[index].isFavorite;
+    }
+    
+    // Update in the state
+    setLikedProducts(prev => prev.filter(p => p.id !== product.id));
+    
     toast({
-      title: product.isFavorite ? "به علاقه‌مندی‌ها اضافه شد" : "از علاقه‌مندی‌ها حذف شد",
+      title: "از علاقه‌مندی‌ها حذف شد",
       description: product.name,
     });
   };
