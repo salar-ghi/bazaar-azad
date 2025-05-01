@@ -17,6 +17,7 @@ const FavoritesPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState<'price-asc' | 'price-desc'>('price-asc');
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+  const [viewType, setViewType] = useState<'grid' | 'list'>('grid');
   
   // Mock liked products (in a real app, this would come from the user's profile)
   const likedProducts = featuredProducts.filter(p => p.isFavorite);
@@ -72,7 +73,10 @@ const FavoritesPage = () => {
       
       <main className="flex-grow py-8 bg-gray-50">
         <div className="container mx-auto px-4">
-          <FavoriteHeader />
+          <FavoriteHeader 
+            viewType={viewType}
+            onViewChange={setViewType}
+          />
           
           <FavoriteFilters 
             searchTerm={searchTerm}
@@ -89,6 +93,7 @@ const FavoritesPage = () => {
             handleToggleFavorite={handleToggleFavorite}
             handleToggleCompare={handleToggleCompare}
             selectedProducts={selectedProducts}
+            viewType={viewType}
           />
         </div>
       </main>

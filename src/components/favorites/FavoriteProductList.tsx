@@ -10,6 +10,7 @@ interface FavoriteProductListProps {
   handleToggleFavorite: (product: Product) => void;
   handleToggleCompare: (productId: number) => void;
   selectedProducts: number[];
+  viewType: 'grid' | 'list';
 }
 
 const FavoriteProductList: React.FC<FavoriteProductListProps> = ({
@@ -17,14 +18,19 @@ const FavoriteProductList: React.FC<FavoriteProductListProps> = ({
   searchTerm,
   handleToggleFavorite,
   handleToggleCompare,
-  selectedProducts
+  selectedProducts,
+  viewType
 }) => {
   if (products.length === 0) {
     return <EmptyFavorites searchTerm={searchTerm} />;
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <div className={
+      viewType === 'grid'
+        ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+        : "flex flex-col gap-4"
+    }>
       {products.map((product) => (
         <FavoriteProductCard
           key={product.id}
@@ -32,6 +38,7 @@ const FavoriteProductList: React.FC<FavoriteProductListProps> = ({
           handleToggleFavorite={handleToggleFavorite}
           handleToggleCompare={handleToggleCompare}
           isSelected={selectedProducts.includes(product.id)}
+          viewType={viewType}
         />
       ))}
     </div>
