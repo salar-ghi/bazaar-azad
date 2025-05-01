@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingCart, User, Menu, X, LogOut, Settings, UserCircle } from 'lucide-react';
+import { Search, ShoppingCart, User, Menu, X, LogOut, Settings, UserCircle, ListOrdered, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -124,6 +124,18 @@ const Navbar = () => {
                           <span>حساب کاربری</span>
                         </Link>
                       </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/user/orders" className="cursor-pointer w-full flex items-center">
+                          <ListOrdered className="mr-2 h-4 w-4" />
+                          <span>سفارش‌های پیشین</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/user/favorites" className="cursor-pointer w-full flex items-center">
+                          <Heart className="mr-2 h-4 w-4" />
+                          <span>محصولات پسندیده</span>
+                        </Link>
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                         <LogOut className="mr-2 h-4 w-4" />
                         <span>خروج</span>
@@ -145,6 +157,11 @@ const Navbar = () => {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
+              <Link to="/user/favorites">
+                <Button variant="ghost" size="icon">
+                  <Heart className="h-5 w-5" />
+                </Button>
+              </Link>
               <Link to="/basket">
                 <Button variant="ghost" size="icon" className="relative">
                   <ShoppingCart className="h-5 w-5" />

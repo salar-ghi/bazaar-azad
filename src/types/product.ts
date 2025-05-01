@@ -10,4 +10,9 @@ export interface Product {
   category: string;
   isFavorite?: boolean;
   isNew?: boolean;
+  // Additional fields for comparison
+  brand?: string;
+  model?: string;
+  color?: string;
+  specs?: Record<string, string | number | boolean>;
 }

@@ -14,6 +14,10 @@ import OrderCompletePage from "./pages/OrderCompletePage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ProfilePage from "./pages/user/ProfilePage";
+import OrdersPage from "./pages/user/OrdersPage";
+import OrderDetailsPage from "./pages/user/OrderDetailsPage";
+import FavoritesPage from "./pages/user/FavoritesPage";
+import ProductsComparePage from "./pages/ProductsComparePage";
 
 const queryClient = new QueryClient();
 
@@ -30,6 +34,7 @@ const App = () => (
           <Route path="/basket" element={<BasketPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-complete" element={<OrderCompletePage />} />
+          <Route path="/compare" element={<ProductsComparePage />} />
           
           {/* Authentication Routes */}
           <Route path="/auth/login" element={<LoginPage />} />
@@ -37,6 +42,9 @@ const App = () => (
           
           {/* User Profile Routes */}
           <Route path="/user/profile" element={<ProfilePage />} />
+          <Route path="/user/orders" element={<OrdersPage />} />
+          <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
+          <Route path="/user/favorites" element={<FavoritesPage />} />
           
           <Route path="*" element={<NotFound />} />
         </Routes>
