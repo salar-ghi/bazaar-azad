@@ -18,6 +18,7 @@ import OrdersPage from "./pages/user/OrdersPage";
 import OrderDetailsPage from "./pages/user/OrderDetailsPage";
 import FavoritesPage from "./pages/user/FavoritesPage";
 import ProductsComparePage from "./pages/ProductsComparePage";
+import SupermarketPage from "./pages/SupermarketPage";
 
 const queryClient = new QueryClient();
 
@@ -35,6 +36,7 @@ const App = () => (
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-complete" element={<OrderCompletePage />} />
           <Route path="/compare" element={<ProductsComparePage />} />
+          <Route path="/supermarket" element={<SupermarketPage />} />
           
           {/* Authentication Routes */}
           <Route path="/auth/login" element={<LoginPage />} />
