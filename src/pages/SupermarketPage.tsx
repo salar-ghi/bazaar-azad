@@ -1,19 +1,17 @@
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import SupermarketBanner from '@/components/supermarket/SupermarketBanner';
 import SupermarketCategories from '@/components/supermarket/SupermarketCategories';
-import ProductGrid from '@/components/supermarket/ProductGrid';
 import PromotionSection from '@/components/supermarket/PromotionSection';
+import DiscountedProductsSection from '@/components/supermarket/DiscountedProductsSection';
+import NewProductsSection from '@/components/supermarket/NewProductsSection';
+import ProductsSection from '@/components/supermarket/ProductsSection';
+import SecondPromotionalBanner from '@/components/supermarket/SecondPromotionalBanner';
 import { groceryProducts } from '@/data/supermarket-data';
 
 const SupermarketPage = () => {
-  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [sortOption, setSortOption] = useState<string>('popularity');
 
@@ -62,40 +60,8 @@ const SupermarketPage = () => {
           </div>
         </section>
         
-        {/* Special Offers Carousel - Updated Design with Vertical Title */}
-        <section className="py-6 bg-gradient-to-r from-green-50 to-emerald-50">
-          <div className="container mx-auto px-4">
-            <div className="flex items-stretch gap-6">
-              {/* Vertical Title */}
-              <div className="flex flex-col items-center justify-center bg-gradient-to-b from-red-500 to-red-600 text-white py-6 px-3 rounded-xl min-w-[100px] shadow-lg">
-                <h2 className="text-2xl font-bold writing-mode-vertical transform rotate-180 whitespace-nowrap" style={{ writingMode: 'vertical-rl' }}>تخفیف‌های ویژه</h2>
-                <Badge variant="secondary" className="bg-white text-red-600 mt-4 shadow">
-                  تا ۵۰٪ تخفیف
-                </Badge>
-              </div>
-              
-              {/* Products Grid */}
-              <div className="flex-1 overflow-hidden">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {discountedProducts.slice(0, 4).map(product => (
-                    <div key={product.id} className="w-full">
-                      <ProductGrid product={product} />
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-6 text-center">
-                  <Button 
-                    variant="outline" 
-                    className="px-8 border-red-500 text-red-600 hover:bg-red-50"
-                    onClick={() => navigate('/category/discounted')}
-                  >
-                    مشاهده همه تخفیف‌ها
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Special Offers Carousel - With Vertical Title */}
+        <DiscountedProductsSection products={discountedProducts} />
         
         {/* Promotional Banner */}
         <section className="py-8">
@@ -104,109 +70,20 @@ const SupermarketPage = () => {
           </div>
         </section>
         
-        {/* Main Products */}
-        <section className="py-8">
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-800 mb-2">محصولات سوپرمارکت</h2>
-                <p className="text-gray-500">انتخاب از میان بیش از ۱۰,۰۰۰ کالای متنوع</p>
-              </div>
-              
-              <div className="flex flex-wrap gap-2">
-                <select 
-                  className="border rounded-md p-2 bg-white text-gray-700 text-sm"
-                  value={sortOption}
-                  onChange={(e) => setSortOption(e.target.value)}
-                >
-                  <option value="popularity">محبوب‌ترین</option>
-                  <option value="price-asc">قیمت: کم به زیاد</option>
-                  <option value="price-desc">قیمت: زیاد به کم</option>
-                  <option value="rating">بیشترین امتیاز</option>
-                  <option value="newest">جدیدترین</option>
-                </select>
-              </div>
-            </div>
-            
-            <Tabs defaultValue="all" value={activeCategory} onValueChange={setActiveCategory} className="mb-8">
-              <TabsList className="mb-6 bg-white p-1 rounded-lg overflow-x-auto flex whitespace-nowrap">
-                <TabsTrigger value="all">همه محصولات</TabsTrigger>
-                <TabsTrigger value="dairy">لبنیات</TabsTrigger>
-                <TabsTrigger value="protein">پروتئینی</TabsTrigger>
-                <TabsTrigger value="vegetables">میوه و سبزیجات</TabsTrigger>
-                <TabsTrigger value="nuts">آجیل و خشکبار</TabsTrigger>
-                <TabsTrigger value="drinks">نوشیدنی</TabsTrigger>
-                <TabsTrigger value="snacks">تنقلات</TabsTrigger>
-                <TabsTrigger value="condiments">سس و چاشنی</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value={activeCategory} className="mt-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {sortedProducts.map(product => (
-                    <div key={product.id} className="w-full">
-                      <ProductGrid product={product} />
-                    </div>
-                  ))}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-        </section>
+        {/* Main Products Section */}
+        <ProductsSection
+          activeCategory={activeCategory}
+          setActiveCategory={setActiveCategory}
+          sortOption={sortOption}
+          setSortOption={setSortOption}
+          products={sortedProducts}
+        />
         
         {/* Second Promotional Banner */}
-        <section className="py-8 bg-gradient-to-r from-blue-50 to-purple-50">
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-8 bg-white rounded-xl shadow-md p-6 md:p-10 overflow-hidden">
-              <div className="md:w-1/2 space-y-4 text-center md:text-right">
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-800">ارسال رایگان اولین سفارش</h2>
-                <p className="text-gray-600">تحویل سریع و رایگان برای اولین خرید شما</p>
-                <Button size="lg" className="px-8">استفاده از کد تخفیف</Button>
-              </div>
-              <div className="md:w-1/2">
-                <img 
-                  src="https://images.unsplash.com/photo-1579113800032-c38bd7635818?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
-                  alt="تحویل رایگان" 
-                  className="w-full h-64 object-cover rounded-lg"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        <SecondPromotionalBanner />
         
-        {/* New Products Section - Updated Design with Vertical Title */}
-        <section className="py-8">
-          <div className="container mx-auto px-4">
-            <div className="flex items-stretch gap-6">
-              {/* Vertical Title */}
-              <div className="flex flex-col items-center justify-center bg-gradient-to-b from-green-500 to-green-600 text-white py-6 px-3 rounded-xl min-w-[100px] shadow-lg">
-                <h2 className="text-2xl font-bold writing-mode-vertical transform rotate-180 whitespace-nowrap" style={{ writingMode: 'vertical-rl' }}>محصولات جدید</h2>
-                <Badge variant="secondary" className="bg-white text-green-600 mt-4 shadow">
-                  تازه رسیده
-                </Badge>
-              </div>
-              
-              {/* Products Grid */}
-              <div className="flex-1 overflow-hidden">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {newProducts.slice(0, 4).map(product => (
-                    <div key={product.id} className="w-full">
-                      <ProductGrid product={product} />
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-6 text-center">
-                  <Button 
-                    variant="outline" 
-                    className="px-8 border-green-500 text-green-600 hover:bg-green-50"
-                    onClick={() => navigate('/category/new')}
-                  >
-                    مشاهده همه محصولات جدید
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* New Products Section - With Vertical Title */}
+        <NewProductsSection products={newProducts} />
       </main>
       
       <Footer />
