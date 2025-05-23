@@ -19,6 +19,7 @@ import OrderDetailsPage from "./pages/user/OrderDetailsPage";
 import FavoritesPage from "./pages/user/FavoritesPage";
 import ProductsComparePage from "./pages/ProductsComparePage";
 import SupermarketPage from "./pages/SupermarketPage";
+import VegetablesPage from "./pages/VegetablesPage";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/product/:id" element={<ProductDetails />} />
           <Route path="/category/:category" element={<CategoryPage />} />
+          <Route path="/category/vegetables" element={<VegetablesPage />} />
           <Route path="/basket" element={<BasketPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-complete" element={<OrderCompletePage />} />

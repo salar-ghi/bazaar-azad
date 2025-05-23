@@ -62,30 +62,37 @@ const SupermarketPage = () => {
           </div>
         </section>
         
-        {/* Special Offers Carousel */}
+        {/* Special Offers Carousel - Updated Design with Vertical Title */}
         <section className="py-6 bg-gradient-to-r from-green-50 to-emerald-50">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <h2 className="text-2xl font-bold text-gray-800">تخفیف‌های ویژه</h2>
-                <Badge variant="secondary" className="bg-red-100 text-red-600 hover:bg-red-200">
+            <div className="flex items-stretch gap-6">
+              {/* Vertical Title */}
+              <div className="flex flex-col items-center justify-center bg-gradient-to-b from-red-500 to-red-600 text-white py-6 px-3 rounded-xl min-w-[100px] shadow-lg">
+                <h2 className="text-2xl font-bold writing-mode-vertical transform rotate-180 whitespace-nowrap" style={{ writingMode: 'vertical-rl' }}>تخفیف‌های ویژه</h2>
+                <Badge variant="secondary" className="bg-white text-red-600 mt-4 shadow">
                   تا ۵۰٪ تخفیف
                 </Badge>
               </div>
-              <Button 
-                variant="link" 
-                className="text-primary font-medium"
-                onClick={() => navigate('/category/discounted')}
-              >
-                مشاهده همه
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {discountedProducts.slice(0, 4).map(product => (
-                <div key={product.id} className="w-full">
-                  <ProductGrid product={product} />
+              
+              {/* Products Grid */}
+              <div className="flex-1 overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                  {discountedProducts.slice(0, 4).map(product => (
+                    <div key={product.id} className="w-full">
+                      <ProductGrid product={product} />
+                    </div>
+                  ))}
                 </div>
-              ))}
+                <div className="mt-6 text-center">
+                  <Button 
+                    variant="outline" 
+                    className="px-8 border-red-500 text-red-600 hover:bg-red-50"
+                    onClick={() => navigate('/category/discounted')}
+                  >
+                    مشاهده همه تخفیف‌ها
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -126,6 +133,7 @@ const SupermarketPage = () => {
                 <TabsTrigger value="all">همه محصولات</TabsTrigger>
                 <TabsTrigger value="dairy">لبنیات</TabsTrigger>
                 <TabsTrigger value="protein">پروتئینی</TabsTrigger>
+                <TabsTrigger value="vegetables">میوه و سبزیجات</TabsTrigger>
                 <TabsTrigger value="nuts">آجیل و خشکبار</TabsTrigger>
                 <TabsTrigger value="drinks">نوشیدنی</TabsTrigger>
                 <TabsTrigger value="snacks">تنقلات</TabsTrigger>
@@ -165,30 +173,37 @@ const SupermarketPage = () => {
           </div>
         </section>
         
-        {/* New Products Section */}
+        {/* New Products Section - Updated Design with Vertical Title */}
         <section className="py-8">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <h2 className="text-2xl font-bold text-gray-800">محصولات جدید</h2>
-                <Badge variant="secondary" className="bg-green-100 text-green-600 hover:bg-green-200">
+            <div className="flex items-stretch gap-6">
+              {/* Vertical Title */}
+              <div className="flex flex-col items-center justify-center bg-gradient-to-b from-green-500 to-green-600 text-white py-6 px-3 rounded-xl min-w-[100px] shadow-lg">
+                <h2 className="text-2xl font-bold writing-mode-vertical transform rotate-180 whitespace-nowrap" style={{ writingMode: 'vertical-rl' }}>محصولات جدید</h2>
+                <Badge variant="secondary" className="bg-white text-green-600 mt-4 shadow">
                   تازه رسیده
                 </Badge>
               </div>
-              <Button 
-                variant="link" 
-                className="text-primary font-medium"
-                onClick={() => navigate('/category/new')}
-              >
-                مشاهده همه
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {newProducts.slice(0, 4).map(product => (
-                <div key={product.id} className="w-full">
-                  <ProductGrid product={product} />
+              
+              {/* Products Grid */}
+              <div className="flex-1 overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                  {newProducts.slice(0, 4).map(product => (
+                    <div key={product.id} className="w-full">
+                      <ProductGrid product={product} />
+                    </div>
+                  ))}
                 </div>
-              ))}
+                <div className="mt-6 text-center">
+                  <Button 
+                    variant="outline" 
+                    className="px-8 border-green-500 text-green-600 hover:bg-green-50"
+                    onClick={() => navigate('/category/new')}
+                  >
+                    مشاهده همه محصولات جدید
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
