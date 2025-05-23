@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -80,8 +81,11 @@ const SupermarketCategories: React.FC<SupermarketCategoriesProps> = ({
   const navigate = useNavigate();
 
   const handleCategoryClick = (category: CategoryItem) => {
+    console.log("Category clicked:", category.name);
+    
     // If the category has a specific navigation path, navigate to it
     if (category.navigateTo) {
+      console.log("Navigating to:", category.navigateTo);
       navigate(category.navigateTo);
     } else {
       // Otherwise just set the active category for filtering

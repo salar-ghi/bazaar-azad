@@ -49,6 +49,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   };
   
   const handleProductClick = () => {
+    console.log("Navigating to product:", product.id);
     navigate(`/product/${product.id}`);
   };
   
