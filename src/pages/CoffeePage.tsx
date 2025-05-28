@@ -47,6 +47,13 @@ const CoffeePage = () => {
     return filtered;
   }, [searchTerm, selectedType, selectedBrand, selectedEquipment, sortOption]);
 
+  // Split products into chunks for displaying with banners
+  const productsPerRow = 8;
+  const productChunks = [];
+  for (let i = 0; i < filteredAndSortedProducts.length; i += productsPerRow) {
+    productChunks.push(filteredAndSortedProducts.slice(i, i + productsPerRow));
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -70,13 +77,24 @@ const CoffeePage = () => {
           
           <CoffeeBanner />
           <CoffeePromoStrip />
-          <CoffeeSecondaryBanner />
           
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-800 mb-4">
               محصولات قهوه و کافی ({filteredAndSortedProducts.length})
             </h2>
-            <CoffeeProductsList products={filteredAndSortedProducts} />
+            
+            {productChunks.map((chunk, index) => (
+              <div key={index}>
+                <CoffeeProductsList products={chunk} />
+                
+                {/* Add banners after every 2 rows of products */}
+                {index === 0 && <CoffeeSecondaryBanner />}
+                {index === 1 && <CoffeePromoStrip />}
+                {index === 2 && <CoffeeSecondaryBanner />}
+                {index > 2 && index % 2 === 0 && <CoffeePromoStrip />}
+                {index > 2 && index % 2 === 1 && <CoffeeSecondaryBanner />}
+              </div>
+            ))}
           </div>
         </div>
       </main>

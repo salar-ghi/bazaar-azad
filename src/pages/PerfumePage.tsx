@@ -47,6 +47,13 @@ const PerfumePage = () => {
     return filtered;
   }, [searchTerm, selectedBrand, selectedType, selectedGender, sortOption]);
 
+  // Split products into chunks for displaying with banners
+  const productsPerRow = 8;
+  const productChunks = [];
+  for (let i = 0; i < filteredAndSortedProducts.length; i += productsPerRow) {
+    productChunks.push(filteredAndSortedProducts.slice(i, i + productsPerRow));
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -70,13 +77,24 @@ const PerfumePage = () => {
           
           <PerfumeBanner />
           <PerfumePromoStrip />
-          <PerfumeSecondaryBanner />
           
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-800 mb-4">
               محصولات عطر و ادکلن ({filteredAndSortedProducts.length})
             </h2>
-            <PerfumeProductsList products={filteredAndSortedProducts} />
+            
+            {productChunks.map((chunk, index) => (
+              <div key={index}>
+                <PerfumeProductsList products={chunk} />
+                
+                {/* Add banners after every 2 rows of products */}
+                {index === 0 && <PerfumeSecondaryBanner />}
+                {index === 1 && <PerfumePromoStrip />}
+                {index === 2 && <PerfumeSecondaryBanner />}
+                {index > 2 && index % 2 === 0 && <PerfumePromoStrip />}
+                {index > 2 && index % 2 === 1 && <PerfumeSecondaryBanner />}
+              </div>
+            ))}
           </div>
         </div>
       </main>
