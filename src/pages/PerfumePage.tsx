@@ -5,6 +5,8 @@ import Footer from '@/components/layout/Footer';
 import PerfumeHeader from '@/components/perfume/PerfumeHeader';
 import PerfumeFilters from '@/components/perfume/PerfumeFilters';
 import PerfumeBanner from '@/components/perfume/PerfumeBanner';
+import PerfumeSecondaryBanner from '@/components/perfume/PerfumeSecondaryBanner';
+import PerfumePromoStrip from '@/components/perfume/PerfumePromoStrip';
 import PerfumeProductsList from '@/components/perfume/PerfumeProductsList';
 import { perfumeProducts } from '@/data/perfume-data';
 
@@ -67,6 +69,8 @@ const PerfumePage = () => {
           />
           
           <PerfumeBanner />
+          <PerfumePromoStrip />
+          <PerfumeSecondaryBanner />
           
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-800 mb-4">

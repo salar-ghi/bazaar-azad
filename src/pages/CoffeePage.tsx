@@ -5,6 +5,8 @@ import Footer from '@/components/layout/Footer';
 import CoffeeHeader from '@/components/coffee/CoffeeHeader';
 import CoffeeFilters from '@/components/coffee/CoffeeFilters';
 import CoffeeBanner from '@/components/coffee/CoffeeBanner';
+import CoffeeSecondaryBanner from '@/components/coffee/CoffeeSecondaryBanner';
+import CoffeePromoStrip from '@/components/coffee/CoffeePromoStrip';
 import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import { coffeeProducts } from '@/data/coffee-data';
 
@@ -67,6 +69,8 @@ const CoffeePage = () => {
           />
           
           <CoffeeBanner />
+          <CoffeePromoStrip />
+          <CoffeeSecondaryBanner />
           
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-800 mb-4">
