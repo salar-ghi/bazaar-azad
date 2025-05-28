@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ShoppingCart, User, Menu, X, LogOut, Settings, UserCircle, ListOrdered, Heart } from 'lucide-react';
@@ -41,6 +40,8 @@ const Navbar = () => {
     { title: "آرایشی و بهداشتی", url: "/category/beauty", hasSubmenu: false },
     { title: "خانه و آشپزخانه", url: "/category/home", hasSubmenu: false },
     { title: "ورزشی", url: "/category/sports", hasSubmenu: false },
+    { title: "عطر و ادکلن", url: "/category/perfume", hasSubmenu: false },
+    { title: "قهوه و کافی", url: "/category/coffee", hasSubmenu: false },
     { title: "اسباب‌بازی", url: "/category/toys", hasSubmenu: false },
     { title: "کتاب و لوازم التحریر", url: "/category/books", hasSubmenu: false },
     { title: "سوپرمارکت", url: "/category/grocery", hasSubmenu: false },
