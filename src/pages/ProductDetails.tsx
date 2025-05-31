@@ -1,25 +1,19 @@
 
-import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useToast } from "@/hooks/use-toast";
+import React from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { Star, ShoppingCart, Heart, Share, ArrowRight, Check, Search, Maximize2, FileText, Truck, Shield, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Truck, Shield, RotateCcw } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ProductCarousel from '@/components/home/ProductCarousel';
-import ProductImageGallery from '@/components/product/ProductImageGallery';
-import ProductInfo from '@/components/product/ProductInfo';
 import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
+import ProductImageSection from '@/components/product/ProductImageSection';
+import ProductInfoSection from '@/components/product/ProductInfoSection';
+import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import { featuredProducts } from '@/data/mock-data';
-import { useBasketStore } from '@/store/basketStore';
 import { useReviewStore } from '@/store/reviewStore';
 
 const categoryNameMap = {
@@ -35,12 +29,8 @@ const categoryNameMap = {
 
 const ProductDetails = () => {
   const { id } = useParams();
-  const { toast } = useToast();
-  const addToBasket = useBasketStore(state => state.addItem);
   const getProductReviews = useReviewStore(state => state.getProductReviews);
   const getAverageRating = useReviewStore(state => state.getAverageRating);
-  
-  const [quantity, setQuantity] = useState(1);
   
   const product = featuredProducts.find(p => p.id === Number(id));
   
@@ -54,27 +44,6 @@ const ProductDetails = () => {
   const categoryName = categoryNameMap[product.category as keyof typeof categoryNameMap] || product.category;
   const reviews = getProductReviews(product.id);
   const averageRating = getAverageRating(product.id);
-  
-  const handleAddToBasket = () => {
-    addToBasket(product, quantity);
-    toast({
-      title: "به سبد خرید افزوده شد",
-      description: `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
-    });
-  };
-
-  const scrollToSpecifications = () => {
-    const specificationsTab = document.querySelector('[value="details"]') as HTMLElement;
-    if (specificationsTab) {
-      specificationsTab.click();
-      setTimeout(() => {
-        const tabsContainer = document.querySelector('[role="tabpanel"]');
-        if (tabsContainer) {
-          tabsContainer.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 100);
-    }
-  };
   
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -92,205 +61,50 @@ const ProductDetails = () => {
           </div>
 
           {/* Main Product Section */}
-          <div className="bg-white rounded-lg mb-4">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-6">
-              {/* Product Images - 5 columns */}
-              <div className="lg:col-span-5">
-                <div className="sticky top-4">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button 
-                        variant="outline" 
-                        size="icon" 
-                        className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-white/90 hover:bg-white shadow-lg"
-                      >
-                        <Maximize2 className="h-4 w-4" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl w-full p-0">
-                      <div className="p-6">
-                        <img 
-                          src={product.image} 
-                          alt={product.name}
-                          className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
-                        />
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                  <ProductImageGallery mainImage={product.image} productName={product.name} />
-                </div>
-              </div>
-              
-              {/* Product Info - 4 columns */}
-              <div className="lg:col-span-4 space-y-4">
-                <div>
-                  <h1 className="text-lg font-medium text-right leading-relaxed mb-3">{product.name}</h1>
-                  
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="flex items-center gap-2">
-                      <div className="flex">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`h-4 w-4 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-600">{averageRating.toFixed(1)}</span>
-                      <span className="text-gray-400">|</span>
-                      <Link to="#reviews" className="text-primary hover:underline text-sm">{reviews.length} دیدگاه</Link>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-                    <span>برند:</span>
-                    <Link to={`/category/${product.category}?brand=asus`} className="text-primary hover:underline">ایسوس</Link>
-                  </div>
-
-                  {/* Features */}
-                  <div className="space-y-2 mb-6">
-                    <div className="flex items-center gap-2 text-sm text-gray-700">
-                      <Check className="h-4 w-4 text-green-500" />
-                      <span>گارانتی 18 ماهه</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-700">
-                      <Check className="h-4 w-4 text-green-500" />
-                      <span>ارسال رایگان</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-700">
-                      <Check className="h-4 w-4 text-green-500" />
-                      <span>7 روز ضمانت بازگشت</span>
-                    </div>
-                  </div>
-
-                  {/* Specifications Button */}
-                  <Button 
-                    variant="outline" 
-                    className="w-full mb-4 text-sm"
-                    onClick={scrollToSpecifications}
-                  >
-                    <FileText className="h-4 w-4 ml-2" />
-                    مشاهده مشخصات فنی
-                  </Button>
-                </div>
-              </div>
-              
-              {/* Purchase Box - 3 columns */}
-              <div className="lg:col-span-3">
-                <Card className="p-4 sticky top-4">
-                  <div className="space-y-4">
-                    {/* Seller Info */}
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">فروشنده</span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">دیجی‌کالا</span>
-                        <Badge variant="secondary" className="text-xs">رسمی</Badge>
-                      </div>
-                    </div>
-                    
-                    <Separator />
-                    
-                    {/* Price */}
-                    <div className="space-y-2">
-                      {product.discountPrice ? (
-                        <>
-                          <div className="flex items-center justify-between">
-                            <Badge variant="destructive" className="text-xs">
-                              {product.discountPercentage}٪
-                            </Badge>
-                            <span className="text-sm text-gray-500 line-through">
-                              {product.price.toLocaleString()}
-                            </span>
-                          </div>
-                          <div className="text-xl font-bold text-left">
-                            {product.discountPrice.toLocaleString()}
-                            <span className="text-sm font-normal text-gray-600 mr-1">تومان</span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="text-xl font-bold text-left">
-                          {product.price.toLocaleString()}
-                          <span className="text-sm font-normal text-gray-600 mr-1">تومان</span>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Quantity */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-600">تعداد</span>
-                      <div className="flex items-center border rounded-lg">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8"
-                          onClick={() => quantity > 1 && setQuantity(quantity - 1)}
-                        >
-                          <span>-</span>
-                        </Button>
-                        <span className="px-3 text-sm">{quantity}</span>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8"
-                          onClick={() => setQuantity(quantity + 1)}
-                        >
-                          <span>+</span>
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    {/* Add to Cart */}
-                    <Button 
-                      className="w-full"
-                      onClick={handleAddToBasket}
-                    >
-                      <ShoppingCart className="h-4 w-4 ml-2" />
-                      افزودن به سبد خرید
-                    </Button>
-                    
-                    {/* Actions */}
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="icon" className="flex-1">
-                        <Heart className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" className="flex-1">
-                        <Share className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              </div>
+          <div className="bg-white rounded-lg mb-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 p-8">
+              <ProductImageSection product={product} />
+              <ProductInfoSection 
+                product={product} 
+                categoryName={categoryName}
+                averageRating={averageRating}
+                reviewsCount={reviews.length}
+              />
+              <ProductPurchaseBox product={product} />
             </div>
           </div>
 
           {/* Services Banner */}
-          <div className="bg-white rounded-lg p-4 mb-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                <Truck className="h-8 w-8 text-blue-600" />
+          <div className="bg-white rounded-lg p-6 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="flex items-center gap-4 p-4 bg-blue-50 rounded-lg">
+                <Truck className="h-10 w-10 text-blue-600" />
                 <div>
-                  <h4 className="font-medium text-sm">ارسال سریع</h4>
-                  <p className="text-xs text-gray-600">ارسال در کمتر از 24 ساعت</p>
+                  <h4 className="font-medium">ارسال سریع</h4>
+                  <p className="text-sm text-gray-600">ارسال در کمتر از 24 ساعت</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
-                <Shield className="h-8 w-8 text-green-600" />
+              <div className="flex items-center gap-4 p-4 bg-green-50 rounded-lg">
+                <Shield className="h-10 w-10 text-green-600" />
                 <div>
-                  <h4 className="font-medium text-sm">ضمانت اصالت</h4>
-                  <p className="text-xs text-gray-600">ضمانت اصل بودن کالا</p>
+                  <h4 className="font-medium">ضمانت اصالت</h4>
+                  <p className="text-sm text-gray-600">ضمانت اصل بودن کالا</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-orange-50 rounded-lg">
-                <RotateCcw className="h-8 w-8 text-orange-600" />
+              <div className="flex items-center gap-4 p-4 bg-orange-50 rounded-lg">
+                <RotateCcw className="h-10 w-10 text-orange-600" />
                 <div>
-                  <h4 className="font-medium text-sm">ضمانت بازگشت</h4>
-                  <p className="text-xs text-gray-600">7 روز ضمانت بازگشت کالا</p>
+                  <h4 className="font-medium">ضمانت بازگشت</h4>
+                  <p className="text-sm text-gray-600">7 روز ضمانت بازگشت کالا</p>
                 </div>
               </div>
             </div>
           </div>
           
           {/* Product Details Tabs */}
-          <div className="bg-white rounded-lg p-6 mb-4">
+          <div className="bg-white rounded-lg p-8 mb-6">
             <Tabs defaultValue="details">
-              <TabsList className="w-full justify-start mb-6">
+              <TabsList className="w-full justify-start mb-8">
                 <TabsTrigger value="details">مشخصات</TabsTrigger>
                 <TabsTrigger value="description">بررسی تخصصی</TabsTrigger>
                 <TabsTrigger value="reviews">دیدگاه‌ها ({reviews.length})</TabsTrigger>
@@ -301,7 +115,7 @@ const ProductDetails = () => {
               </TabsContent>
               
               <TabsContent value="description">
-                <div className="prose max-w-none text-right text-sm leading-relaxed">
+                <div className="prose max-w-none text-right leading-relaxed">
                   <p className="mb-4">
                     لپ تاپ ایسوس مدل ROG Strix G18 یکی از قدرتمندترین لپ تاپ‌های گیمینگ موجود در بازار است. این لپ تاپ مجهز به پردازنده Intel Core i9-14900HX و کارت گرافیک NVIDIA RTX 4070 می‌باشد که عملکرد فوق‌العاده‌ای را برای اجرای بازی‌های سنگین و نرم‌افزارهای حرفه‌ای فراهم می‌کند.
                   </p>
@@ -318,7 +132,7 @@ const ProductDetails = () => {
           </div>
 
           {/* Related Products */}
-          <div className="bg-white rounded-lg p-6 mb-8">
+          <div className="bg-white rounded-lg p-8 mb-8">
             <h2 className="text-lg font-medium mb-6 text-right">محصولات مشابه</h2>
             <ProductCarousel 
               title="" 
