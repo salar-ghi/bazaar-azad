@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
@@ -67,7 +66,7 @@ const ProductDetails = () => {
   };
 
   const scrollToSpecifications = () => {
-    const specificationsTab = document.querySelector('[value="details"]');
+    const specificationsTab = document.querySelector('[value="details"]') as HTMLElement;
     if (specificationsTab) {
       specificationsTab.click();
       setTimeout(() => {
@@ -139,7 +138,7 @@ const ProductDetails = () => {
               <div className="space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between mb-3">
-                    <h1 className="text-2xl font-bold text-right leading-relaxed">{product.name}</h1>
+                    <h1 className="text-xl font-semibold text-right leading-relaxed">{product.name}</h1>
                     <div className="flex gap-3">
                       <Button variant="outline" size="icon" className="h-10 w-10 rounded-full hover:scale-110 transition-transform">
                         <Share className="h-4 w-4" />
@@ -157,7 +156,7 @@ const ProductDetails = () => {
                           <Star key={i} className={`h-4 w-4 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
                         ))}
                       </div>
-                      <span className="text-base font-semibold">{averageRating.toFixed(1)}</span>
+                      <span className="text-sm font-semibold">{averageRating.toFixed(1)}</span>
                     </div>
                     <span className="text-gray-400">|</span>
                     <Link to="#reviews" className="text-primary hover:underline font-medium text-sm">{reviews.length} دیدگاه مشتریان</Link>
