@@ -26,13 +26,13 @@ const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }
   ];
 
   return (
-    <div className="space-y-6 text-right">
-      <h3 className="text-lg font-medium">مشخصات فنی</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="space-y-5 text-right">
+      <h3 className="text-base font-medium">مشخصات فنی</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {specifications.map((spec, index) => (
-          <div key={index} className="bg-gray-50 p-4 rounded-lg">
-            <span className="text-gray-600">{spec.name}:</span>
-            <span className="font-medium mr-2">{spec.value}</span>
+          <div key={index} className="bg-gray-50 p-3 rounded-lg">
+            <span className="text-gray-600 text-sm">{spec.name}:</span>
+            <span className="font-medium mr-2 text-sm">{spec.value}</span>
           </div>
         ))}
       </div>

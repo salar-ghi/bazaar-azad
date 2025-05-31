@@ -7,7 +7,8 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Star, ShoppingCart, Heart, Share, ArrowRight, Check, Search } from 'lucide-react';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Star, ShoppingCart, Heart, Share, ArrowRight, Check, Search, Maximize2, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 import Navbar from '@/components/layout/Navbar';
@@ -64,6 +65,19 @@ const ProductDetails = () => {
       description: `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
     });
   };
+
+  const scrollToSpecifications = () => {
+    const specificationsTab = document.querySelector('[value="details"]');
+    if (specificationsTab) {
+      specificationsTab.click();
+      setTimeout(() => {
+        const tabsContainer = document.querySelector('[role="tabpanel"]');
+        if (tabsContainer) {
+          tabsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 100);
+    }
+  };
   
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 to-blue-50">
@@ -85,10 +99,10 @@ const ProductDetails = () => {
             <Card className="bg-gradient-to-r from-red-500 to-pink-500 text-white p-6 rounded-2xl shadow-lg">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-2xl font-bold mb-2">🔥 پیشنهاد ویژه امروز</h3>
-                  <p className="opacity-90">تا ۵۰٪ تخفیف برای خرید بالای ۱ میلیون تومان + ارسال رایگان</p>
+                  <h3 className="text-xl font-bold mb-2">🔥 پیشنهاد ویژه امروز</h3>
+                  <p className="opacity-90 text-sm">تا ۵۰٪ تخفیف برای خرید بالای ۱ میلیون تومان + ارسال رایگان</p>
                 </div>
-                <div className="text-3xl font-bold">۵۰٪</div>
+                <div className="text-2xl font-bold">۵۰٪</div>
               </div>
             </Card>
           </div>
@@ -97,140 +111,174 @@ const ProductDetails = () => {
           <Card className="p-8 md:p-12 mb-12 rounded-2xl shadow-lg border-0 bg-white">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16">
               <div className="space-y-6">
-                <ProductImageGallery mainImage={product.image} productName={product.name} />
+                <div className="relative">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="absolute top-4 right-4 z-10 h-10 w-10 rounded-full bg-white/90 hover:bg-white shadow-lg"
+                      >
+                        <Maximize2 className="h-5 w-5" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl w-full p-0">
+                      <div className="p-6">
+                        <img 
+                          src={product.image} 
+                          alt={product.name}
+                          className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+                        />
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                  <ProductImageGallery mainImage={product.image} productName={product.name} />
+                </div>
               </div>
               
-              <div className="space-y-8">
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h1 className="text-3xl font-bold text-right leading-relaxed">{product.name}</h1>
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h1 className="text-2xl font-bold text-right leading-relaxed">{product.name}</h1>
                     <div className="flex gap-3">
-                      <Button variant="outline" size="icon" className="h-12 w-12 rounded-full hover:scale-110 transition-transform">
-                        <Share className="h-5 w-5" />
+                      <Button variant="outline" size="icon" className="h-10 w-10 rounded-full hover:scale-110 transition-transform">
+                        <Share className="h-4 w-4" />
                       </Button>
-                      <Button variant="outline" size="icon" className="h-12 w-12 rounded-full hover:scale-110 transition-transform hover:text-red-500">
-                        <Heart className="h-5 w-5" />
+                      <Button variant="outline" size="icon" className="h-10 w-10 rounded-full hover:scale-110 transition-transform hover:text-red-500">
+                        <Heart className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-4 mb-6 p-4 bg-gray-50 rounded-xl">
+                  <div className="flex items-center gap-4 mb-4 p-3 bg-gray-50 rounded-xl">
                     <div className="flex items-center gap-2">
                       <div className="flex">
                         {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`h-5 w-5 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
+                          <Star key={i} className={`h-4 w-4 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
                         ))}
                       </div>
-                      <span className="text-lg font-semibold">{averageRating.toFixed(1)}</span>
+                      <span className="text-base font-semibold">{averageRating.toFixed(1)}</span>
                     </div>
                     <span className="text-gray-400">|</span>
-                    <Link to="#reviews" className="text-primary hover:underline font-medium">{reviews.length} دیدگاه مشتریان</Link>
+                    <Link to="#reviews" className="text-primary hover:underline font-medium text-sm">{reviews.length} دیدگاه مشتریان</Link>
                   </div>
                   
-                  <div className="flex items-center gap-3 text-gray-600 bg-blue-50 p-4 rounded-xl">
-                    <span className="font-medium">برند:</span>
-                    <Link to={`/category/${product.category}?brand=asus`} className="text-primary font-semibold hover:underline">ایسوس</Link>
+                  <div className="flex items-center gap-3 text-gray-600 bg-blue-50 p-3 rounded-xl">
+                    <span className="font-medium text-sm">برند:</span>
+                    <Link to={`/category/${product.category}?brand=asus`} className="text-primary font-semibold hover:underline text-sm">ایسوس</Link>
+                  </div>
+
+                  {/* Specifications Button */}
+                  <div className="mt-4">
+                    <Button 
+                      variant="outline" 
+                      className="w-full h-10 text-sm rounded-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all duration-300"
+                      onClick={scrollToSpecifications}
+                    >
+                      <FileText className="h-4 w-4 ml-2" />
+                      مشاهده مشخصات فنی
+                    </Button>
                   </div>
                 </div>
                 
-                <Separator className="my-8" />
+                <Separator className="my-6" />
                 
-                <div className="space-y-8">
-                  <div className="bg-gradient-to-r from-green-50 to-blue-50 p-6 rounded-2xl">
+                <div className="space-y-6">
+                  <div className="bg-gradient-to-r from-green-50 to-blue-50 p-5 rounded-2xl">
                     {product.discountPrice ? (
-                      <div className="space-y-3">
-                        <span className="text-3xl font-bold text-green-600">
+                      <div className="space-y-2">
+                        <span className="text-2xl font-bold text-green-600">
                           {product.discountPrice.toLocaleString()} تومان
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className="text-lg text-gray-500 line-through">
+                          <span className="text-base text-gray-500 line-through">
                             {product.price.toLocaleString()} تومان
                           </span>
-                          <Badge variant="destructive" className="text-sm px-3 py-1 rounded-full">
+                          <Badge variant="destructive" className="text-xs px-2 py-1 rounded-full">
                             {product.discountPercentage}٪ تخفیف
                           </Badge>
                         </div>
                       </div>
                     ) : (
-                      <span className="text-3xl font-bold text-gray-900">
+                      <span className="text-2xl font-bold text-gray-900">
                         {product.price.toLocaleString()} تومان
                       </span>
                     )}
                   </div>
                   
-                  <div className="space-y-6">
+                  <div className="space-y-5">
                     <div>
-                      <h3 className="text-lg font-semibold mb-4 text-gray-700">انتخاب رنگ:</h3>
-                      <div className="flex gap-4">
-                        <div className="h-10 w-10 rounded-full bg-black ring-2 ring-offset-2 ring-primary cursor-pointer hover:scale-110 transition-transform"></div>
-                        <div className="h-10 w-10 rounded-full bg-blue-600 cursor-pointer hover:scale-110 transition-transform"></div>
-                        <div className="h-10 w-10 rounded-full bg-gray-300 cursor-pointer hover:scale-110 transition-transform"></div>
+                      <h3 className="text-base font-semibold mb-3 text-gray-700">انتخاب رنگ:</h3>
+                      <div className="flex gap-3">
+                        <div className="h-8 w-8 rounded-full bg-black ring-2 ring-offset-2 ring-primary cursor-pointer hover:scale-110 transition-transform"></div>
+                        <div className="h-8 w-8 rounded-full bg-blue-600 cursor-pointer hover:scale-110 transition-transform"></div>
+                        <div className="h-8 w-8 rounded-full bg-gray-300 cursor-pointer hover:scale-110 transition-transform"></div>
                       </div>
                     </div>
                     
                     <div>
-                      <h3 className="text-lg font-semibold mb-4 text-gray-700">تعداد:</h3>
-                      <div className="flex items-center w-40 border rounded-xl overflow-hidden">
+                      <h3 className="text-base font-semibold mb-3 text-gray-700">تعداد:</h3>
+                      <div className="flex items-center w-32 border rounded-xl overflow-hidden">
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-12 w-12 rounded-none hover:bg-gray-100"
+                          className="h-10 w-10 rounded-none hover:bg-gray-100"
                           onClick={() => quantity > 1 && setQuantity(quantity - 1)}
                         >
-                          <span className="text-xl">-</span>
+                          <span className="text-lg">-</span>
                         </Button>
-                        <span className="flex-1 text-center font-semibold text-lg">{quantity}</span>
+                        <span className="flex-1 text-center font-semibold text-base">{quantity}</span>
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-12 w-12 rounded-none hover:bg-gray-100"
+                          className="h-10 w-10 rounded-none hover:bg-gray-100"
                           onClick={() => setQuantity(quantity + 1)}
                         >
-                          <span className="text-xl">+</span>
+                          <span className="text-lg">+</span>
                         </Button>
                       </div>
                     </div>
                   </div>
                   
                   <Button 
-                    className="w-full h-14 text-lg rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
+                    className="w-full h-12 text-base rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
                     onClick={handleAddToBasket}
                   >
-                    <ShoppingCart className="h-6 w-6 ml-3" />
+                    <ShoppingCart className="h-5 w-5 ml-2" />
                     افزودن به سبد خرید
                   </Button>
                   
-                  <div className="space-y-4 bg-green-50 p-6 rounded-xl">
+                  <div className="space-y-3 bg-green-50 p-5 rounded-xl">
                     <div className="flex items-center gap-3 text-green-700">
-                      <Check className="h-6 w-6 text-green-500" />
-                      <span className="font-medium">موجود در انبار</span>
+                      <Check className="h-5 w-5 text-green-500" />
+                      <span className="font-medium text-sm">موجود در انبار</span>
                     </div>
                     <div className="flex items-center gap-3 text-green-700">
-                      <Check className="h-6 w-6 text-green-500" />
-                      <span className="font-medium">ارسال رایگان برای خرید بالای ۵۰۰ هزار تومان</span>
+                      <Check className="h-5 w-5 text-green-500" />
+                      <span className="font-medium text-sm">ارسال رایگان برای خرید بالای ۵۰۰ هزار تومان</span>
                     </div>
                     <div className="flex items-center gap-3 text-green-700">
-                      <Check className="h-6 w-6 text-green-500" />
-                      <span className="font-medium">۷ روز ضمانت بازگشت کالا</span>
+                      <Check className="h-5 w-5 text-green-500" />
+                      <span className="font-medium text-sm">۷ روز ضمانت بازگشت کالا</span>
                     </div>
                   </div>
                 </div>
                 
                 <Card className="overflow-hidden rounded-xl shadow-md">
-                  <div className="p-6 space-y-4">
+                  <div className="p-5 space-y-3">
                     <div className="flex justify-between items-center">
-                      <div className="text-gray-500 font-medium">فروشنده:</div>
-                      <div className="font-bold text-lg">پارسی‌بازار</div>
+                      <div className="text-gray-500 font-medium text-sm">فروشنده:</div>
+                      <div className="font-bold text-base">پارسی‌بازار</div>
                     </div>
                     <Separator />
                     <div className="flex justify-between items-center">
-                      <div className="text-gray-500 font-medium">گارانتی:</div>
-                      <div className="font-semibold">۱۸ ماه گارانتی</div>
+                      <div className="text-gray-500 font-medium text-sm">گارانتی:</div>
+                      <div className="font-semibold text-sm">۱۸ ماه گارانتی</div>
                     </div>
                     <Separator />
                     <div className="flex justify-between items-center">
-                      <div className="text-gray-500 font-medium">ارسال:</div>
-                      <div className="text-green-600 font-semibold">ارسال رایگان</div>
+                      <div className="text-gray-500 font-medium text-sm">ارسال:</div>
+                      <div className="text-green-600 font-semibold text-sm">ارسال رایگان</div>
                     </div>
                   </div>
                 </Card>
@@ -240,22 +288,22 @@ const ProductDetails = () => {
 
           {/* Marketing Banner */}
           <div className="mb-12">
-            <Card className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-8 rounded-2xl shadow-lg">
+            <Card className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 rounded-2xl shadow-lg">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center">
-                  <div className="text-4xl mb-2">🚚</div>
-                  <h4 className="font-bold text-lg mb-1">ارسال سریع</h4>
-                  <p className="opacity-90">ارسال در کمتر از ۲۴ ساعت</p>
+                  <div className="text-3xl mb-2">🚚</div>
+                  <h4 className="font-bold text-base mb-1">ارسال سریع</h4>
+                  <p className="opacity-90 text-sm">ارسال در کمتر از ۲۴ ساعت</p>
                 </div>
                 <div className="text-center">
-                  <div className="text-4xl mb-2">🔒</div>
-                  <h4 className="font-bold text-lg mb-1">پرداخت امن</h4>
-                  <p className="opacity-90">تضمین امنیت پرداخت</p>
+                  <div className="text-3xl mb-2">🔒</div>
+                  <h4 className="font-bold text-base mb-1">پرداخت امن</h4>
+                  <p className="opacity-90 text-sm">تضمین امنیت پرداخت</p>
                 </div>
                 <div className="text-center">
-                  <div className="text-4xl mb-2">🎁</div>
-                  <h4 className="font-bold text-lg mb-1">ضمانت کیفیت</h4>
-                  <p className="opacity-90">۷ روز ضمانت بازگشت</p>
+                  <div className="text-3xl mb-2">🎁</div>
+                  <h4 className="font-bold text-base mb-1">ضمانت کیفیت</h4>
+                  <p className="opacity-90 text-sm">۷ روز ضمانت بازگشت</p>
                 </div>
               </div>
             </Card>
@@ -265,9 +313,9 @@ const ProductDetails = () => {
           <Card className="p-8 md:p-10 mb-16 rounded-2xl shadow-lg border-0">
             <Tabs defaultValue="details">
               <TabsList className="w-full justify-start overflow-x-auto mb-8 bg-gray-100 p-1 rounded-xl">
-                <TabsTrigger value="details" className="px-6 py-3 rounded-lg font-medium">مشخصات محصول</TabsTrigger>
-                <TabsTrigger value="description" className="px-6 py-3 rounded-lg font-medium">توضیحات</TabsTrigger>
-                <TabsTrigger value="reviews" id="reviews" className="px-6 py-3 rounded-lg font-medium">دیدگاه‌ها ({reviews.length})</TabsTrigger>
+                <TabsTrigger value="details" className="px-5 py-2 rounded-lg font-medium text-sm">مشخصات محصول</TabsTrigger>
+                <TabsTrigger value="description" className="px-5 py-2 rounded-lg font-medium text-sm">توضیحات</TabsTrigger>
+                <TabsTrigger value="reviews" id="reviews" className="px-5 py-2 rounded-lg font-medium text-sm">دیدگاه‌ها ({reviews.length})</TabsTrigger>
               </TabsList>
               
               <TabsContent value="details" className="mt-8">
@@ -275,14 +323,14 @@ const ProductDetails = () => {
               </TabsContent>
               
               <TabsContent value="description" className="mt-8">
-                <div className="prose prose-lg max-w-none text-right leading-relaxed">
-                  <p className="text-lg leading-relaxed mb-6">
+                <div className="prose prose-base max-w-none text-right leading-relaxed">
+                  <p className="text-base leading-relaxed mb-5">
                     لپ تاپ ایسوس مدل ROG Strix G18 یکی از قدرتمندترین لپ تاپ‌های گیمینگ موجود در بازار است. این لپ تاپ مجهز به پردازنده Intel Core i9-14900HX و کارت گرافیک NVIDIA RTX 4070 می‌باشد که عملکرد فوق‌العاده‌ای را برای اجرای بازی‌های سنگین و نرم‌افزارهای حرفه‌ای فراهم می‌کند.
                   </p>
-                  <p className="text-lg leading-relaxed mb-6">
+                  <p className="text-base leading-relaxed mb-5">
                     صفحه نمایش 18 اینچی با رزولوشن QHD و نرخ رفرش 240 هرتز، تجربه بصری فوق‌العاده‌ای را برای کاربران به ارمغان می‌آورد. سیستم خنک‌کننده پیشرفته با فناوری Intelligent Cooling، امکان استفاده طولانی‌مدت از این لپ تاپ را بدون افت عملکرد فراهم می‌کند.
                   </p>
-                  <p className="text-lg leading-relaxed">
+                  <p className="text-base leading-relaxed">
                     طراحی منحصر به فرد و نورپردازی RGB قابل تنظیم، ظاهری چشم‌نواز به این لپ تاپ بخشیده است. کیبورد با کلیدهای مکانیکی و تاچ‌پد بزرگ، تجربه کاربری عالی را برای گیمرها و کاربران حرفه‌ای فراهم می‌کند.
                   </p>
                 </div>
@@ -299,10 +347,10 @@ const ProductDetails = () => {
             <Card className="bg-gradient-to-r from-orange-400 to-red-500 text-white p-6 rounded-2xl shadow-lg">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-xl font-bold mb-2">⚡ فروش ویژه آخر هفته</h3>
-                  <p className="opacity-90">فقط تا پایان هفته - تخفیف‌های باورنکردنی منتظر شماست!</p>
+                  <h3 className="text-lg font-bold mb-2">⚡ فروش ویژه آخر هفته</h3>
+                  <p className="opacity-90 text-sm">فقط تا پایان هفته - تخفیف‌های باورنکردنی منتظر شماست!</p>
                 </div>
-                <Button variant="secondary" className="bg-white text-orange-600 hover:bg-gray-100 font-bold px-6 py-3 rounded-xl">
+                <Button variant="secondary" className="bg-white text-orange-600 hover:bg-gray-100 font-bold px-5 py-2 rounded-xl text-sm">
                   مشاهده پیشنهادات
                 </Button>
               </div>
@@ -312,8 +360,8 @@ const ProductDetails = () => {
           {/* Similar Products with enhanced spacing */}
           <section className="mb-20">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">محصولات مشابه</h2>
-              <p className="text-gray-600 text-lg">محصولات دیگری که ممکن است مورد علاقه شما باشد</p>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">محصولات مشابه</h2>
+              <p className="text-gray-600 text-base">محصولات دیگری که ممکن است مورد علاقه شما باشد</p>
             </div>
             <div className="bg-white p-8 rounded-2xl shadow-lg">
               <ProductCarousel 
@@ -326,12 +374,12 @@ const ProductDetails = () => {
 
           {/* Final CTA Banner */}
           <div className="mb-12">
-            <Card className="bg-gradient-to-r from-green-500 to-teal-500 text-white p-8 rounded-2xl shadow-lg text-center">
-              <h3 className="text-2xl font-bold mb-3">🎯 همین حالا خرید کنید!</h3>
-              <p className="text-lg opacity-90 mb-6">با خرید امروز از تخفیف‌های ویژه بهره‌مند شوید</p>
+            <Card className="bg-gradient-to-r from-green-500 to-teal-500 text-white p-6 rounded-2xl shadow-lg text-center">
+              <h3 className="text-lg font-bold mb-3">🎯 همین حالا خرید کنید!</h3>
+              <p className="text-base opacity-90 mb-5">با خرید امروز از تخفیف‌های ویژه بهره‌مند شوید</p>
               <Button 
                 variant="secondary" 
-                className="bg-white text-green-600 hover:bg-gray-100 font-bold px-8 py-4 rounded-xl text-lg"
+                className="bg-white text-green-600 hover:bg-gray-100 font-bold px-6 py-3 rounded-xl text-base"
                 onClick={handleAddToBasket}
               >
                 افزودن به سبد خرید
