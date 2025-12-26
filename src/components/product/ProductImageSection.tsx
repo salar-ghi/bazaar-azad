@@ -12,16 +12,16 @@ interface ProductImageSectionProps {
 
 const ProductImageSection: React.FC<ProductImageSectionProps> = ({ product }) => {
   return (
-    <div className="lg:col-span-5">
+    <div className="relative">
       <div className="sticky top-4">
         <Dialog>
           <DialogTrigger asChild>
             <Button 
               variant="outline" 
               size="icon" 
-              className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-white/90 hover:bg-white shadow-lg"
+              className="absolute top-4 right-16 z-20 h-10 w-10 rounded-full bg-white/90 hover:bg-white shadow-lg border-0"
             >
-              <Maximize2 className="h-4 w-4" />
+              <Maximize2 className="h-5 w-5" />
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-4xl w-full p-0">

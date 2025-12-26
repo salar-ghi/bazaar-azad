@@ -67,13 +67,7 @@ const SportsPage = () => {
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
-    addToBasket({
-      id: product.id,
-      name: product.name,
-      price: product.discountPrice || product.price,
-      image: product.image,
-      quantity: 1
-    });
+    addToBasket(product, 1);
     toast({
       title: "افزوده شد به سبد خرید",
       description: product.name,
