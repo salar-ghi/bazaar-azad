@@ -1,5 +1,9 @@
 
-export const featuredProducts = [
+import { Product } from '@/types/product';
+import { coffeeProducts } from './coffee-data';
+import { sportsProducts } from './sports-data';
+
+export const featuredProducts: Product[] = [
   {
     id: 1,
     name: "هدفون بی‌سیم سامسونگ مدل Galaxy Buds Pro",
@@ -11,6 +15,13 @@ export const featuredProducts = [
     category: "electronics",
     isFavorite: false,
     isNew: true,
+    brand: "Samsung",
+    specs: {
+      "نوع": "هدفون بی‌سیم",
+      "اتصال": "بلوتوث 5.0",
+      "عمر باتری": "تا 8 ساعت",
+      "حذف نویز": "ANC فعال"
+    }
   },
   {
     id: 2,
@@ -23,30 +34,51 @@ export const featuredProducts = [
     category: "electronics",
     isFavorite: true,
     isNew: false,
+    brand: "Apple",
+    specs: {
+      "صفحه نمایش": "1.9 اینچ Retina",
+      "مقاومت آب": "WR50",
+      "سنسورها": "اکسیژن خون، ECG",
+      "سیستم عامل": "watchOS 8"
+    }
   },
   {
     id: 3,
     name: "گوشی موبایل آیفون 14 پرو مکس - ظرفیت 256 گیگابایت",
     price: 54900000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1696446700089-8a39272f6a02?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDF8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.9,
     category: "electronics",
     isFavorite: false,
     isNew: true,
+    brand: "Apple",
+    specs: {
+      "پردازنده": "A16 Bionic",
+      "حافظه داخلی": "256 گیگابایت",
+      "دوربین": "48 مگاپیکسل",
+      "صفحه نمایش": "6.7 اینچ Super Retina XDR"
+    }
   },
   {
     id: 4,
     name: "لپ‌تاپ مک‌بوک ایر M2 - 8GB RAM - 256 GB SSD",
     price: 48500000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1531297484001-80022131f5a1?q=80&w=1640&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.7,
     category: "electronics",
     isFavorite: false,
     isNew: false,
+    brand: "Apple",
+    specs: {
+      "پردازنده": "Apple M2",
+      "حافظه رم": "8 گیگابایت",
+      "حافظه داخلی": "256 گیگابایت SSD",
+      "صفحه نمایش": "13.6 اینچ Retina"
+    }
   },
   {
     id: 5,
@@ -59,22 +91,35 @@ export const featuredProducts = [
     category: "electronics",
     isFavorite: false,
     isNew: false,
+    brand: "Amazon",
+    specs: {
+      "دستیار صوتی": "Alexa",
+      "اتصالات": "Wi-Fi، بلوتوث",
+      "اسپیکر": "1.73 اینچ"
+    }
   },
   {
     id: 6,
     name: "دوربین دیجیتال کانن مدل EOS R6",
     price: 85000000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=1638&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.9,
     category: "electronics",
     isFavorite: true,
     isNew: false,
+    brand: "Canon",
+    specs: {
+      "سنسور": "فول فریم CMOS 20.1 مگاپیکسل",
+      "پردازنده": "DIGIC X",
+      "ISO": "100-102400",
+      "فیلمبرداری": "4K 60fps"
+    }
   },
 ];
 
-export const discountedProducts = [
+export const discountedProducts: Product[] = [
   {
     id: 7,
     name: "کت زنانه چرمی مدل کلاسیک - سایز L",
@@ -86,6 +131,7 @@ export const discountedProducts = [
     category: "fashion",
     isFavorite: false,
     isNew: false,
+    brand: "Zara",
   },
   {
     id: 8,
@@ -98,6 +144,7 @@ export const discountedProducts = [
     category: "fashion",
     isFavorite: true,
     isNew: false,
+    brand: "Adidas",
   },
   {
     id: 9,
@@ -122,6 +169,7 @@ export const discountedProducts = [
     category: "fashion",
     isFavorite: true,
     isNew: false,
+    brand: "Gucci",
   },
   {
     id: 11,
@@ -134,6 +182,7 @@ export const discountedProducts = [
     category: "fashion",
     isFavorite: false,
     isNew: false,
+    brand: "Ray-Ban",
   },
   {
     id: 12,
@@ -146,10 +195,11 @@ export const discountedProducts = [
     category: "fashion",
     isFavorite: false,
     isNew: true,
+    brand: "Seiko",
   },
 ];
 
-export const homeProducts = [
+export const homeProducts: Product[] = [
   {
     id: 13,
     name: "قابلمه چدن سایز بزرگ - 5 لیتری",
@@ -166,8 +216,8 @@ export const homeProducts = [
     id: 14,
     name: "مبل راحتی سه نفره طرح مدرن",
     price: 18500000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.7,
     category: "home",
@@ -190,8 +240,8 @@ export const homeProducts = [
     id: 16,
     name: "سرویس قاشق و چنگال 24 پارچه",
     price: 3200000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1603199506016-b9a594b593c0?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.5,
     category: "home",
@@ -209,6 +259,7 @@ export const homeProducts = [
     category: "home",
     isFavorite: false,
     isNew: true,
+    brand: "Bosch",
   },
   {
     id: 18,
@@ -224,7 +275,7 @@ export const homeProducts = [
   },
 ];
 
-export const beautyProducts = [
+export const beautyProducts: Product[] = [
   {
     id: 19,
     name: "سرم صورت هیالورونیک اسید مدل Anti-Age",
@@ -241,17 +292,18 @@ export const beautyProducts = [
     id: 20,
     name: "پالت سایه چشم مک با 12 رنگ متنوع",
     price: 2200000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1596704017254-9b463ced43e6?q=80&w=1594&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.8,
     category: "beauty",
     isFavorite: false,
     isNew: false,
+    brand: "MAC",
   },
 ];
 
-export const groceryProducts = [
+export const groceryProducts: Product[] = [
   {
     id: 21,
     name: "بسته 5 کیلویی برنج ایرانی طارم",
@@ -268,8 +320,8 @@ export const groceryProducts = [
     id: 22,
     name: "روغن زیتون فرابکر 750 میلی لیتر",
     price: 450000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?q=80&w=1616&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.6,
     category: "grocery",
@@ -278,29 +330,48 @@ export const groceryProducts = [
   },
 ];
 
-export const newArrivals = [
+export const newArrivals: Product[] = [
   {
     id: 23,
     name: "کنسول بازی پلی استیشن 5 با ظرفیت 1 ترابایت",
     price: 24500000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1607853202273-797f1c22a38e?q=80&w=1427&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.9,
     category: "electronics",
     isFavorite: false,
     isNew: true,
+    brand: "Sony",
+    specs: {
+      "پردازنده": "AMD Zen 2",
+      "حافظه": "16GB GDDR6",
+      "ذخیره‌سازی": "1TB SSD",
+      "رزولوشن": "تا 8K"
+    }
   },
   {
     id: 24,
     name: "تابلو نقاشی مدرن طرح انتزاعی",
     price: 3500000,
-    discountPrice: null,
-    discountPercentage: null,
+    discountPrice: undefined,
+    discountPercentage: undefined,
     image: "https://images.unsplash.com/photo-1549887552-cb1071d3e5ca?q=80&w=1371&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
     rating: 4.7,
     category: "home",
     isFavorite: true,
     isNew: true,
   },
+];
+
+// Combine all products for global search including coffee and sports
+export const allProducts: Product[] = [
+  ...featuredProducts,
+  ...discountedProducts,
+  ...homeProducts,
+  ...beautyProducts,
+  ...groceryProducts,
+  ...newArrivals,
+  ...coffeeProducts,
+  ...sportsProducts,
 ];
