@@ -1,7 +1,9 @@
-
 import { Product } from '@/types/product';
+import { groceryProducts } from './supermarket-data';
 import { coffeeProducts } from './coffee-data';
 import { sportsProducts } from './sports-data';
+
+export { groceryProducts };
 
 export const featuredProducts: Product[] = [
   {
@@ -303,32 +305,7 @@ export const beautyProducts: Product[] = [
   },
 ];
 
-export const groceryProducts: Product[] = [
-  {
-    id: 21,
-    name: "بسته 5 کیلویی برنج ایرانی طارم",
-    price: 980000,
-    discountPrice: 882000,
-    discountPercentage: 10,
-    image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    rating: 4.9,
-    category: "grocery",
-    isFavorite: false,
-    isNew: false,
-  },
-  {
-    id: 22,
-    name: "روغن زیتون فرابکر 750 میلی لیتر",
-    price: 450000,
-    discountPrice: undefined,
-    discountPercentage: undefined,
-    image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?q=80&w=1616&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    rating: 4.6,
-    category: "grocery",
-    isFavorite: true,
-    isNew: true,
-  },
-];
+// groceryProducts is now imported from supermarket-data.ts
 
 export const newArrivals: Product[] = [
   {
