@@ -53,6 +53,9 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({
             <TabsTrigger value="drinks">نوشیدنی</TabsTrigger>
             <TabsTrigger value="snacks">تنقلات</TabsTrigger>
             <TabsTrigger value="condiments">سس و چاشنی</TabsTrigger>
+            <TabsTrigger value="bakery">نان و شیرینی</TabsTrigger>
+            <TabsTrigger value="breakfast">صبحانه</TabsTrigger>
+            <TabsTrigger value="canned">کنسرو</TabsTrigger>
           </TabsList>
           
           <TabsContent value={activeCategory} className="mt-0">

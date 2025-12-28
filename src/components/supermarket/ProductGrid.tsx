@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, ShoppingCart } from 'lucide-react';
+import { Heart, ShoppingCart, Star, Eye, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +19,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(product.isFavorite || false);
+  const [isHovered, setIsHovered] = useState(false);
   const addToBasket = useBasketStore((state) => state.addItem);
   
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
@@ -38,8 +39,6 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
     e.preventDefault();
     e.stopPropagation();
     setIsFavorite(!isFavorite);
-    
-    // Update the product's isFavorite property
     product.isFavorite = !isFavorite;
     
     toast({
@@ -49,111 +48,163 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   };
   
   const handleProductClick = () => {
-    console.log("Navigating to product:", product.id);
     navigate(`/product/${product.id}`);
   };
   
   const handleQuantityChange = (increment: boolean) => {
-    setQuantity(prev => {
-      if (increment) {
-        return prev + 1;
-      } else {
-        return prev > 1 ? prev - 1 : 1;
-      }
-    });
+    setQuantity(prev => increment ? prev + 1 : prev > 1 ? prev - 1 : 1);
   };
   
   return (
-    <Card className="h-full group transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-      <div className="relative aspect-square overflow-hidden rounded-t-lg bg-gray-100">
+    <Card 
+      className="group relative overflow-hidden border-0 shadow-md hover:shadow-2xl transition-all duration-500 bg-gradient-to-br from-white to-gray-50/50 rounded-2xl"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Decorative gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+      
+      <div className="relative aspect-[4/5] overflow-hidden">
         <img 
           src={product.image} 
           alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
+          className={cn(
+            "w-full h-full object-cover transition-all duration-700 cursor-pointer",
+            isHovered ? "scale-110 brightness-105" : "scale-100"
+          )}
           onClick={handleProductClick}
         />
         
-        <div className="absolute top-2 right-2 flex flex-col gap-2">
+        {/* Dark gradient overlay for text */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        
+        {/* Badges */}
+        <div className="absolute top-3 right-3 flex flex-col gap-2">
           {product.isNew && (
-            <Badge className="bg-green-500">جدید</Badge>
+            <Badge className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-3 py-1 font-bold shadow-lg animate-pulse">
+              <Sparkles className="w-3 h-3 ml-1" />
+              جدید
+            </Badge>
           )}
           {isDiscount && product.discountPercentage && (
-            <Badge variant="destructive">{product.discountPercentage}٪-</Badge>
+            <Badge className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-3 py-1 font-bold shadow-lg">
+              {product.discountPercentage}٪ تخفیف
+            </Badge>
           )}
         </div>
         
-        <Button 
-          variant="outline"
-          size="icon"
-          className="absolute top-2 left-2 h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-sm"
-          onClick={handleToggleFavorite}
-        >
-          <Heart className={cn(
-            "h-4 w-4 transition-colors",
-            isFavorite ? "fill-red-500 text-red-500" : "text-gray-600"
-          )} />
-        </Button>
+        {/* Floating action buttons */}
+        <div className={cn(
+          "absolute top-3 left-3 flex flex-col gap-2 transition-all duration-300",
+          isHovered ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0"
+        )}>
+          <Button 
+            variant="secondary"
+            size="icon"
+            className={cn(
+              "h-10 w-10 rounded-full backdrop-blur-md shadow-xl transition-all duration-300",
+              isFavorite 
+                ? "bg-rose-500 hover:bg-rose-600 text-white" 
+                : "bg-white/90 hover:bg-white text-gray-700"
+            )}
+            onClick={handleToggleFavorite}
+          >
+            <Heart className={cn(
+              "h-5 w-5 transition-transform",
+              isFavorite && "fill-current scale-110"
+            )} />
+          </Button>
+          <Button 
+            variant="secondary"
+            size="icon"
+            className="h-10 w-10 rounded-full bg-white/90 backdrop-blur-md hover:bg-white shadow-xl text-gray-700"
+            onClick={handleProductClick}
+          >
+            <Eye className="h-5 w-5" />
+          </Button>
+        </div>
+        
+        {/* Rating badge */}
+        <div className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/70 backdrop-blur-md text-white px-2 py-1 rounded-full text-sm font-medium">
+          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+          <span>{product.rating}</span>
+        </div>
+        
+        {/* Quick add button on hover */}
+        <div className={cn(
+          "absolute bottom-3 right-3 left-16 transition-all duration-300",
+          isHovered ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+        )}>
+          <Button 
+            className="w-full bg-white/95 hover:bg-white text-gray-900 backdrop-blur-md shadow-xl rounded-full font-bold"
+            onClick={handleAddToBasket}
+          >
+            <ShoppingCart className="h-4 w-4 ml-2" />
+            خرید سریع
+          </Button>
+        </div>
       </div>
       
-      <CardContent className="p-3 md:p-4">
+      <CardContent className="p-4 space-y-3">
         <h3 
-          className="font-medium line-clamp-2 text-sm md:text-base cursor-pointer hover:text-primary transition-colors mb-2"
+          className="font-bold text-gray-900 line-clamp-2 text-sm leading-relaxed cursor-pointer hover:text-primary transition-colors"
           onClick={handleProductClick}
         >
           {product.name}
         </h3>
         
-        <div className="flex items-end justify-between mt-auto">
-          <div className="flex-grow">
+        <div className="flex items-end justify-between">
+          <div className="space-y-1">
             {isDiscount ? (
-              <div className="space-y-1">
-                <div className="text-xs text-gray-500 line-through">
+              <>
+                <div className="text-xs text-gray-400 line-through">
                   {product.price.toLocaleString()} تومان
                 </div>
-                <div className="text-sm font-bold text-primary">
+                <div className="text-lg font-black bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
                   {product.discountPrice?.toLocaleString()} تومان
                 </div>
-              </div>
+              </>
             ) : (
-              <div className="text-sm font-bold text-gray-800">
+              <div className="text-lg font-black text-gray-900">
                 {product.price.toLocaleString()} تومان
               </div>
             )}
           </div>
           
-          <div className="flex items-center gap-1">
+          {/* Quantity controls */}
+          <div className="flex items-center gap-1 bg-gray-100 rounded-full p-1">
             <Button 
               size="icon" 
-              variant="outline" 
-              className="h-8 w-8 rounded-full"
+              variant="ghost" 
+              className="h-7 w-7 rounded-full hover:bg-white"
               onClick={(e) => {
                 e.stopPropagation();
                 handleQuantityChange(false);
               }}
             >
-              <span className="text-sm">-</span>
+              <span className="text-base font-bold">−</span>
             </Button>
-            <span className="text-sm font-medium w-6 text-center">{quantity}</span>
+            <span className="text-sm font-bold w-6 text-center">{quantity}</span>
             <Button 
               size="icon" 
-              variant="outline" 
-              className="h-8 w-8 rounded-full"
+              variant="ghost" 
+              className="h-7 w-7 rounded-full hover:bg-white"
               onClick={(e) => {
                 e.stopPropagation();
                 handleQuantityChange(true);
               }}
             >
-              <span className="text-sm">+</span>
+              <span className="text-base font-bold">+</span>
             </Button>
           </div>
         </div>
         
         <Button 
-          className="w-full mt-3 gap-2"
+          className="w-full rounded-xl bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary font-bold shadow-md hover:shadow-lg transition-all"
           onClick={handleAddToBasket}
         >
-          <ShoppingCart className="h-4 w-4" />
-          افزودن به سبد
+          <ShoppingCart className="h-4 w-4 ml-2" />
+          افزودن به سبد خرید
         </Button>
       </CardContent>
     </Card>
