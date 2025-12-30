@@ -33,9 +33,8 @@ const categories: CategoryItem[] = [
   },
   {
     id: 'vegetables',
-    name: 'میوه و سبزیجات',
-    icon: '🍎',
-    navigateTo: '/category/vegetables'
+    name: 'میوه و\nسبزیجات',
+    icon: '🍎'
   },
   {
     id: 'nuts',
@@ -71,6 +70,16 @@ const categories: CategoryItem[] = [
     id: 'canned',
     name: 'کنسرو',
     icon: '🥫'
+  },
+  {
+    id: 'frozen',
+    name: 'منجمدات',
+    icon: '❄️'
+  },
+  {
+    id: 'hygiene',
+    name: 'بهداشتی',
+    icon: '🧴'
   }
 ];
 
