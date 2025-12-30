@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, ShoppingCart, Star, Eye, Sparkles } from 'lucide-react';
+import { Heart, ShoppingCart, Star, Eye, Sparkles, GitCompare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
+import { useCompareStore } from '@/store/compareStore';
 
 interface ProductGridProps {
   product: Product;
@@ -21,6 +22,9 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   const [isFavorite, setIsFavorite] = useState(product.isFavorite || false);
   const [isHovered, setIsHovered] = useState(false);
   const addToBasket = useBasketStore((state) => state.addItem);
+  const { addItem: addToCompare, removeItem: removeFromCompare, isInCompare, canAdd } = useCompareStore();
+  
+  const inCompare = isInCompare(product.id);
   
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
   
@@ -53,6 +57,34 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   
   const handleQuantityChange = (increment: boolean) => {
     setQuantity(prev => increment ? prev + 1 : prev > 1 ? prev - 1 : 1);
+  };
+  
+  const handleToggleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (inCompare) {
+      removeFromCompare(product.id);
+      toast({
+        title: "از مقایسه حذف شد",
+        description: product.name,
+      });
+    } else {
+      if (!canAdd(product)) {
+        toast({
+          title: "امکان افزودن وجود ندارد",
+          description: "حداکثر ۴ محصول از یک دسته‌بندی قابل مقایسه است",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      addToCompare(product);
+      toast({
+        title: "به مقایسه اضافه شد",
+        description: product.name,
+      });
+    }
   };
   
   return (
@@ -113,6 +145,19 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
               "h-5 w-5 transition-transform",
               isFavorite && "fill-current scale-110"
             )} />
+          </Button>
+          <Button 
+            variant="secondary"
+            size="icon"
+            className={cn(
+              "h-10 w-10 rounded-full backdrop-blur-md shadow-xl transition-all duration-300",
+              inCompare 
+                ? "bg-primary hover:bg-primary/90 text-white" 
+                : "bg-white/90 hover:bg-white text-gray-700"
+            )}
+            onClick={handleToggleCompare}
+          >
+            <GitCompare className="h-5 w-5" />
           </Button>
           <Button 
             variant="secondary"

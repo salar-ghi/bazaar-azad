@@ -57,6 +57,101 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
         isVerifiedPurchase: true,
       }
     ],
+    // Mock data for supermarket products
+    101: [
+      {
+        id: 101,
+        productId: 101,
+        userId: 4,
+        userName: 'زهرا احمدی',
+        userAvatar: 'https://i.pravatar.cc/150?img=9',
+        rating: 5,
+        comment: 'شیر خیلی تازه و خوشمزه بود. بسته‌بندی هم عالی. حتماً دوباره می‌خرم.',
+        date: '2024-12-20',
+        isVerifiedPurchase: true,
+      },
+      {
+        id: 102,
+        productId: 101,
+        userId: 5,
+        userName: 'رضا علوی',
+        userAvatar: 'https://i.pravatar.cc/150?img=11',
+        rating: 4,
+        comment: 'کیفیت خوبی داشت. قیمتش هم مناسب بود.',
+        date: '2024-12-18',
+        isVerifiedPurchase: true,
+      }
+    ],
+    102: [
+      {
+        id: 103,
+        productId: 102,
+        userId: 6,
+        userName: 'فاطمه زارعی',
+        userAvatar: 'https://i.pravatar.cc/150?img=16',
+        rating: 5,
+        comment: 'ماست یونانی فوق‌العاده! خیلی خامه‌ای و خوشمزه است. برای صبحانه عالیه.',
+        date: '2024-12-22',
+        isVerifiedPurchase: true,
+      },
+      {
+        id: 104,
+        productId: 102,
+        userId: 7,
+        userName: 'محمد حسینی',
+        rating: 4.5,
+        comment: 'طعم خیلی خوبی داره. پیشنهاد می‌کنم.',
+        date: '2024-12-15',
+        isVerifiedPurchase: true,
+      },
+      {
+        id: 105,
+        productId: 102,
+        userId: 8,
+        userName: 'سارا موسوی',
+        userAvatar: 'https://i.pravatar.cc/150?img=23',
+        rating: 5,
+        comment: 'بهترین ماست یونانی که تا حالا خوردم!',
+        date: '2024-12-10',
+        isVerifiedPurchase: true,
+      }
+    ],
+    103: [
+      {
+        id: 106,
+        productId: 103,
+        userId: 9,
+        userName: 'حسین نجفی',
+        userAvatar: 'https://i.pravatar.cc/150?img=33',
+        rating: 5,
+        comment: 'پنیر گودا عالی! طعم و بافتش فوق‌العاده است.',
+        date: '2024-12-19',
+        isVerifiedPurchase: true,
+      }
+    ],
+    110: [
+      {
+        id: 107,
+        productId: 110,
+        userId: 10,
+        userName: 'نگار کاظمی',
+        userAvatar: 'https://i.pravatar.cc/150?img=44',
+        rating: 5,
+        comment: 'مرغ بسیار تازه و با کیفیت بود. بسته‌بندی بهداشتی داشت.',
+        date: '2024-12-21',
+        isVerifiedPurchase: true,
+      },
+      {
+        id: 108,
+        productId: 110,
+        userId: 11,
+        userName: 'علیرضا صادقی',
+        rating: 4,
+        comment: 'کیفیت خوبی داشت اما قیمتش کمی بالا بود.',
+        date: '2024-12-17',
+        isVerifiedPurchase: true,
+      }
+    ],
   },
   
   addReview: (reviewData) => {
