@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingCart, User, Menu, X, LogOut, Settings, UserCircle, ListOrdered, Heart } from 'lucide-react';
+import { Search, User, Menu, X, LogOut, Settings, UserCircle, ListOrdered, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -25,14 +25,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUserStore } from '@/store/userStore';
-import { useBasketStore } from '@/store/basketStore';
+import CartDrawer from './CartDrawer';
+import CompareFloatingBar from './CompareFloatingBar';
 
 const Navbar = () => {
   const isMobile = useIsMobile();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { user, isAuthenticated, logout } = useUserStore();
-  const getItemsCount = useBasketStore(state => state.getItemsCount);
-  const basketItemCount = getItemsCount();
 
   const categories = [
     { title: "الکترونیک", url: "/category/electronics", hasSubmenu: true },
@@ -166,16 +165,7 @@ const Navbar = () => {
                   <Heart className="h-5 w-5" />
                 </Button>
               </Link>
-              <Link to="/basket">
-                <Button variant="ghost" size="icon" className="relative">
-                  <ShoppingCart className="h-5 w-5" />
-                  {basketItemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 h-5 w-5 text-xs flex items-center justify-center bg-secondary text-white rounded-full">
-                      {basketItemCount}
-                    </span>
-                  )}
-                </Button>
-              </Link>
+              <CartDrawer />
             </div>
           </div>
           
@@ -222,6 +212,9 @@ const Navbar = () => {
           </nav>
         </div>
       </div>
+      
+      {/* Compare Floating Bar */}
+      <CompareFloatingBar />
     </div>
   );
 };
