@@ -25,6 +25,9 @@ import CoffeePage from "./pages/CoffeePage";
 import SportsPage from "./pages/SportsPage";
 import BooksPage from "./pages/BooksPage";
 import ToysPage from "./pages/ToysPage";
+import ElectronicsPage from "./pages/ElectronicsPage";
+import MobilePage from "./pages/MobilePage";
+import LaptopPage from "./pages/LaptopPage";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +47,9 @@ const App = () => (
           <Route path="/category/sports" element={<SportsPage />} />
           <Route path="/category/books" element={<BooksPage />} />
           <Route path="/category/toys" element={<ToysPage />} />
+          <Route path="/category/electronics" element={<ElectronicsPage />} />
+          <Route path="/category/mobile" element={<MobilePage />} />
+          <Route path="/category/laptop" element={<LaptopPage />} />
           <Route path="/basket" element={<BasketPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-complete" element={<OrderCompletePage />} />
