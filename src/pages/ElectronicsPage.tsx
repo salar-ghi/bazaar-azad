@@ -1,26 +1,59 @@
 import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, Grid3X3, LayoutList } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ElectronicsBanner from '@/components/electronics/ElectronicsBanner';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsPromoStrip from '@/components/electronics/ElectronicsPromoStrip';
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
+import ElectronicsAdvancedFilters from '@/components/electronics/ElectronicsAdvancedFilters';
+import ProductQuickViewModal from '@/components/product/ProductQuickViewModal';
 import { electronicsProducts, electronicsCategories } from '@/data/electronics-data';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Product } from '@/types/product';
 
 const ElectronicsPage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+  const [showFilters, setShowFilters] = useState(false);
+  
+  // Quick view modal state
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  
+  // Advanced filter states
+  const minPrice = 0;
+  const maxPrice = 200000000;
+  const [priceRange, setPriceRange] = useState<[number, number]>([minPrice, maxPrice]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string[]>>({});
+
+  const handleQuickView = (product: Product) => {
+    setQuickViewProduct(product);
+    setIsQuickViewOpen(true);
+  };
+
+  const handleClearFilters = () => {
+    setPriceRange([minPrice, maxPrice]);
+    setSelectedBrands([]);
+    setSelectedSpecs({});
+  };
+
+  const hasActiveFilters = selectedBrands.length > 0 || 
+    Object.values(selectedSpecs).some(s => s.length > 0) ||
+    priceRange[0] > minPrice || priceRange[1] < maxPrice;
 
   const filteredProducts = useMemo(() => {
     let filtered = electronicsProducts;
 
+    // Category filter
     if (activeCategory !== 'all') {
       filtered = filtered.filter(product => product.category === activeCategory);
     }
 
+    // Search filter
     if (searchTerm) {
       filtered = filtered.filter(product =>
         product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -28,6 +61,22 @@ const ElectronicsPage = () => {
       );
     }
 
+    // Price filter
+    filtered = filtered.filter(product => {
+      const price = product.discountPrice || product.price;
+      return price >= priceRange[0] && price <= priceRange[1];
+    });
+
+    // Brand filter
+    if (selectedBrands.length > 0) {
+      filtered = filtered.filter(product =>
+        product.brand && selectedBrands.some(brand => 
+          product.brand?.toLowerCase().includes(brand.toLowerCase())
+        )
+      );
+    }
+
+    // Sort
     switch (sortBy) {
       case 'price-low':
         filtered = [...filtered].sort((a, b) => (a.discountPrice || a.price) - (b.discountPrice || b.price));
@@ -46,7 +95,7 @@ const ElectronicsPage = () => {
     }
 
     return filtered;
-  }, [activeCategory, searchTerm, sortBy]);
+  }, [activeCategory, searchTerm, sortBy, priceRange, selectedBrands, selectedSpecs]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
@@ -73,6 +122,20 @@ const ElectronicsPage = () => {
           </div>
 
           <div className="flex items-center gap-4">
+            <Button
+              onClick={() => setShowFilters(!showFilters)}
+              variant="outline"
+              className={`gap-2 rounded-xl h-12 ${hasActiveFilters ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-900/20 text-cyan-600' : ''}`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              فیلترها
+              {hasActiveFilters && (
+                <span className="w-5 h-5 bg-cyan-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {selectedBrands.length + Object.values(selectedSpecs).filter(s => s.length > 0).length}
+                </span>
+              )}
+            </Button>
+            
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -100,11 +163,41 @@ const ElectronicsPage = () => {
           onCategoryChange={setActiveCategory}
         />
 
-        {/* Products Grid */}
-        <ElectronicsProductGrid products={filteredProducts} />
+        {/* Main Content with Filters */}
+        <div className="flex gap-6">
+          {/* Advanced Filters Panel */}
+          <ElectronicsAdvancedFilters
+            isOpen={showFilters}
+            onClose={() => setShowFilters(false)}
+            priceRange={priceRange}
+            onPriceRangeChange={setPriceRange}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            selectedBrands={selectedBrands}
+            onBrandChange={setSelectedBrands}
+            selectedSpecs={selectedSpecs}
+            onSpecChange={setSelectedSpecs}
+            onClearFilters={handleClearFilters}
+          />
+
+          {/* Products Grid */}
+          <div className="flex-1">
+            <ElectronicsProductGrid 
+              products={filteredProducts} 
+              onQuickView={handleQuickView}
+            />
+          </div>
+        </div>
       </main>
 
       <Footer />
+
+      {/* Quick View Modal */}
+      <ProductQuickViewModal
+        product={quickViewProduct}
+        isOpen={isQuickViewOpen}
+        onClose={() => setIsQuickViewOpen(false)}
+      />
     </div>
   );
 };

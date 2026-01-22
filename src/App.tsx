@@ -28,6 +28,8 @@ import ToysPage from "./pages/ToysPage";
 import ElectronicsPage from "./pages/ElectronicsPage";
 import MobilePage from "./pages/MobilePage";
 import LaptopPage from "./pages/LaptopPage";
+import WishlistFloatingButton from "./components/wishlist/WishlistFloatingButton";
+import WishlistPage from "./pages/WishlistPage";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +57,7 @@ const App = () => (
           <Route path="/order-complete" element={<OrderCompletePage />} />
           <Route path="/compare" element={<ProductsComparePage />} />
           <Route path="/supermarket" element={<SupermarketPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
           
           {/* Authentication Routes */}
           <Route path="/auth/login" element={<LoginPage />} />
@@ -68,6 +71,7 @@ const App = () => (
           
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <WishlistFloatingButton />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
