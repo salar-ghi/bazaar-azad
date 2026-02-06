@@ -39,9 +39,14 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
   
   const user = useUserStore(state => state.user);
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
-  const reviews = useReviewStore(state => state.getProductReviews(productId));
+  const allReviews = useReviewStore(state => state.reviews);
   const addReview = useReviewStore(state => state.addReview);
-  const averageRating = useReviewStore(state => state.getAverageRating(productId));
+  
+  // Derive reviews and average rating from state to avoid infinite loops
+  const reviews = allReviews[productId] || [];
+  const averageRating = reviews.length > 0 
+    ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
+    : 0;
   
   const form = useForm({
     defaultValues: {
