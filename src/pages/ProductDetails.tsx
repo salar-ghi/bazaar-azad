@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -19,8 +19,10 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
+import ProductRecommendations from '@/components/product/ProductRecommendations';
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
+import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 
 const categoryNameMap: Record<string, string> = {
   'electronics': 'کالای دیجیتال',
@@ -87,11 +89,18 @@ const getExpertReview = (productId: number) => {
 
 const ProductDetails = () => {
   const { id } = useParams();
-  const getProductReviews = useReviewStore(state => state.getProductReviews);
-  const getAverageRating = useReviewStore(state => state.getAverageRating);
+  const allReviews = useReviewStore(state => state.reviews);
+  const { addToHistory } = useBrowsingHistoryStore();
   const [isLiked, setIsLiked] = useState(false);
   
   const product = allProducts.find(p => p.id === Number(id));
+
+  // Track browsing history when product is viewed
+  useEffect(() => {
+    if (product) {
+      addToHistory(product);
+    }
+  }, [product, addToHistory]);
   
   if (!product) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
@@ -110,8 +119,10 @@ const ProductDetails = () => {
   );
 
   const categoryName = categoryNameMap[product.category] || product.category;
-  const reviews = getProductReviews(product.id);
-  const averageRating = getAverageRating(product.id);
+  const reviews = allReviews[product.id] || [];
+  const averageRating = reviews.length > 0 
+    ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
+    : 0;
   const expertReview = getExpertReview(product.id);
   
   // Rating distribution (mock data)
@@ -513,8 +524,15 @@ const ProductDetails = () => {
             </div>
           </div>
 
+          {/* Smart Recommendations Section */}
+          <ProductRecommendations
+            currentProductId={product.id}
+            currentCategory={product.category}
+            currentBrand={product.brand}
+          />
+
           {/* Related Products */}
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-8 mb-8 border border-gray-100">
+          <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-8 mb-8 border border-gray-100 mt-8">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-800">محصولات مشابه</h2>
               <Link 
