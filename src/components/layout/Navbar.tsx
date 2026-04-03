@@ -43,7 +43,7 @@ const Navbar = () => {
     { title: "قهوه و کافی", url: "/category/coffee", hasSubmenu: false },
     { title: "اسباب‌بازی", url: "/category/toys", hasSubmenu: false },
     { title: "کتاب و لوازم التحریر", url: "/category/books", hasSubmenu: false },
-    { title: "سوپرمارکت", url: "/category/grocery", hasSubmenu: false },
+    // { title: "سوپرمارکت", url: "/category/grocery", hasSubmenu: false },
   ];
 
   const handleLogout = () => {
@@ -107,13 +107,19 @@ const Navbar = () => {
             </div>
             
             <div className="flex items-center gap-3">
+              <CartDrawer />
+              <Link to="/user/favorites">
+                <Button variant="ghost" size="icon">
+                  <Heart className="h-5 w-5" />
+                </Button>
+              </Link>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon">
                     <User className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuContent align="start" className="w-36">
                   {isAuthenticated ? (
                     <>
                       <div className="flex items-center justify-start gap-2 p-2">
@@ -160,12 +166,7 @@ const Navbar = () => {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Link to="/user/favorites">
-                <Button variant="ghost" size="icon">
-                  <Heart className="h-5 w-5" />
-                </Button>
-              </Link>
-              <CartDrawer />
+              
             </div>
           </div>
           
