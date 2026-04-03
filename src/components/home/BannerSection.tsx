@@ -22,8 +22,8 @@ const Banner: React.FC<BannerProps> = ({
   return (
     <div className={`relative overflow-hidden rounded-lg shadow-md ${backgroundColor} h-[200px] md:h-[250px]`}>
       <div className="absolute inset-0">
-        <div className={`absolute inset-0 z-10 flex items-center ${position === 'left' ? 'justify-start' : 'justify-end'}`}>
-          <div className={`p-6 md:p-10 max-w-md ${position === 'left' ? 'text-left' : 'text-right'}`}>
+        <div className={`absolute inset-0 z-10 flex items-center ${position === 'right' ? 'justify-start' : 'justify-end'}`}>
+          <div className={`p-6 md:p-10 max-w-md ${position === 'right' ? 'text-right' : 'text-left'}`}>
             <h3 className="text-xl md:text-2xl font-bold text-white mb-2">{title}</h3>
             <p className="text-sm md:text-base text-white/90 mb-4">{description}</p>
             <Link to={link} className="inline-block bg-white text-primary px-4 py-2 rounded-lg font-medium hover:bg-primary hover:text-white transition-colors">

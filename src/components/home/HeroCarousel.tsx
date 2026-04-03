@@ -125,8 +125,8 @@ const HeroCarousel: React.FC = () => {
   };
 
   return (
-    <div 
-      className="relative w-full h-[300px] md:h-[400px] lg:h-[500px] overflow-hidden rounded-lg shadow-md"
+    <div dir='ltr'
+      className="relative w-full h-[240px] md:h-[320px] lg:h-[400px] overflow-hidden rounded-lg shadow-md"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
