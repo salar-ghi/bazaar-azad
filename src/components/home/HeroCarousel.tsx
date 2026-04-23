@@ -88,7 +88,8 @@ const defaultCarouselItems: CarouselItem[] = [
   },
 ];
 
-const HeroCarousel: React.FC = () => {
+const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
+  const carouselItems = items && items.length > 0 ? items : defaultCarouselItems;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
