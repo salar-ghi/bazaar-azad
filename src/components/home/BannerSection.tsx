@@ -41,37 +41,88 @@ const Banner: React.FC<BannerProps> = ({
   );
 };
 
-const BannerSection: React.FC = () => {
+interface ApiBannerItem {
+  id: string | number;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  link: string;
+  position?: 'left' | 'right';
+  backgroundColor?: string;
+}
+
+interface BannerSectionProps {
+  items?: ApiBannerItem[];
+}
+
+const defaultBanners: ApiBannerItem[] = [
+  {
+    id: 'electronics',
+    title: 'تخفیف ویژه محصولات الکترونیکی',
+    description: 'تا ۵۰٪ تخفیف روی محصولات برتر',
+    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1470&auto=format&fit=crop',
+    link: '/promotions/electronics',
+    backgroundColor: 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90',
+  },
+  {
+    id: 'fashion',
+    title: 'کالکشن جدید پوشاک',
+    description: 'جدیدترین مدل‌های لباس و اکسسوری',
+    imageUrl: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1470&auto=format&fit=crop',
+    link: '/promotions/fashion',
+    position: 'left',
+    backgroundColor: 'bg-gradient-to-r from-rose-500/90 to-pink-500/90',
+  },
+  {
+    id: 'grocery',
+    title: 'سوپرمارکت آنلاین',
+    description: 'تحویل سریع، کالاهای تازه و با کیفیت',
+    imageUrl: 'https://images.unsplash.com/photo-1579113800032-c38bd7635818?q=80&w=1374&auto=format&fit=crop',
+    link: '/promotions/grocery',
+    backgroundColor: 'bg-gradient-to-r from-green-600/90 to-emerald-600/90',
+  },
+];
+
+const BannerSection: React.FC<BannerSectionProps> = ({ items }) => {
+  const data = items && items.length > 0 ? items : defaultBanners;
+  const [first, second, third] = [data[0], data[1], data[2]];
+
   return (
     <section className="py-8">
       <div className="container mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Banner 
-            title="تخفیف ویژه محصولات الکترونیکی" 
-            description="تا ۵۰٪ تخفیف روی محصولات برتر" 
-            image="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
-            link="/promotions/electronics"
-            backgroundColor="bg-gradient-to-r from-blue-600/90 to-indigo-600/90"
-          />
-          <Banner 
-            title="کالکشن جدید پوشاک" 
-            description="جدیدترین مدل‌های لباس و اکسسوری" 
-            image="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
-            link="/promotions/fashion"
-            position="left"
-            backgroundColor="bg-gradient-to-r from-rose-500/90 to-pink-500/90"
-          />
+          {first && (
+            <Banner
+              title={first.title}
+              description={first.description ?? ''}
+              image={first.imageUrl ?? ''}
+              link={first.link}
+              backgroundColor={first.backgroundColor ?? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90'}
+            />
+          )}
+          {second && (
+            <Banner
+              title={second.title}
+              description={second.description ?? ''}
+              image={second.imageUrl ?? ''}
+              link={second.link}
+              position={second.position ?? 'left'}
+              backgroundColor={second.backgroundColor ?? 'bg-gradient-to-r from-rose-500/90 to-pink-500/90'}
+            />
+          )}
         </div>
-        
-        <div className="mt-6">
-          <Banner 
-            title="سوپرمارکت آنلاین" 
-            description="تحویل سریع، کالاهای تازه و با کیفیت" 
-            image="https://images.unsplash.com/photo-1579113800032-c38bd7635818?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
-            link="/promotions/grocery"
-            backgroundColor="bg-gradient-to-r from-green-600/90 to-emerald-600/90"
-          />
-        </div>
+
+        {third && (
+          <div className="mt-6">
+            <Banner
+              title={third.title}
+              description={third.description ?? ''}
+              image={third.imageUrl ?? ''}
+              link={third.link}
+              backgroundColor={third.backgroundColor ?? 'bg-gradient-to-r from-green-600/90 to-emerald-600/90'}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
