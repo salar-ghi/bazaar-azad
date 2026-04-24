@@ -66,26 +66,7 @@ const Navbar = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { user, isAuthenticated, logout } = useUserStore();
 
-<<<<<<< HEAD
-  const categories = [
-    { title: "الکترونیک", url: "/category/electronics", hasSubmenu: true },
-    { title: "مد و پوشاک", url: "/category/fashion", hasSubmenu: false },
-    { title: "آرایشی و بهداشتی", url: "/category/beauty", hasSubmenu: false },
-    { title: "خانه و آشپزخانه", url: "/category/home", hasSubmenu: false },
-    { title: "ورزشی", url: "/category/sports", hasSubmenu: false },
-    { title: "عطر و ادکلن", url: "/category/perfume", hasSubmenu: false },
-    { title: "قهوه و کافی", url: "/category/coffee", hasSubmenu: false },
-    { title: "اسباب‌بازی", url: "/category/toys", hasSubmenu: false },
-    { title: "کتاب و لوازم التحریر", url: "/category/books", hasSubmenu: false },
-    // { title: "سوپرمارکت", url: "/category/grocery", hasSubmenu: false },
-  ];
-
-  const handleLogout = () => {
-    logout();
-  };
-=======
   const handleLogout = () => logout();
->>>>>>> 5c6c6784d7897dba2b89e9a725bf6636eddeaf87
 
   return (
     <div className="sticky top-0 z-50">
@@ -185,16 +166,6 @@ const Navbar = () => {
               />
               <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             </div>
-<<<<<<< HEAD
-            
-            <div className="flex items-center gap-3">
-              <CartDrawer />
-              <Link to="/user/favorites">
-                <Button variant="ghost" size="icon">
-                  <Heart className="h-5 w-5" />
-                </Button>
-              </Link>
-=======
 
             {/* Location — desktop */}
             <button className="hidden xl:flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors px-3 py-2 rounded-lg hover:bg-slate-50">
@@ -205,7 +176,6 @@ const Navbar = () => {
 
             <div className="flex items-center gap-1">
               {/* User */}
->>>>>>> 5c6c6784d7897dba2b89e9a725bf6636eddeaf87
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="relative">
@@ -259,9 +229,6 @@ const Navbar = () => {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-<<<<<<< HEAD
-              
-=======
 
               <Link to="/user/favorites" className="hidden sm:block">
                 <Button variant="ghost" size="icon">
@@ -272,7 +239,6 @@ const Navbar = () => {
               <div className="h-6 w-px bg-border mx-1 hidden sm:block" />
 
               <CartDrawer />
->>>>>>> 5c6c6784d7897dba2b89e9a725bf6636eddeaf87
             </div>
           </div>
 
