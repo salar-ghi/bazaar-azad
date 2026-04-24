@@ -21,6 +21,7 @@ import ProductsComparePage from "./pages/ProductsComparePage";
 import SupermarketPage from "./pages/SupermarketPage";
 import VegetablesPage from "./pages/VegetablesPage";
 import PerfumePage from "./pages/PerfumePage";
+import BeautyPage from "./pages/BeautyPage";
 import CoffeePage from "./pages/CoffeePage";
 import SportsPage from "./pages/SportsPage";
 import BooksPage from "./pages/BooksPage";
@@ -45,6 +46,7 @@ const App = () => (
           <Route path="/category/:category" element={<CategoryPage />} />
           <Route path="/category/vegetables" element={<VegetablesPage />} />
           <Route path="/category/perfume" element={<PerfumePage />} />
+          <Route path="/category/beauty" element={<BeautyPage />} />
           <Route path="/category/coffee" element={<CoffeePage />} />
           <Route path="/category/sports" element={<SportsPage />} />
           <Route path="/category/books" element={<BooksPage />} />
