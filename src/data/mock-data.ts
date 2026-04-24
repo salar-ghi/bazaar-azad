@@ -1,6 +1,7 @@
 import { Product } from '@/types/product';
 import { groceryProducts } from './supermarket-data';
 import { coffeeProducts } from './coffee-data';
+import { beautyCatalog } from './beauty-data';
 import { sportsProducts } from './sports-data';
 
 export { groceryProducts };
@@ -351,4 +352,5 @@ export const allProducts: Product[] = [
   ...newArrivals,
   ...coffeeProducts,
   ...sportsProducts,
+  ...beautyCatalog,
 ];
