@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import shopHubLogo from '@/assets/shophub-logo.png';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -75,13 +76,13 @@ const RegisterPage: React.FC = () => {
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link to="/" className="inline-block">
-            <img 
-              src="/placeholder.svg" 
-              alt="لوگو" 
-              className="h-12 mx-auto mb-2" 
+          <Link to="/" className="inline-flex flex-col items-center">
+            <img
+              src={shopHubLogo}
+              alt="ShopHub"
+              className="h-16 w-16 mx-auto mb-2 object-contain drop-shadow-md"
             />
-            <span className="text-xl font-bold text-primary">فروشگاه آنلاین</span>
+            <span className="text-2xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
           </Link>
         </div>
         
