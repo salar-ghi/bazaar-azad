@@ -118,7 +118,7 @@ const Navbar = () => {
                       className="text-xl font-bold text-primary"
                       onClick={() => setIsDrawerOpen(false)}
                     >
-                      پارسی‌بازار
+                      ShopHub
                     </Link>
                     <DrawerClose asChild>
                       <Button variant="ghost" size="icon">
