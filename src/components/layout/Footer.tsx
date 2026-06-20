@@ -34,9 +34,9 @@ const Footer = () => {
       <div className="container mx-auto py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <h3 className="text-lg font-bold mb-4">پارسی‌بازار</h3>
+            <h3 className="text-lg font-bold mb-4">ShopHub</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              پارسی‌بازار، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
+              ShopHub، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
             </p>
           </div>
           
@@ -100,7 +100,7 @@ const Footer = () => {
       {/* Copyright */}
       <div className="bg-gray-200 py-4">
         <div className="container mx-auto text-center text-sm text-gray-600">
-          <p>© ۱۴۰۴ پارسی‌بازار. تمامی حقوق محفوظ است.</p>
+          <p>© ۱۴۰۴ ShopHub. تمامی حقوق محفوظ است.</p>
         </div>
       </div>
     </footer>
