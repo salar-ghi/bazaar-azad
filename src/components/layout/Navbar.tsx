@@ -144,11 +144,15 @@ const Navbar = () => {
 
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-md">
-                <span className="text-white font-black text-lg">پ</span>
-              </div>
-              <span className="text-xl font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent hidden sm:block">
-                پارسی‌بازار
+              <img
+                src={shopHubLogo}
+                alt="ShopHub"
+                width={36}
+                height={36}
+                className="h-9 w-9 object-contain drop-shadow-md"
+              />
+              <span className="text-xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent hidden sm:block tracking-tight">
+                ShopHub
               </span>
             </Link>
 
