@@ -2,6 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, Truck, Info, Settings } from 'lucide-react';
+import shopHubLogo from '@/assets/shophub-logo.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -34,7 +35,10 @@ const Footer = () => {
       <div className="container mx-auto py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <h3 className="text-lg font-bold mb-4">ShopHub</h3>
+            <div className="flex items-center gap-2 mb-4">
+              <img src={shopHubLogo} alt="ShopHub" className="h-10 w-10 object-contain" />
+              <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</h3>
+            </div>
             <p className="text-gray-600 text-sm leading-relaxed">
               ShopHub، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
             </p>

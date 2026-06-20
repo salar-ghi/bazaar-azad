@@ -116,10 +116,11 @@ const Navbar = () => {
                   <div className="flex justify-between items-center p-4 border-b">
                     <Link
                       to="/"
-                      className="text-xl font-bold text-primary"
+                      className="flex items-center gap-2"
                       onClick={() => setIsDrawerOpen(false)}
                     >
-                      ShopHub
+                      <img src={shopHubLogo} alt="ShopHub" className="h-8 w-8 object-contain" />
+                      <span className="text-xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
                     </Link>
                     <DrawerClose asChild>
                       <Button variant="ghost" size="icon">
