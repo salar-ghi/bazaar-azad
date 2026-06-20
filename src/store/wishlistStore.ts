@@ -60,7 +60,7 @@ export const useWishlistStore = create<WishlistStore>()(
         if (items.length === 0) return 'لیست علاقه‌مندی من خالی است';
         
         const productNames = items.map((item) => `• ${item.name}`).join('\n');
-        return `لیست علاقه‌مندی‌های من در پارسی‌بازار:\n\n${productNames}\n\nبرای مشاهده: ${get().getShareableLink()}`;
+        return `لیست علاقه‌مندی‌های من در ShopHub:\n\n${productNames}\n\nبرای مشاهده: ${get().getShareableLink()}`;
       },
     }),
     {
