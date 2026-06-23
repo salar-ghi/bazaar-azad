@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { GitCompare, X, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCompareStore } from '@/store/compareStore';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+
 
 const CompareFloatingBar = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ const CompareFloatingBar = () => {
           {items.map((item) => (
             <div key={item.id} className="relative group">
               <img 
-                src={item.image}
+                src={toImageSrc(item.image)}
                 alt={item.name}
                 className="w-12 h-12 object-cover rounded-lg border-2 border-white shadow-md"
               />

@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Heart, ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';import { toImageSrc } from '@/lib/base64';
+
 
 interface CompareProductHeaderProps {
   product: Product;
@@ -17,7 +18,7 @@ const CompareProductHeader: React.FC<CompareProductHeaderProps> = ({ product, ha
     <div className="text-center">
       <div className="relative">
         <img 
-          src={product.image} 
+          src={toImageSrc(product.image)} 
           alt={product.name}
           className="w-32 h-32 object-contain mx-auto"
         />

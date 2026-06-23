@@ -9,7 +9,8 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
 import { useUserStore } from '@/store/userStore';
-import { ArrowLeft, Package, Truck, Check, Clock, AlertTriangle, CalendarCheck } from 'lucide-react';
+import { ArrowLeft, Package, Truck, Check, Clock, AlertTriangle, CalendarCheck } from 'lucide-react';import { toImageSrc } from '@/lib/base64';
+
 
 const OrderDetailsPage = () => {
   const { orderId } = useParams();
@@ -167,7 +168,7 @@ const OrderDetailsPage = () => {
                     <div key={item.id} className="flex gap-4">
                       <div className="h-24 w-24 rounded border overflow-hidden shrink-0 bg-gray-50 flex items-center justify-center">
                         <img 
-                          src={item.image} 
+                          src={toImageSrc(item.image)} 
                           alt={item.name}
                           className="h-full w-full object-contain"
                         />

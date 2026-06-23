@@ -10,6 +10,7 @@ import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 import { allProducts } from '@/data/mock-data';
 import { cn } from '@/lib/utils';
+import { toImageSrc } from '@/lib/base64';
 
 interface ProductRecommendationsProps {
   currentProductId: number;
@@ -150,7 +151,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         {/* Image */}
         <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
           <img
-            src={product.image}
+            src={toImageSrc(product.image)}
             alt={product.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           />

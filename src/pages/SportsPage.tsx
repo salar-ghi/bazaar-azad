@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
-import { 
+import { import { toImageSrc } from '@/lib/base64';
+
   Search, 
   Heart, 
   ShoppingCart, 
@@ -206,7 +207,7 @@ const SportsPage = () => {
                 <div className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 border border-gray-100">
                   <div className="relative aspect-square overflow-hidden">
                     <img 
-                      src={product.image} 
+                      src={toImageSrc(product.image)} 
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />

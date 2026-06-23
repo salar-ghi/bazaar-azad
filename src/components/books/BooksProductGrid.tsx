@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+
 
 interface BooksProductGridProps {
   products: Product[];
@@ -99,7 +100,7 @@ const BooksProductGrid: React.FC<BooksProductGridProps> = ({ products }) => {
           
           {/* Product Image */}
           <img
-            src={product.image}
+            src={toImageSrc(product.image)}
             alt={product.name}
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
           />

@@ -7,6 +7,7 @@ import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 import WishlistShareModal from './WishlistShareModal';
 import { cn } from '@/lib/utils';
+import { toImageSrc } from '@/lib/base64';
 
 const WishlistFloatingButton = () => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -74,7 +75,7 @@ const WishlistFloatingButton = () => {
                     className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                   >
                     <img
-                      src={item.image}
+                      src={toImageSrc(item.image)}
                       alt={item.name}
                       className="w-14 h-14 rounded-lg object-cover"
                     />
