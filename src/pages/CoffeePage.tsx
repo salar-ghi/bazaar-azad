@@ -9,6 +9,8 @@ import CoffeeSecondaryBanner from '@/components/coffee/CoffeeSecondaryBanner';
 import CoffeePromoStrip from '@/components/coffee/CoffeePromoStrip';
 import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import { coffeeProducts } from '@/data/coffee-data';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const CoffeePage = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,8 +19,15 @@ const CoffeePage = () => {
   const [selectedEquipment, setSelectedEquipment] = useState('همه تجهیزات');
   const [sortOption, setSortOption] = useState('popularity');
 
+  const { data: apiData } = useCategoryData('coffee');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? coffeeProducts;
+
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = coffeeProducts.filter(product => {
+    let filtered = sourceProducts.filter(product => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesType = selectedType === 'همه انواع' || product.specs?.['نوع قهوه'] === selectedType || product.specs?.['نوع'] === selectedType;

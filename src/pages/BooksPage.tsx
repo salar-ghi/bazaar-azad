@@ -9,13 +9,21 @@ import BooksProductGrid from '@/components/books/BooksProductGrid';
 import { booksProducts, booksCategories, getCategoryForBook } from '@/data/books-data';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const BooksPage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const { data: apiData } = useCategoryData('books');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+
   const filteredProducts = useMemo(() => {
-    let products = booksProducts;
+    let products = apiProducts ?? booksProducts;
     
     if (activeCategory !== 'all') {
       products = products.filter(product => getCategoryForBook(product.id) === activeCategory);
