@@ -13,6 +13,7 @@ import { booksProducts } from '@/data/books-data';
 import { toysProducts } from '@/data/toys-data';
 import WishlistShareModal from '@/components/wishlist/WishlistShareModal';
 import { Product } from '@/types/product';
+import { toImageSrc } from '@/lib/base64';
 
 // Combine all products for lookup
 const allProducts = [...featuredProducts, ...electronicsProducts, ...booksProducts, ...toysProducts];
@@ -153,7 +154,7 @@ const WishlistPage = () => {
                 {/* Image */}
                 <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-800">
                   <img
-                    src={product.image}
+                    src={toImageSrc(product.image)}
                     alt={product.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />

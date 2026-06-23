@@ -6,7 +6,8 @@ import { Star, ShoppingCart, Heart, Coffee } from 'lucide-react';
 import { Product } from '@/types/product';
 import { Link } from 'react-router-dom';
 import { useBasketStore } from '@/store/basketStore';
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";import { toImageSrc } from '@/lib/base64';
+
 
 interface CoffeeProductsListProps {
   products: Product[];
@@ -37,7 +38,7 @@ const CoffeeProductsList: React.FC<CoffeeProductsListProps> = ({ products }) => 
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-amber-50 to-orange-50">
               <Link to={`/product/${product.id}`}>
                 <img 
-                  src={product.image} 
+                  src={toImageSrc(product.image)} 
                   alt={product.name}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />

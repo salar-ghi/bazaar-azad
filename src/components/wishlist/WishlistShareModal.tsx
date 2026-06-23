@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
+import { toImageSrc } from '@/lib/base64';
 
 interface WishlistShareModalProps {
   isOpen: boolean;
@@ -109,7 +110,7 @@ const WishlistShareModal = ({ isOpen, onClose }: WishlistShareModalProps) => {
                   style={{ zIndex: 4 - index }}
                 >
                   <img
-                    src={item.image}
+                    src={toImageSrc(item.image)}
                     alt={item.name}
                     className="w-full h-full object-cover"
                   />

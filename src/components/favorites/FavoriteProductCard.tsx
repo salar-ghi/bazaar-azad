@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HeartOff, Search, ShoppingCart } from 'lucide-react';
 import { Product } from '@/types/product';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+
 
 interface FavoriteProductCardProps {
   product: Product;
@@ -29,7 +30,7 @@ const FavoriteProductCard: React.FC<FavoriteProductCardProps> = ({
         <div className="flex flex-col md:flex-row">
           <div className="relative h-48 md:w-48 bg-gray-100">
             <img 
-              src={product.image} 
+              src={toImageSrc(product.image)} 
               alt={product.name}
               className="w-full h-full object-contain p-4"
             />
@@ -104,7 +105,7 @@ const FavoriteProductCard: React.FC<FavoriteProductCardProps> = ({
     <Card className="overflow-hidden group transition-all duration-300 hover:shadow-md">
       <div className="relative h-48 bg-gray-100">
         <img 
-          src={product.image} 
+          src={toImageSrc(product.image)} 
           alt={product.name}
           className="w-full h-full object-contain p-4"
         />

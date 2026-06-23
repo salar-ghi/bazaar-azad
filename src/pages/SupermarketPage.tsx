@@ -10,15 +10,25 @@ import NewProductsSection from '@/components/supermarket/NewProductsSection';
 import ProductsSection from '@/components/supermarket/ProductsSection';
 import SecondPromotionalBanner from '@/components/supermarket/SecondPromotionalBanner';
 import { groceryProducts } from '@/data/supermarket-data';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
+import { useMemo } from 'react';
 
 const SupermarketPage = () => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [sortOption, setSortOption] = useState<string>('popularity');
 
+  const { data: apiData } = useCategoryData('supermarket');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? groceryProducts;
+
   // Filter products based on active category
   const filteredProducts = activeCategory === 'all' 
-    ? groceryProducts 
-    : groceryProducts.filter(product => product.category === activeCategory);
+    ? sourceProducts 
+    : sourceProducts.filter(product => product.category === activeCategory);
 
   // Sort products based on sort option
   const sortedProducts = [...filteredProducts].sort((a, b) => {

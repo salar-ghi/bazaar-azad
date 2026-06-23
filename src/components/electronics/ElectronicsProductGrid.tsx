@@ -7,6 +7,7 @@ import { useCompareStore } from '@/store/compareStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { toImageSrc } from '@/lib/base64';
 
 interface ElectronicsProductGridProps {
   products: Product[];
@@ -117,7 +118,7 @@ const ElectronicsProductGrid = ({ products, onQuickView }: ElectronicsProductGri
             {/* Image Container */}
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
               <img
-                src={product.image}
+                src={toImageSrc(product.image)}
                 alt={product.name}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />

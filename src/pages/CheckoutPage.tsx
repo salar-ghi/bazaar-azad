@@ -8,7 +8,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp } from 'lucide-react';
-import { featuredProducts } from '@/data/mock-data';
+import { featuredProducts } from '@/data/mock-data';import { toImageSrc } from '@/lib/base64';
+
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -315,7 +316,7 @@ const CheckoutPage = () => {
                       <div key={item.id} className="flex gap-3">
                         <div className="w-16 h-16 rounded-md border overflow-hidden flex-shrink-0">
                           <img 
-                            src={item.image} 
+                            src={toImageSrc(item.image)} 
                             alt={item.name} 
                             className="w-full h-full object-contain" 
                           />

@@ -9,7 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
-import { useCompareStore } from '@/store/compareStore';
+import { useCompareStore } from '@/store/compareStore';import { toImageSrc } from '@/lib/base64';
+
 
 interface ProductGridProps {
   product: Product;
@@ -98,7 +99,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
       
       <div className="relative aspect-[4/5] overflow-hidden">
         <img 
-          src={product.image} 
+          src={toImageSrc(product.image)} 
           alt={product.name}
           className={cn(
             "w-full h-full object-cover transition-all duration-700 cursor-pointer",

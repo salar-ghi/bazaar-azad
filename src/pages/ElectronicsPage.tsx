@@ -12,6 +12,8 @@ import { electronicsProducts, electronicsCategories } from '@/data/electronics-d
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/types/product';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const ElectronicsPage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -45,8 +47,14 @@ const ElectronicsPage = () => {
     Object.values(selectedSpecs).some(s => s.length > 0) ||
     priceRange[0] > minPrice || priceRange[1] < maxPrice;
 
+  const { data: apiData } = useCategoryData('electronics');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+
   const filteredProducts = useMemo(() => {
-    let filtered = electronicsProducts;
+    let filtered = apiProducts ?? electronicsProducts;
 
     // Category filter
     if (activeCategory !== 'all') {

@@ -5,6 +5,7 @@ import {
   Gift, Zap, Truck, Shield, Award, ArrowLeft, Tag,
   TrendingUp, Clock, ChevronLeft,
 } from 'lucide-react';
+import { toImageSrc } from '@/lib/base64';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,7 @@ const BeautyProductCard: React.FC<{ product: Product; size?: 'sm' | 'md' | 'lg' 
         {/* Image */}
         <div className={`relative overflow-hidden bg-gradient-to-br from-pink-50 via-rose-50 to-purple-50 ${size === 'lg' ? 'aspect-[4/5]' : 'aspect-square'}`}>
           <img
-            src={product.image}
+            src={toImageSrc(product.image)}
             alt={product.name}
             loading="lazy"
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"

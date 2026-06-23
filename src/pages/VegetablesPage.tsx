@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -7,6 +7,8 @@ import VegetablesFilters from '@/components/vegetables/VegetablesFilters';
 import VegetablesProductsList from '@/components/vegetables/VegetablesProductsList';
 import VegetablesOrganicBanner from '@/components/vegetables/VegetablesOrganicBanner';
 import SeasonalProductsSection from '@/components/vegetables/SeasonalProductsSection';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 // Sample vegetables and fruits data
 const vegetablesProducts = [
@@ -120,9 +122,16 @@ const VegetablesPage = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('popularity');
+
+  const { data: apiData } = useCategoryData('vegetables');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = (apiProducts as typeof vegetablesProducts | undefined) ?? vegetablesProducts;
   
   // Filter products based on search term
-  const filteredProducts = vegetablesProducts.filter(
+  const filteredProducts = sourceProducts.filter(
     product => product.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
   
@@ -143,7 +152,7 @@ const VegetablesPage = () => {
   });
 
   // Get seasonal products (products marked as new)
-  const seasonalProducts = vegetablesProducts.filter(p => p.isNew);
+  const seasonalProducts = sourceProducts.filter(p => p.isNew);
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">

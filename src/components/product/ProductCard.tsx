@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
-import { useBasketStore } from '@/store/basketStore';
+import { useBasketStore } from '@/store/basketStore';import { toImageSrc } from '@/lib/base64';
+
 
 interface ProductCardProps {
   product: Product;
@@ -54,7 +55,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
       <div className="relative aspect-square overflow-hidden bg-gray-50">
         <Link to={`/product/${product.id}`}>
           <img 
-            src={product.image} 
+            src={toImageSrc(product.image)} 
             alt={product.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           />

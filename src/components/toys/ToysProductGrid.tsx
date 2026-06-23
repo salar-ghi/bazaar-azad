@@ -7,7 +7,8 @@ import { useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';import { toImageSrc } from '@/lib/base64';
+
 
 interface ToysProductGridProps {
   products: Product[];
@@ -93,7 +94,7 @@ const ToysProductGrid: React.FC<ToysProductGridProps> = ({ products }) => {
             {/* Image with gradient overlay */}
             <div className="absolute inset-0">
               <img 
-                src={product.image} 
+                src={toImageSrc(product.image)} 
                 alt={product.name}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />

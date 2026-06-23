@@ -9,6 +9,8 @@ import PerfumeSecondaryBanner from '@/components/perfume/PerfumeSecondaryBanner'
 import PerfumePromoStrip from '@/components/perfume/PerfumePromoStrip';
 import PerfumeProductsList from '@/components/perfume/PerfumeProductsList';
 import { perfumeProducts } from '@/data/perfume-data';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const PerfumePage = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,8 +19,15 @@ const PerfumePage = () => {
   const [selectedGender, setSelectedGender] = useState('همه');
   const [sortOption, setSortOption] = useState('popularity');
 
+  const { data: apiData } = useCategoryData('perfume');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? perfumeProducts;
+
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = perfumeProducts.filter(product => {
+    let filtered = sourceProducts.filter(product => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;

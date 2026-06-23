@@ -1,21 +1,21 @@
 /**
- * API client for the home page backend.
- * Endpoint: https://localhost:5000/api/Home/Index
+ * API client for backend endpoints.
+ * Base endpoint: https://localhost:5000/api
  *
  * The backend may return images as raw base64, base64 with a data URI prefix,
  * or regular URLs. The `toImageSrc` helper in `@/lib/base64` normalizes them.
  */
 
-export const HOME_API_URL = "https://localhost:5000/api/Home/Index";
+export const API_BASE_URL = "https://localhost:5000/api";
+export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 
-// ---------- Response model ---------------------------------------------------
+// ---------- Shared models ----------------------------------------------------
 
 export interface ApiHeroBanner {
   id: number | string;
   title: string;
   description?: string;
   link?: string;
-  // Image can be a URL or base64 (with or without data URI prefix)
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
@@ -49,11 +49,16 @@ export interface ApiProduct {
   price: number;
   discountPrice?: number;
   discountPercentage?: number;
+  originalPrice?: number;
+  discount?: number;
   rating: number;
+  reviewCount?: number;
   category: string;
+  brand?: string;
+  description?: string;
+  badge?: string;
   isNew?: boolean;
   isFavorite?: boolean;
-  // Image
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
@@ -74,7 +79,23 @@ export interface HomeApiResponse {
   productCarousels: ApiProductCarousel[];
 }
 
-// ---------- Fetcher ----------------------------------------------------------
+/**
+ * Generic shape returned by each category-level endpoint
+ * (e.g. /api/Sports/Index, /api/Electronics/Index, ...).
+ *
+ * Every field is optional so individual category endpoints can return only
+ * what they need. Pages fall back to local mock data when fields are missing.
+ */
+export interface CategoryApiResponse {
+  banner?: ApiHeroBanner;
+  secondaryBanner?: ApiHeroBanner;
+  promoBanners?: ApiPromoBanner[];
+  categories?: ApiCategory[];
+  products?: ApiProduct[];
+  carousels?: ApiProductCarousel[];
+}
+
+// ---------- Fetchers ---------------------------------------------------------
 
 export async function fetchHomeData(
   signal?: AbortSignal,
@@ -90,4 +111,30 @@ export async function fetchHomeData(
   }
 
   return (await res.json()) as HomeApiResponse;
+}
+
+/**
+ * Fetch category data by slug. Slug is converted to PascalCase to match
+ * .NET-style controller routes (e.g. "electronics" -> /api/Electronics/Index).
+ */
+export async function fetchCategoryData(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<CategoryApiResponse> {
+  const controller = slug.charAt(0).toUpperCase() + slug.slice(1);
+  const url = `${API_BASE_URL}/${controller}/Index`;
+
+  const res = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(
+      `${controller} API request failed: ${res.status} ${res.statusText}`,
+    );
+  }
+
+  return (await res.json()) as CategoryApiResponse;
 }

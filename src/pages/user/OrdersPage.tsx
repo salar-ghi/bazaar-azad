@@ -11,7 +11,10 @@ import { format, parseISO } from 'date-fns';
 import { useUserStore } from '@/store/userStore';
 import { Package, Eye, Calendar, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { toImageSrc } from '@/lib/base64';
 import {
+
+
   Select,
   SelectContent,
   SelectItem,
@@ -148,7 +151,7 @@ const OrdersPage = () => {
                           <div className="flex items-center gap-4">
                             <div className="h-16 w-16 rounded border overflow-hidden shrink-0 bg-gray-50 flex items-center justify-center">
                               <img 
-                                src={item.image} 
+                                src={toImageSrc(item.image)} 
                                 alt={item.name}
                                 className="h-full w-full object-contain"
                               />

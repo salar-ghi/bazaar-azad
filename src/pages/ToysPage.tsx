@@ -9,18 +9,27 @@ import ToysPromoStrip from '@/components/toys/ToysPromoStrip';
 import ToysProductGrid from '@/components/toys/ToysProductGrid';
 import { toysProducts } from '@/data/toys-data';
 import { Input } from '@/components/ui/input';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const ToysPage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const { data: apiData } = useCategoryData('toys');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? toysProducts;
+
   const filteredProducts = useMemo(() => {
-    return toysProducts.filter(product => {
+    return sourceProducts.filter(product => {
       const matchesCategory = activeCategory === 'all' || product.category === activeCategory;
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchTerm]);
+  }, [activeCategory, searchTerm, sourceProducts]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-gray-900">

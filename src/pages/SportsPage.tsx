@@ -5,12 +5,17 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
+import { toImageSrc } from '@/lib/base64';
 import { 
+
+
   Search, 
   Heart, 
   ShoppingCart, 
@@ -38,8 +43,15 @@ const SportsPage = () => {
   const addToBasket = useBasketStore((state) => state.addItem);
   const { toast } = useToast();
 
+  const { data: apiData } = useCategoryData('sports');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? sportsProducts;
+
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = sportsProducts.filter(product => {
+    let filtered = sourceProducts.filter(product => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;
@@ -63,7 +75,7 @@ const SportsPage = () => {
     });
 
     return filtered;
-  }, [searchTerm, selectedBrand, sortOption]);
+  }, [searchTerm, selectedBrand, sortOption, sourceProducts]);
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -206,7 +218,7 @@ const SportsPage = () => {
                 <div className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 border border-gray-100">
                   <div className="relative aspect-square overflow-hidden">
                     <img 
-                      src={product.image} 
+                      src={toImageSrc(product.image)} 
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />

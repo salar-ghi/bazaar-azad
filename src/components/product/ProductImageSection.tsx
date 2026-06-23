@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Maximize2 } from 'lucide-react';
 import ProductImageGallery from '@/components/product/ProductImageGallery';
-import { Product } from '@/types/product';
+import { Product } from '@/types/product';import { toImageSrc } from '@/lib/base64';
+
 
 interface ProductImageSectionProps {
   product: Product;
@@ -27,7 +28,7 @@ const ProductImageSection: React.FC<ProductImageSectionProps> = ({ product }) =>
           <DialogContent className="max-w-4xl w-full p-0">
             <div className="p-6">
               <img 
-                src={product.image} 
+                src={toImageSrc(product.image)} 
                 alt={product.name}
                 className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
               />

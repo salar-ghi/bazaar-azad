@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Package, ChevronRight, Eye } from 'lucide-react';
 import { UserOrder } from '@/store/userStore';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+
 
 interface UserOrdersProps {
   orders: UserOrder[];
@@ -71,7 +72,7 @@ const UserOrders: React.FC<UserOrdersProps> = ({ orders }) => {
                       <div className="flex items-center gap-4">
                         <div className="h-16 w-16 rounded border overflow-hidden shrink-0">
                           <img 
-                            src={item.image} 
+                            src={toImageSrc(item.image)} 
                             alt={item.name}
                             className="h-full w-full object-contain"
                           />

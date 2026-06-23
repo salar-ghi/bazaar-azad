@@ -11,7 +11,8 @@ import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import ProductCarousel from '@/components/home/ProductCarousel';
 import { featuredProducts } from '@/data/mock-data';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';import { toImageSrc } from '@/lib/base64';
+
 
 const BasketPage = () => {
   const { toast } = useToast();
@@ -80,7 +81,7 @@ const BasketPage = () => {
                     {basketItems.map((item) => (
                       <div key={item.id} className="py-4 flex flex-col md:flex-row items-start md:items-center gap-4">
                         <div className="w-20 h-20 rounded-md border overflow-hidden shrink-0">
-                          <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
+                          <img src={toImageSrc(item.image)} alt={item.name} className="w-full h-full object-contain" />
                         </div>
                         
                         <div className="flex-grow">
