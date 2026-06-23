@@ -5,6 +5,8 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
+import { useCategoryData } from '@/hooks/useCategoryData';
+import { mapApiProduct } from '@/lib/category-mappers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
