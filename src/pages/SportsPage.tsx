@@ -41,8 +41,15 @@ const SportsPage = () => {
   const addToBasket = useBasketStore((state) => state.addItem);
   const { toast } = useToast();
 
+  const { data: apiData } = useCategoryData('sports');
+  const apiProducts = useMemo(
+    () => apiData?.products?.map(mapApiProduct),
+    [apiData],
+  );
+  const sourceProducts = apiProducts ?? sportsProducts;
+
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = sportsProducts.filter(product => {
+    let filtered = sourceProducts.filter(product => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;
@@ -66,7 +73,7 @@ const SportsPage = () => {
     });
 
     return filtered;
-  }, [searchTerm, selectedBrand, sortOption]);
+  }, [searchTerm, selectedBrand, sortOption, sourceProducts]);
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
