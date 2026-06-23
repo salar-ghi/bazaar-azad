@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-import { toImageSrc } from '@/lib/base64';
   Sparkles, Heart, Star, ShoppingBag, Flame, Crown,
   Gift, Zap, Truck, Shield, Award, ArrowLeft, Tag,
   TrendingUp, Clock, ChevronLeft,
 } from 'lucide-react';
+import { toImageSrc } from '@/lib/base64';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
