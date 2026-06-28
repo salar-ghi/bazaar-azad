@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import SupermarketBanner from '@/components/supermarket/SupermarketBanner';
 import SupermarketCategories from '@/components/supermarket/SupermarketCategories';
 import PromotionSection from '@/components/supermarket/PromotionSection';
@@ -52,6 +54,7 @@ const SupermarketPage = () => {
   
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
+      <SEO title={categorySeo['supermarket'].title} description={categorySeo['supermarket'].description} path={categorySeo['supermarket'].path} keywords={categorySeo['supermarket'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

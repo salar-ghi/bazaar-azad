@@ -3,6 +3,8 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
 import { useCategoryData } from '@/hooks/useCategoryData';
@@ -88,6 +90,7 @@ const SportsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50">
+      <SEO title={categorySeo['sports'].title} description={categorySeo['sports'].description} path={categorySeo['sports'].path} keywords={categorySeo['sports'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

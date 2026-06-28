@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Search, Laptop, Cpu, HardDrive, Monitor, Zap, Gamepad2, Briefcase } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
 import { electronicsProducts, laptopCategories } from '@/data/electronics-data';
@@ -68,6 +70,7 @@ const LaptopPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
+      <SEO title={categorySeo['laptop'].title} description={categorySeo['laptop'].description} path={categorySeo['laptop'].path} keywords={categorySeo['laptop'].keywords} />
       <Navbar />
       
       <main className="container mx-auto px-4 py-8 space-y-8">

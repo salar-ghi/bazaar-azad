@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Search, Smartphone, Cpu, Battery, Camera, HardDrive } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
 import { electronicsProducts, mobileCategories } from '@/data/electronics-data';
@@ -54,6 +56,7 @@ const MobilePage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
+      <SEO title={categorySeo['mobile'].title} description={categorySeo['mobile'].description} path={categorySeo['mobile'].path} keywords={categorySeo['mobile'].keywords} />
       <Navbar />
       
       <main className="container mx-auto px-4 py-8 space-y-8">

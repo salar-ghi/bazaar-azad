@@ -8,6 +8,7 @@ import HeroCarousel from '@/components/home/HeroCarousel';
 import CategorySection from '@/components/home/CategorySection';
 import BannerSection from '@/components/home/BannerSection';
 import ProductCarousel from '@/components/home/ProductCarousel';
+import SEO from '@/components/seo/SEO';
 
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,19 @@ const Index = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title="ShopHub | فروشگاه آنلاین کالای دیجیتال، مد، خانه و سوپرمارکت"
+        description="ShopHub فروشگاه آنلاین با هزاران محصول اصل؛ موبایل، لپ‌تاپ، لوازم دیجیتال، آرایشی، ورزشی، کتاب و سوپرمارکت با تحویل سریع، تخفیف ویژه و ضمانت اصالت کالا."
+        path="/"
+        keywords={["فروشگاه اینترنتی","خرید آنلاین","موبایل","لپ‌تاپ","سوپرمارکت آنلاین","تخفیف","کالای دیجیتال"]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'ShopHub',
+          url: 'https://bazaar-azad.lovable.app/',
+          inLanguage: 'fa-IR',
+        }}
+      />
       <Navbar />
 
       <main className="flex-grow">

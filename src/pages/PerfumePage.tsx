@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import PerfumeHeader from '@/components/perfume/PerfumeHeader';
 import PerfumeFilters from '@/components/perfume/PerfumeFilters';
 import PerfumeBanner from '@/components/perfume/PerfumeBanner';
@@ -65,6 +67,7 @@ const PerfumePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO title={categorySeo['perfume'].title} description={categorySeo['perfume'].description} path={categorySeo['perfume'].path} keywords={categorySeo['perfume'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

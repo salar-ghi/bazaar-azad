@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { pageSeo } from '@/lib/seo-config';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -53,6 +55,7 @@ const BasketPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO title={pageSeo['basket'].title} description={pageSeo['basket'].description} path={pageSeo['basket'].path} noindex />
       <Navbar />
       
       <main className="flex-grow py-8 bg-gray-50">

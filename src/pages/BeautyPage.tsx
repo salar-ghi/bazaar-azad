@@ -8,6 +8,8 @@ import {
 import { toImageSrc } from '@/lib/base64';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -327,6 +329,7 @@ const BeautyPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-rose-50/40 via-white to-pink-50/40">
+      <SEO title={categorySeo['beauty'].title} description={categorySeo['beauty'].description} path={categorySeo['beauty'].path} keywords={categorySeo['beauty'].keywords} />
       <Navbar />
 
       <main className="flex-grow container mx-auto px-4 py-6">

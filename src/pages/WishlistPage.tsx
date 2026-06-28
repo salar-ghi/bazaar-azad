@@ -3,6 +3,8 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Heart, ShoppingCart, Share2, Trash2, ArrowRight, Star } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { pageSeo } from '@/lib/seo-config';
 import { Button } from '@/components/ui/button';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useBasketStore } from '@/store/basketStore';
@@ -78,6 +80,7 @@ const WishlistPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
+      <SEO title={pageSeo['wishlist'].title} description={pageSeo['wishlist'].description} path={pageSeo['wishlist'].path} />
       <Navbar />
       
       <main className="flex-grow container mx-auto px-4 py-8">

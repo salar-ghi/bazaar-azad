@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { featuredProducts } from '@/data/mock-data';
 import ProductCard from '@/components/product/ProductCard';
 import BannerSection from '@/components/home/BannerSection';
@@ -50,7 +51,14 @@ const CategoryPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title={`${categoryName} | خرید آنلاین`}
+        description={`خرید آنلاین انواع محصولات دسته ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه ShopHub.`}
+        path={`/category/${category}`}
+        keywords={[String(categoryName), 'خرید آنلاین', 'فروشگاه اینترنتی']}
+      />
       <Navbar />
+      
       
       <main className="flex-grow">
         {/* Category Header Banner */}
