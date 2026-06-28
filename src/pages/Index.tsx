@@ -8,6 +8,7 @@ import HeroCarousel from '@/components/home/HeroCarousel';
 import CategorySection from '@/components/home/CategorySection';
 import BannerSection from '@/components/home/BannerSection';
 import ProductCarousel from '@/components/home/ProductCarousel';
+import SEO from '@/components/seo/SEO';
 
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
