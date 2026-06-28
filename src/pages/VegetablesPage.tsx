@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import VegetablesHeader from '@/components/vegetables/VegetablesHeader';
 import VegetablesFilters from '@/components/vegetables/VegetablesFilters';
 import VegetablesProductsList from '@/components/vegetables/VegetablesProductsList';
@@ -156,6 +158,7 @@ const VegetablesPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
+      <SEO title={categorySeo['vegetables'].title} description={categorySeo['vegetables'].description} path={categorySeo['vegetables'].path} keywords={categorySeo['vegetables'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

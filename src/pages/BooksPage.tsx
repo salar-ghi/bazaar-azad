@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import BooksBanner from '@/components/books/BooksBanner';
 import BooksCategories from '@/components/books/BooksCategories';
 import BooksPromoStrip from '@/components/books/BooksPromoStrip';
@@ -40,6 +42,7 @@ const BooksPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <SEO title={categorySeo['books'].title} description={categorySeo['books'].description} path={categorySeo['books'].path} keywords={categorySeo['books'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

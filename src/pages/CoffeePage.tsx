@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import CoffeeHeader from '@/components/coffee/CoffeeHeader';
 import CoffeeFilters from '@/components/coffee/CoffeeFilters';
 import CoffeeBanner from '@/components/coffee/CoffeeBanner';
@@ -65,6 +67,7 @@ const CoffeePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO title={categorySeo['coffee'].title} description={categorySeo['coffee'].description} path={categorySeo['coffee'].path} keywords={categorySeo['coffee'].keywords} />
       <Navbar />
       
       <main className="flex-grow">

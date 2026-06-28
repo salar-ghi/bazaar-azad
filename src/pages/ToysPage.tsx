@@ -3,6 +3,8 @@ import React, { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import ToysBanner from '@/components/toys/ToysBanner';
 import ToysCategories from '@/components/toys/ToysCategories';
 import ToysPromoStrip from '@/components/toys/ToysPromoStrip';
@@ -33,6 +35,7 @@ const ToysPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-gray-900">
+      <SEO title={categorySeo['toys'].title} description={categorySeo['toys'].description} path={categorySeo['toys'].path} keywords={categorySeo['toys'].keywords} />
       <Navbar />
       
       <main className="container mx-auto px-4 py-8">

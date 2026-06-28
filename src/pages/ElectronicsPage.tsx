@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { categorySeo } from '@/lib/seo-config';
 import ElectronicsBanner from '@/components/electronics/ElectronicsBanner';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsPromoStrip from '@/components/electronics/ElectronicsPromoStrip';
@@ -107,6 +109,7 @@ const ElectronicsPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
+      <SEO title={categorySeo['electronics'].title} description={categorySeo['electronics'].description} path={categorySeo['electronics'].path} keywords={categorySeo['electronics'].keywords} />
       <Navbar />
       
       <main className="container mx-auto px-4 py-8 space-y-8">
