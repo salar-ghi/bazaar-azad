@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { featuredProducts } from '@/data/mock-data';
 import ProductCard from '@/components/product/ProductCard';
 import BannerSection from '@/components/home/BannerSection';
