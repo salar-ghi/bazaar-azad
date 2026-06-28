@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
+import { pageSeo } from '@/lib/seo-config';
 import { featuredProducts } from '@/data/mock-data';
 import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/userStore';
@@ -72,6 +74,7 @@ const ProductsComparePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO title={pageSeo['compare'].title} description={pageSeo['compare'].description} path={pageSeo['compare'].path} />
       <Navbar />
       
       <main className="flex-grow container mx-auto py-8 px-4">
