@@ -51,7 +51,14 @@ const CategoryPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title={`${categoryName} | خرید آنلاین`}
+        description={`خرید آنلاین انواع محصولات دسته ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه ShopHub.`}
+        path={`/category/${category}`}
+        keywords={[String(categoryName), 'خرید آنلاین', 'فروشگاه اینترنتی']}
+      />
       <Navbar />
+      
       
       <main className="flex-grow">
         {/* Category Header Banner */}
