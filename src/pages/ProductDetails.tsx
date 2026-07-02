@@ -21,6 +21,12 @@ import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import ProductRecommendations from '@/components/product/ProductRecommendations';
 import SEO from '@/components/seo/SEO';
+import {
+  buildProductDescription,
+  buildProductJsonLd,
+  buildBreadcrumbJsonLd,
+  buildProductKeywords,
+} from '@/lib/product-seo';
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
@@ -135,52 +141,21 @@ const ProductDetails = () => {
     { stars: 1, percentage: 1 },
   ];
   
-  const seoDescription = (product.description?.slice(0, 155)) ||
-    `خرید ${product.name} با بهترین قیمت در دسته ${categoryName} از ShopHub. ضمانت اصالت کالا، ارسال سریع و بازگشت وجه. مشاهده مشخصات و نظرات کاربران.`;
-
-  const productSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    image: [product.image],
-    description: seoDescription,
-    category: categoryName,
-    brand: product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
-    aggregateRating: product.rating
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: product.rating,
-          reviewCount: product.reviewCount ?? 10,
-        }
-      : undefined,
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'IRR',
-      price: product.discountPrice ?? product.price,
-      availability: 'https://schema.org/InStock',
-      url: `https://bazaar-azad.lovable.app/product/${product.id}`,
-    },
-  };
-
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'خانه', item: 'https://bazaar-azad.lovable.app/' },
-      { '@type': 'ListItem', position: 2, name: categoryName, item: `https://bazaar-azad.lovable.app/category/${product.category}` },
-      { '@type': 'ListItem', position: 3, name: product.name },
-    ],
-  };
+  const seoDescription = buildProductDescription(product);
+  const productSchema = buildProductJsonLd(product);
+  const breadcrumbSchema = buildBreadcrumbJsonLd(product);
+  const seoKeywords = buildProductKeywords(product);
+  const seoTitle = `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`;
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50">
       <SEO
-        title={`خرید ${product.name} | قیمت و مشخصات`}
+        title={seoTitle}
         description={seoDescription}
         path={`/product/${product.id}`}
         image={product.image}
         type="product"
-        keywords={[product.name, categoryName, product.brand || '', 'خرید آنلاین', 'قیمت'].filter(Boolean)}
+        keywords={seoKeywords}
         jsonLd={[productSchema, breadcrumbSchema]}
       />
       <Navbar />

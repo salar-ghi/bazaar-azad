@@ -50,26 +50,33 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
     <div
       dir="rtl"
       className={cn(
-        'py-10',
+        'py-10 relative',
         variant === 'special' &&
-          'bg-gradient-to-l from-primary/5 to-secondary/5 rounded-2xl',
+          'bg-gradient-to-l from-primary/10 via-fuchsia-50/40 to-secondary/10 rounded-3xl shadow-inner border border-primary/10',
       )}
     >
       <div className="container mx-auto px-4">
-        {/* Header — RTL order:
-            [ View all ]  ............  [ Title ]  [ Arrows ] */}
+        {/* Header — RTL order: [Title/badge] .......... [View all] [Arrows] */}
         <div className="flex justify-between items-center mb-8" dir="rtl">
-          {/* Right side: title + (optional) badge */}
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold">{title}</h2>
+            <span
+              className={cn(
+                'inline-block w-1.5 h-8 rounded-full',
+                variant === 'special'
+                  ? 'bg-gradient-to-b from-primary to-secondary'
+                  : 'bg-primary',
+              )}
+            />
+            <h2 className="text-xl md:text-2xl font-extrabold tracking-tight bg-gradient-to-l from-gray-900 to-gray-600 bg-clip-text text-transparent">
+              {title}
+            </h2>
             {variant === 'special' && (
-              <span className="inline-block bg-primary/10 text-primary text-xs px-3 py-1 rounded-full">
-                ویژه
+              <span className="inline-flex items-center gap-1 bg-gradient-to-l from-primary to-secondary text-white text-xs px-3 py-1 rounded-full shadow-sm">
+                ✨ ویژه
               </span>
             )}
           </div>
 
-          {/* Center spacer */}
           <Link
             to={viewAllLink}
             className="text-sm text-primary hover:text-primary/80 transition-colors font-medium"
@@ -77,13 +84,12 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
             مشاهده همه
           </Link>
 
-          {/* Left side: arrows */}
           <div className="flex items-center gap-2">
             <Button
               onClick={() => scroll('right')}
               variant="outline"
               size="icon"
-              className="h-10 w-10 rounded-full shadow-sm"
+              className="h-10 w-10 rounded-full shadow-sm hover:bg-primary hover:text-white hover:border-primary transition-colors"
               aria-label="قبلی"
             >
               <ChevronRight className="h-5 w-5" />
@@ -92,13 +98,14 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
               onClick={() => scroll('left')}
               variant="outline"
               size="icon"
-              className="h-10 w-10 rounded-full shadow-sm"
+              className="h-10 w-10 rounded-full shadow-sm hover:bg-primary hover:text-white hover:border-primary transition-colors"
               aria-label="بعدی"
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
           </div>
         </div>
+
 
         {/* Cards row — natural RTL flow: items start from the RIGHT */}
         <div

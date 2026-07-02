@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Filter, SlidersHorizontal } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { buildItemListJsonLd, buildListingKeywords } from '@/lib/product-seo';
+import { categorySeo } from '@/lib/seo-config';
 
 const CategoryPage = () => {
   const { category } = useParams();
@@ -49,13 +51,27 @@ const CategoryPage = () => {
     }
   };
 
+  const preset = category ? categorySeo[category.toLowerCase()] : undefined;
+  const seoTitle =
+    preset?.title ?? `${categoryName} | خرید آنلاین با ضمانت اصالت`;
+  const seoDescription =
+    preset?.description ??
+    `خرید آنلاین ${products.length}+ محصول ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه ShopHub.`;
+  const seoKeywords = buildListingKeywords(products, [
+    String(categoryName),
+    'خرید آنلاین',
+    'فروشگاه اینترنتی',
+    `خرید ${categoryName}`,
+    ...(preset?.keywords ?? []),
+  ]);
   return (
     <div className="min-h-screen flex flex-col">
       <SEO
-        title={`${categoryName} | خرید آنلاین`}
-        description={`خرید آنلاین انواع محصولات دسته ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه ShopHub.`}
+        title={seoTitle}
+        description={seoDescription}
         path={`/category/${category}`}
-        keywords={[String(categoryName), 'خرید آنلاین', 'فروشگاه اینترنتی']}
+        keywords={seoKeywords}
+        jsonLd={buildItemListJsonLd(String(categoryName), products)}
       />
       <Navbar />
       
