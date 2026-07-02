@@ -95,21 +95,39 @@ const Index = () => {
     }));
   }, [data]);
 
+  // Dynamic SEO — aggregate all shown products into ItemList schema + keyword mix.
+  const seoProducts = useMemo(() => {
+    const list = carousels?.length
+      ? carousels.flatMap((c) => c.products)
+      : [...discountedProducts, ...newArrivals, ...featuredProducts, ...homeProducts];
+    return list.slice(0, 30);
+  }, [carousels]);
+
+  const dynamicKeywords = useMemo(() => {
+    const base = ['فروشگاه اینترنتی', 'خرید آنلاین', 'تخفیف', 'ShopHub'];
+    const names = seoProducts.slice(0, 12).map((p) => p.name).filter(Boolean);
+    return Array.from(new Set([...base, ...names]));
+  }, [seoProducts]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <SEO
         title="ShopHub | فروشگاه آنلاین کالای دیجیتال، مد، خانه و سوپرمارکت"
         description="ShopHub فروشگاه آنلاین با هزاران محصول اصل؛ موبایل، لپ‌تاپ، لوازم دیجیتال، آرایشی، ورزشی، کتاب و سوپرمارکت با تحویل سریع، تخفیف ویژه و ضمانت اصالت کالا."
         path="/"
-        keywords={["فروشگاه اینترنتی","خرید آنلاین","موبایل","لپ‌تاپ","سوپرمارکت آنلاین","تخفیف","کالای دیجیتال"]}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'WebSite',
-          name: 'ShopHub',
-          url: 'https://bazaar-azad.lovable.app/',
-          inLanguage: 'fa-IR',
-        }}
+        keywords={dynamicKeywords}
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'ShopHub',
+            url: 'https://bazaar-azad.lovable.app/',
+            inLanguage: 'fa-IR',
+          },
+          buildItemListJsonLd('محصولات منتخب ShopHub', seoProducts),
+        ]}
       />
+
       <Navbar />
 
       <main className="flex-grow">
