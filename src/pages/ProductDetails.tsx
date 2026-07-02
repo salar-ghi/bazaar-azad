@@ -150,12 +150,12 @@ const ProductDetails = () => {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50">
       <SEO
-        title={`خرید ${product.name} | قیمت و مشخصات`}
+        title={seoTitle}
         description={seoDescription}
         path={`/product/${product.id}`}
         image={product.image}
         type="product"
-        keywords={[product.name, categoryName, product.brand || '', 'خرید آنلاین', 'قیمت'].filter(Boolean)}
+        keywords={seoKeywords}
         jsonLd={[productSchema, breadcrumbSchema]}
       />
       <Navbar />
