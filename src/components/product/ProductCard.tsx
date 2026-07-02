@@ -47,16 +47,25 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   };
   
   return (
-    <div className={cn(
-      "product-card group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300",
-      "bg-white shadow-sm hover:shadow-xl hover:translate-y-[-5px]",
-      variant === 'special' ? "border-2 border-primary/20" : "border border-gray-100"
-    )}>
+    <article
+      itemScope
+      itemType="https://schema.org/Product"
+      className={cn(
+        "product-card group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300",
+        "bg-white shadow-sm hover:shadow-xl hover:translate-y-[-5px]",
+        variant === 'special' ? "border-2 border-primary/20" : "border border-gray-100"
+      )}
+    >
+      <meta itemProp="sku" content={String(product.id)} />
+      <meta itemProp="category" content={product.category} />
+      {product.brand && <meta itemProp="brand" content={product.brand} />}
       <div className="relative aspect-square overflow-hidden bg-gray-50">
-        <Link to={`/product/${product.id}`}>
-          <img 
-            src={toImageSrc(product.image)} 
-            alt={product.name}
+        <Link to={`/product/${product.id}`} aria-label={product.name}>
+          <img
+            src={toImageSrc(product.image)}
+            alt={`${product.name}${product.brand ? ` - ${product.brand}` : ''} - خرید از ShopHub`}
+            loading="lazy"
+            itemProp="image"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
         </Link>
