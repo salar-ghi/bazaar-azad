@@ -15,9 +15,10 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: 
   const [selectedImage, setSelectedImage] = useState(0);
   
   // Use the provided images or create placeholders
-  const images = additionalImages.length > 0 
+  const rawImages = additionalImages.length > 0
     ? [mainImage, ...additionalImages]
     : [mainImage, mainImage, mainImage, mainImage];
+  const images = rawImages.map((img) => toImageSrc(img));
 
   return (
     <div className="space-y-6">
