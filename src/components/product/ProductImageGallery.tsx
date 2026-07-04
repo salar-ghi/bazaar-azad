@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
+import { toImageSrc } from '@/lib/base64';
 
 interface ProductImageGalleryProps {
   mainImage: string;
