@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
+import { toImageSrc } from '@/lib/base64';
 
 interface ProductImageGalleryProps {
   mainImage: string;
@@ -14,9 +15,10 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: 
   const [selectedImage, setSelectedImage] = useState(0);
   
   // Use the provided images or create placeholders
-  const images = additionalImages.length > 0 
+  const rawImages = additionalImages.length > 0
     ? [mainImage, ...additionalImages]
     : [mainImage, mainImage, mainImage, mainImage];
+  const images = rawImages.map((img) => toImageSrc(img));
 
   return (
     <div className="space-y-6">
