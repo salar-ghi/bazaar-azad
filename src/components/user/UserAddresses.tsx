@@ -84,7 +84,7 @@ const UserAddresses: React.FC<UserAddressesProps> = ({ addresses }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir='rtl'>
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-bold">آدرس‌های من</h2>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

@@ -182,8 +182,8 @@ const Navbar = () => {
 
             <div className="flex items-center gap-1">
               {/* User */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+              <DropdownMenu dir='rtl'>
+                <DropdownMenuTrigger asChild dir='rtl'>
                   <Button variant="ghost" size="icon" className="relative">
                     <User className="h-5 w-5" />
                   </Button>

@@ -48,11 +48,11 @@ const ProfilePage: React.FC = () => {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       
-      <main className="flex-grow py-8 bg-gray-50">
-        <div className="container mx-auto px-4">
+      <main className="flex-grow py-8 bg-gray-50" dir='rtl'>
+        <div className="container mx-auto px-4" dir='rtl'>
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Sidebar */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1" >
               <Card className="p-6">
                 <div className="flex flex-col items-center text-center mb-6">
                   <Avatar className="h-24 w-24 mb-4">
@@ -65,7 +65,7 @@ const ProfilePage: React.FC = () => {
                 
                 <Separator className="my-4" />
                 
-                <nav className="space-y-2">
+                <nav className="space-y-2" dir='rtl'>
                   <Button
                     variant={activeTab === 'profile' ? 'default' : 'ghost'}
                     className="w-full justify-start"
@@ -100,10 +100,10 @@ const ProfilePage: React.FC = () => {
             </div>
             
             {/* Main Content */}
-            <div className="lg:col-span-3">
-              <Card className="p-6">
+            <div className="lg:col-span-3 justify-start" dir='rtl'>
+              <Card className="p-6" dir='rtl' >
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
-                  <TabsList className="mb-6">
+                  <TabsList className="mb-6 justify-start" dir='rtl'>
                     <TabsTrigger value="profile">اطلاعات شخصی</TabsTrigger>
                     <TabsTrigger value="orders">سفارش‌ها</TabsTrigger>
                     <TabsTrigger value="addresses">آدرس‌ها</TabsTrigger>

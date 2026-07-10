@@ -35,7 +35,7 @@ const UserOrders: React.FC<UserOrdersProps> = ({ orders }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir='rtl'>
       <h2 className="text-xl font-bold">سفارش‌های من</h2>
       
       {orders.length > 0 ? (

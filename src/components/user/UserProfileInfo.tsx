@@ -65,7 +65,7 @@ const UserProfileInfo: React.FC<UserProfileInfoProps> = ({ user }) => {
     name.split(' ').map((n) => n[0]).join('').toUpperCase();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir='rtl'>
       <div className="flex items-center gap-4">
         <Avatar className="h-16 w-16">
           <AvatarImage src={user.avatar} alt={displayName} />
