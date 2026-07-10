@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUserStore } from '@/store/userStore';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 import UserProfileInfo from '@/components/user/UserProfileInfo';
 import UserAddresses from '@/components/user/UserAddresses';
@@ -19,11 +20,13 @@ const ProfilePage: React.FC = () => {
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
   const logout = useUserStore(state => state.logout);
   const [activeTab, setActiveTab] = useState('profile');
-  
+
+  useAuthGuard();
+
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/profile" />;
   }
-  
+
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center">
@@ -31,19 +34,15 @@ const ProfilePage: React.FC = () => {
       </div>
     );
   }
-  
+
   const handleLogout = () => {
     logout();
-    // Redirection will happen automatically due to the !isAuthenticated check above
   };
-  
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase();
-  };
+
+  const displayName = [user.name, user.lastName].filter(Boolean).join(' ') || user.username || 'کاربر';
+  const getInitials = (name: string) =>
+    name.split(' ').map(n => n[0]).join('').toUpperCase();
+
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -57,11 +56,11 @@ const ProfilePage: React.FC = () => {
               <Card className="p-6">
                 <div className="flex flex-col items-center text-center mb-6">
                   <Avatar className="h-24 w-24 mb-4">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                    <AvatarImage src={user.avatar} alt={displayName} />
+                    <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
                   </Avatar>
-                  <h2 className="text-xl font-bold">{user.name}</h2>
-                  <p className="text-sm text-gray-500">{user.email}</p>
+                  <h2 className="text-xl font-bold">{displayName}</h2>
+                  <p className="text-sm text-gray-500" dir="ltr">{user.phoneNumber}</p>
                 </div>
                 
                 <Separator className="my-4" />
