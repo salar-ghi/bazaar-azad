@@ -89,7 +89,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
     
     addReview({
       productId,
-      userId: user?.id || 0,
+      userId: typeof user?.id === "number" ? user.id : Number(user?.id) || 0,
       userName: user?.name || "کاربر",
       userAvatar: user?.avatar,
       rating,
