@@ -30,6 +30,7 @@ import {
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
+import { useProductData } from '@/hooks/useProductData';
 
 const categoryNameMap: Record<string, string> = {
   'electronics': 'کالای دیجیتال',
@@ -99,8 +100,11 @@ const ProductDetails = () => {
   const allReviews = useReviewStore(state => state.reviews);
   const { addToHistory } = useBrowsingHistoryStore();
   const [isLiked, setIsLiked] = useState(false);
-  
-  const product = allProducts.find(p => p.id === Number(id));
+
+  // Fetch live product from backend; fall back to local mock if unavailable.
+  const { data: apiProduct } = useProductData(id);
+  const mockProduct = allProducts.find(p => p.id === Number(id));
+  const product = apiProduct ?? mockProduct;
 
   // Track browsing history when product is viewed
   useEffect(() => {
