@@ -152,7 +152,7 @@ const ProductDetails = () => {
   const seoTitle = `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
       <SEO
         title={seoTitle}
         description={seoDescription}
@@ -163,10 +163,10 @@ const ProductDetails = () => {
         jsonLd={[productSchema, breadcrumbSchema]}
       />
       <Navbar />
-      
-      
-      <main className="flex-grow">
-        <div className="container mx-auto px-4 max-w-7xl">
+
+
+      <main className="flex-grow" dir="rtl">
+        <div className="container mx-auto px-3 sm:px-4 max-w-7xl">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 py-4 text-sm overflow-x-auto">
             <Link to="/" className="text-gray-500 hover:text-primary transition-colors whitespace-nowrap">خانه</Link>
@@ -215,7 +215,7 @@ const ProductDetails = () => {
               </div>
               
               {/* Info Section */}
-              <div className="lg:col-span-4 p-8 border-l border-gray-100">
+              <div className="lg:col-span-4 p-5 md:p-8 border-t lg:border-t-0 lg:border-l border-gray-100">
                 {/* Category & Brand */}
                 <div className="flex items-center gap-3 mb-4">
                   <Link to={`/category/${product.category}`} className="text-sm text-primary font-medium hover:underline">
@@ -305,7 +305,7 @@ const ProductDetails = () => {
               </div>
               
               {/* Purchase Box */}
-              <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white p-6 border-l border-gray-100">
+              <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white p-4 md:p-6 border-t lg:border-t-0 lg:border-l border-gray-100">
                 <ProductPurchaseBox product={product} />
               </div>
             </div>
