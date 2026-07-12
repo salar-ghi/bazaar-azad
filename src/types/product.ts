@@ -8,6 +8,8 @@ export interface Product {
   originalPrice?: number;
   discount?: number;
   image: string;
+  /** Extra gallery images (already normalized to displayable src) */
+  additionalImages?: string[];
   rating: number;
   reviewCount?: number;
   category: string;
@@ -15,6 +17,10 @@ export interface Product {
   isNew?: boolean;
   badge?: string;
   description?: string;
+  /** Highlighted bullet features shown on the product page */
+  features?: string[];
+  /** Key/value specification table */
+  specifications?: Record<string, string>;
   // Additional fields for comparison
   brand?: string;
   model?: string;

@@ -62,6 +62,14 @@ export interface ApiProduct {
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
+  /** Additional gallery images, either base64 or URLs */
+  additionalImagesBase64?: string[];
+  additionalImageUrls?: string[];
+  images?: string[];
+  /** Bullet feature list */
+  features?: string[];
+  /** Key/value technical specification table */
+  specifications?: Record<string, string>;
 }
 
 export interface ApiProductCarousel {
