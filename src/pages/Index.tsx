@@ -23,24 +23,7 @@ import {
 } from '@/data/mock-data';
 import { useHomeData } from '@/hooks/useHomeData';
 import { toImageSrc } from '@/lib/base64';
-import type { ApiProduct } from '@/lib/api';
-
-/**
- * Map an API product (image possibly base64) to the shape ProductCarousel
- * expects, normalizing the image to a usable src.
- */
-const mapApiProduct = (p: ApiProduct) => ({
-  id: p.id,
-  name: p.name,
-  price: p.price,
-  discountPrice: p.discountPrice,
-  discountPercentage: p.discountPercentage,
-  image: toImageSrc(p.imageBase64 ?? p.imageUrl, p.mimeType ?? 'image/png'),
-  rating: p.rating,
-  category: p.category,
-  isFavorite: p.isFavorite,
-  isNew: p.isNew,
-});
+import { mapApiProduct } from '@/lib/category-mappers';
 
 const Index = () => {
   const { data, isLoading, isError } = useHomeData();
