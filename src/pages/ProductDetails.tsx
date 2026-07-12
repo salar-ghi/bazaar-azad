@@ -346,7 +346,7 @@ const ProductDetails = () => {
           {/* Product Details Tabs - Pinterest Card Style */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8 border border-gray-100">
             <Tabs defaultValue="expert" className="w-full">
-              <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2">
+              <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
                 <TabsTrigger value="expert" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
                   <Award className="h-4 w-4" />
                   بررسی تخصصی
@@ -362,7 +362,7 @@ const ProductDetails = () => {
               </TabsList>
               
               {/* Expert Review Tab */}
-              <TabsContent value="expert" className="p-8">
+              <TabsContent value="expert" className="p-4 md:p-8">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Expert Profile */}
                   <div className="lg:col-span-1">
@@ -466,12 +466,13 @@ const ProductDetails = () => {
               </TabsContent>
               
               {/* Specifications Tab */}
-              <TabsContent value="specs" className="p-8">
+              <TabsContent value="specs" className="p-4 md:p-8">
                 <ProductSpecifications product={product} />
               </TabsContent>
-              
+
               {/* Reviews Tab */}
-              <TabsContent value="reviews" className="p-8">
+              <TabsContent value="reviews" className="p-4 md:p-8">
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                   {/* Rating Summary */}
                   <div className="lg:col-span-1">
