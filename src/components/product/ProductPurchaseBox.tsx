@@ -27,8 +27,8 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   };
 
   return (
-    <div className="lg:col-span-3">
-      <Card className="p-6 sticky top-4">
+    <div className="lg:col-span-3" dir="rtl">
+      <Card className="p-4 md:p-6 sticky top-4">
         <div className="space-y-6">
           {/* Seller Info */}
           <div className="flex items-center justify-between text-sm">
@@ -38,11 +38,11 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               <Badge variant="secondary" className="text-xs">رسمی</Badge>
             </div>
           </div>
-          
+
           <Separator />
-          
+
           {/* Price */}
-          <div className="space-y-3">
+          <div className="space-y-3 text-right">
             {product.discountPrice ? (
               <>
                 <div className="flex items-center justify-between">
@@ -53,18 +53,19 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
                     {product.price.toLocaleString()}
                   </span>
                 </div>
-                <div className="text-2xl font-bold text-left">
+                <div className="text-2xl font-bold text-right">
                   {product.discountPrice.toLocaleString()}
                   <span className="text-sm font-normal text-gray-600 mr-1">تومان</span>
                 </div>
               </>
             ) : (
-              <div className="text-2xl font-bold text-left">
+              <div className="text-2xl font-bold text-right">
                 {product.price.toLocaleString()}
                 <span className="text-sm font-normal text-gray-600 mr-1">تومان</span>
               </div>
             )}
           </div>
+
           
           {/* Quantity */}
           <div className="flex items-center justify-between">

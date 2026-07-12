@@ -12,24 +12,38 @@ import type {
 } from "@/lib/api";
 import type { Product } from "@/types/product";
 
-export const mapApiProduct = (p: ApiProduct): Product => ({
-  id: p.id,
-  name: p.name,
-  price: p.price,
-  discountPrice: p.discountPrice,
-  discountPercentage: p.discountPercentage,
-  originalPrice: p.originalPrice,
-  discount: p.discount,
-  image: toImageSrc(p.imageBase64 ?? p.imageUrl, p.mimeType ?? "image/png"),
-  rating: p.rating,
-  reviewCount: p.reviewCount,
-  category: p.category,
-  isFavorite: p.isFavorite,
-  isNew: p.isNew,
-  badge: p.badge,
-  description: p.description,
-  brand: p.brand,
-});
+export const mapApiProduct = (p: ApiProduct): Product => {
+  const extraRaw = [
+    ...(p.additionalImagesBase64 ?? []),
+    ...(p.additionalImageUrls ?? []),
+    ...(p.images ?? []),
+  ];
+  const additionalImages = extraRaw
+    .map((v) => toImageSrc(v, p.mimeType ?? "image/png"))
+    .filter(Boolean);
+
+  return {
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    discountPrice: p.discountPrice,
+    discountPercentage: p.discountPercentage,
+    originalPrice: p.originalPrice,
+    discount: p.discount,
+    image: toImageSrc(p.imageBase64 ?? p.imageUrl, p.mimeType ?? "image/png"),
+    additionalImages: additionalImages.length ? additionalImages : undefined,
+    rating: p.rating,
+    reviewCount: p.reviewCount,
+    category: p.category,
+    isFavorite: p.isFavorite,
+    isNew: p.isNew,
+    badge: p.badge,
+    description: p.description,
+    features: p.features,
+    specifications: p.specifications,
+    brand: p.brand,
+  };
+};
 
 export const mapApiHeroBanner = (b: ApiHeroBanner) => ({
   id: b.id,

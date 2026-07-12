@@ -62,6 +62,14 @@ export interface ApiProduct {
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
+  /** Additional gallery images, either base64 or URLs */
+  additionalImagesBase64?: string[];
+  additionalImageUrls?: string[];
+  images?: string[];
+  /** Bullet feature list */
+  features?: string[];
+  /** Key/value technical specification table */
+  specifications?: Record<string, string>;
 }
 
 export interface ApiProductCarousel {
@@ -137,4 +145,26 @@ export async function fetchCategoryData(
   }
 
   return (await res.json()) as CategoryApiResponse;
+}
+
+/**
+ * Fetch a single product (with all details: images, description, features,
+ * specifications) by id. Endpoint: /api/Products/{id}.
+ */
+export async function fetchProductById(
+  id: number | string,
+  signal?: AbortSignal,
+): Promise<ApiProduct> {
+  const url = `${API_BASE_URL}/Products/${id}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Product API request failed: ${res.status} ${res.statusText}`);
+  }
+
+  return (await res.json()) as ApiProduct;
 }

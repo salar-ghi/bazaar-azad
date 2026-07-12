@@ -30,6 +30,7 @@ import {
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
+import { useProductData } from '@/hooks/useProductData';
 
 const categoryNameMap: Record<string, string> = {
   'electronics': 'کالای دیجیتال',
@@ -99,8 +100,11 @@ const ProductDetails = () => {
   const allReviews = useReviewStore(state => state.reviews);
   const { addToHistory } = useBrowsingHistoryStore();
   const [isLiked, setIsLiked] = useState(false);
-  
-  const product = allProducts.find(p => p.id === Number(id));
+
+  // Fetch live product from backend; fall back to local mock if unavailable.
+  const { data: apiProduct } = useProductData(id);
+  const mockProduct = allProducts.find(p => p.id === Number(id));
+  const product = apiProduct ?? mockProduct;
 
   // Track browsing history when product is viewed
   useEffect(() => {
@@ -148,7 +152,7 @@ const ProductDetails = () => {
   const seoTitle = `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
       <SEO
         title={seoTitle}
         description={seoDescription}
@@ -159,10 +163,10 @@ const ProductDetails = () => {
         jsonLd={[productSchema, breadcrumbSchema]}
       />
       <Navbar />
-      
-      
-      <main className="flex-grow">
-        <div className="container mx-auto px-4 max-w-7xl">
+
+
+      <main className="flex-grow" dir="rtl">
+        <div className="container mx-auto px-3 sm:px-4 max-w-7xl">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 py-4 text-sm overflow-x-auto">
             <Link to="/" className="text-gray-500 hover:text-primary transition-colors whitespace-nowrap">خانه</Link>
@@ -211,7 +215,7 @@ const ProductDetails = () => {
               </div>
               
               {/* Info Section */}
-              <div className="lg:col-span-4 p-8 border-l border-gray-100">
+              <div className="lg:col-span-4 p-5 md:p-8 border-t lg:border-t-0 lg:border-l border-gray-100">
                 {/* Category & Brand */}
                 <div className="flex items-center gap-3 mb-4">
                   <Link to={`/category/${product.category}`} className="text-sm text-primary font-medium hover:underline">
@@ -301,7 +305,7 @@ const ProductDetails = () => {
               </div>
               
               {/* Purchase Box */}
-              <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white p-6 border-l border-gray-100">
+              <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white p-4 md:p-6 border-t lg:border-t-0 lg:border-l border-gray-100">
                 <ProductPurchaseBox product={product} />
               </div>
             </div>
@@ -342,7 +346,7 @@ const ProductDetails = () => {
           {/* Product Details Tabs - Pinterest Card Style */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8 border border-gray-100">
             <Tabs defaultValue="expert" className="w-full">
-              <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2">
+              <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
                 <TabsTrigger value="expert" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
                   <Award className="h-4 w-4" />
                   بررسی تخصصی
@@ -358,7 +362,7 @@ const ProductDetails = () => {
               </TabsList>
               
               {/* Expert Review Tab */}
-              <TabsContent value="expert" className="p-8">
+              <TabsContent value="expert" className="p-4 md:p-8">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Expert Profile */}
                   <div className="lg:col-span-1">
@@ -462,12 +466,13 @@ const ProductDetails = () => {
               </TabsContent>
               
               {/* Specifications Tab */}
-              <TabsContent value="specs" className="p-8">
+              <TabsContent value="specs" className="p-4 md:p-8">
                 <ProductSpecifications product={product} />
               </TabsContent>
-              
+
               {/* Reviews Tab */}
-              <TabsContent value="reviews" className="p-8">
+              <TabsContent value="reviews" className="p-4 md:p-8">
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                   {/* Rating Summary */}
                   <div className="lg:col-span-1">

@@ -12,67 +12,89 @@ interface ProductInfoSectionProps {
   reviewsCount: number;
 }
 
-const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({ 
-  product, 
-  categoryName, 
-  averageRating, 
-  reviewsCount 
+const DEFAULT_HIGHLIGHTS = [
+  'گارانتی ۱۸ ماهه',
+  'ارسال رایگان',
+  '۷ روز ضمانت بازگشت',
+];
+
+const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
+  product,
+  categoryName,
+  averageRating,
+  reviewsCount,
 }) => {
   const scrollToSpecifications = () => {
-    const specificationsTab = document.querySelector('[value="details"]') as HTMLElement;
-    if (specificationsTab) {
-      specificationsTab.click();
+    const specsTrigger = document.querySelector('[value="specs"]') as HTMLElement | null;
+    if (specsTrigger) {
+      specsTrigger.click();
       setTimeout(() => {
         const tabsContainer = document.querySelector('[role="tabpanel"]');
-        if (tabsContainer) {
-          tabsContainer.scrollIntoView({ behavior: 'smooth' });
-        }
+        tabsContainer?.scrollIntoView({ behavior: 'smooth' });
       }, 100);
     }
   };
 
+  const highlights = product.features?.length ? product.features : DEFAULT_HIGHLIGHTS;
+  const brandSlug = product.brand ? encodeURIComponent(product.brand.toLowerCase()) : '';
+
   return (
-    <div className="lg:col-span-4 space-y-6">
+    <div className="lg:col-span-4 space-y-6" dir="rtl">
       <div>
-        <h1 className="text-xl font-medium text-right leading-relaxed mb-4">{product.name}</h1>
-        
-        <div className="flex items-center gap-4 mb-4">
+        <h1 className="text-xl md:text-2xl font-semibold text-right leading-relaxed mb-4">
+          {product.name}
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="flex items-center gap-2">
             <div className="flex">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className={`h-4 w-4 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} />
+                <Star
+                  key={i}
+                  className={`h-4 w-4 ${i < Math.floor(averageRating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`}
+                />
               ))}
             </div>
             <span className="text-sm text-gray-600">{averageRating.toFixed(1)}</span>
             <span className="text-gray-400">|</span>
-            <Link to="#reviews" className="text-primary hover:underline text-sm">{reviewsCount} دیدگاه</Link>
+            <Link to="#reviews" className="text-primary hover:underline text-sm">
+              {reviewsCount} دیدگاه
+            </Link>
           </div>
         </div>
-        
-        <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
-          <span>برند:</span>
-          <Link to={`/category/${product.category}?brand=asus`} className="text-primary hover:underline">ایسوس</Link>
-        </div>
+
+        {product.brand && (
+          <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
+            <span>برند:</span>
+            <Link
+              to={`/category/${product.category}?brand=${brandSlug}`}
+              className="text-primary hover:underline"
+            >
+              {product.brand}
+            </Link>
+          </div>
+        )}
+
+        {/* Short description */}
+        {product.description && (
+          <p className="text-sm text-gray-700 leading-7 mb-6 text-right">
+            {product.description}
+          </p>
+        )}
 
         {/* Features */}
         <div className="space-y-3 mb-6">
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <Check className="h-4 w-4 text-green-500" />
-            <span>گارانتی 18 ماهه</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <Check className="h-4 w-4 text-green-500" />
-            <span>ارسال رایگان</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <Check className="h-4 w-4 text-green-500" />
-            <span>7 روز ضمانت بازگشت</span>
-          </div>
+          {highlights.slice(0, 8).map((f, i) => (
+            <div key={i} className="flex items-start gap-2 text-sm text-gray-700">
+              <Check className="h-4 w-4 text-green-500 mt-1 shrink-0" />
+              <span>{f}</span>
+            </div>
+          ))}
         </div>
 
         {/* Specifications Button */}
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className="w-full text-sm"
           onClick={scrollToSpecifications}
         >
