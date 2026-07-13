@@ -111,7 +111,7 @@ const RegisterPage: React.FC = () => {
             )}
 
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="username"
