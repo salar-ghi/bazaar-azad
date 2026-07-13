@@ -1,21 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchProductById } from "@/lib/api";
-import { mapApiProduct } from "@/lib/category-mappers";
-import type { Product } from "@/types/product";
+import { fetchFullProduct, type FullProductData } from "@/lib/services/productService";
 
 /**
- * Fetch a single product by id from the backend and normalize its images
- * (base64 -> data URI). Returns `undefined` while loading or on error so
- * callers can fall back to local mock data.
+ * Loads a product with EVERYTHING from the backend in parallel:
+ * base product + images, attributes, dimensions, reviews, stock,
+ * variants, unit prices. Returns `undefined` while loading / on error
+ * so callers can fall back to local mock data.
  */
 export function useProductData(id: string | number | undefined) {
-  return useQuery<Product>({
-    queryKey: ["product", String(id)],
+  return useQuery<FullProductData>({
+    queryKey: ["product-full", String(id)],
     enabled: id !== undefined && id !== "",
-    queryFn: async ({ signal }) => {
-      const raw = await fetchProductById(id!, signal);
-      return mapApiProduct(raw);
-    },
+    queryFn: ({ signal }) => fetchFullProduct(id!, signal),
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
