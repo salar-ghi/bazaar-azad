@@ -102,9 +102,9 @@ const ProductDetails = () => {
   const [isLiked, setIsLiked] = useState(false);
 
   // Fetch live product from backend; fall back to local mock if unavailable.
-  const { data: apiProduct } = useProductData(id);
+  const { data: fullData } = useProductData(id);
   const mockProduct = allProducts.find(p => p.id === Number(id));
-  const product = apiProduct ?? mockProduct;
+  const product = fullData?.product ?? mockProduct;
 
   // Track browsing history when product is viewed
   useEffect(() => {

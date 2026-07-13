@@ -1,13 +1,21 @@
 /**
- * API client for backend endpoints.
- * Base endpoint: https://localhost:5000/api
+ * API client for the backend at https://localhost:5000/api.
  *
- * The backend may return images as raw base64, base64 with a data URI prefix,
- * or regular URLs. The `toImageSrc` helper in `@/lib/base64` normalizes them.
+ * Endpoint conventions come from `ProductController` (`/api/Product/...`),
+ * per-category controllers (`/api/<Category>/Index`), and the Order
+ * controller (`/api/Order/...`).
+ *
+ * The backend uses a self-signed cert on localhost:5000 — the user must
+ * accept it once by visiting https://localhost:5000 in the browser.
+ *
+ * Image fields may arrive as raw base64, base64 with a data URI prefix,
+ * or regular URLs. Callers normalize them via `toImageSrc` in `@/lib/base64`.
  */
 
 export const API_BASE_URL = "https://localhost:5000/api";
 export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
+export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
+export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
 
 // ---------- Shared models ----------------------------------------------------
 
@@ -54,6 +62,7 @@ export interface ApiProduct {
   rating: number;
   reviewCount?: number;
   category: string;
+  categoryId?: number;
   brand?: string;
   description?: string;
   badge?: string;
@@ -62,14 +71,77 @@ export interface ApiProduct {
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
-  /** Additional gallery images, either base64 or URLs */
   additionalImagesBase64?: string[];
   additionalImageUrls?: string[];
   images?: string[];
-  /** Bullet feature list */
   features?: string[];
-  /** Key/value technical specification table */
   specifications?: Record<string, string>;
+}
+
+export interface ApiProductImage {
+  id: number;
+  productId: number;
+  imageBase64?: string;
+  imageUrl?: string;
+  mimeType?: string;
+  isPrimary?: boolean;
+  altText?: string;
+}
+
+export interface ApiProductAttribute {
+  id: number;
+  productId: number;
+  key: string;
+  value: string;
+}
+
+export interface ApiProductDimensions {
+  id: number;
+  productId: number;
+  length?: number;
+  width?: number;
+  height?: number;
+  weight?: number;
+  unit?: string;
+}
+
+export interface ApiProductReview {
+  id: number;
+  productId: number;
+  userId?: number | string;
+  userName?: string;
+  rating: number;
+  comment?: string;
+  createdAt?: string;
+}
+
+export interface ApiProductStock {
+  id: number;
+  productId: number;
+  quantity: number;
+  warehouseId?: number;
+}
+
+export interface ApiProductVariant {
+  id: number;
+  productId: number;
+  variantName: string;
+  sku?: string;
+  price?: number;
+  attributes?: Record<string, string>;
+}
+
+export interface ApiProductTag {
+  productId: number;
+  tagId: number;
+  tagName?: string;
+}
+
+export interface ApiProductUnitPrice {
+  id: number;
+  productId: number;
+  unit: string;
+  price: number;
 }
 
 export interface ApiProductCarousel {
@@ -87,13 +159,6 @@ export interface HomeApiResponse {
   productCarousels: ApiProductCarousel[];
 }
 
-/**
- * Generic shape returned by each category-level endpoint
- * (e.g. /api/Sports/Index, /api/Electronics/Index, ...).
- *
- * Every field is optional so individual category endpoints can return only
- * what they need. Pages fall back to local mock data when fields are missing.
- */
 export interface CategoryApiResponse {
   banner?: ApiHeroBanner;
   secondaryBanner?: ApiHeroBanner;
@@ -103,68 +168,234 @@ export interface CategoryApiResponse {
   carousels?: ApiProductCarousel[];
 }
 
-// ---------- Fetchers ---------------------------------------------------------
+// ---------- Order models -----------------------------------------------------
 
-export async function fetchHomeData(
-  signal?: AbortSignal,
-): Promise<HomeApiResponse> {
-  const res = await fetch(HOME_API_URL, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    signal,
-  });
-
-  if (!res.ok) {
-    throw new Error(`Home API request failed: ${res.status} ${res.statusText}`);
-  }
-
-  return (await res.json()) as HomeApiResponse;
+export interface ApiOrderItem {
+  id?: number;
+  productId: number;
+  productName?: string;
+  imageBase64?: string;
+  imageUrl?: string;
+  quantity: number;
+  price: number;
 }
 
-/**
- * Fetch category data by slug. Slug is converted to PascalCase to match
- * .NET-style controller routes (e.g. "electronics" -> /api/Electronics/Index).
- */
-export async function fetchCategoryData(
-  slug: string,
+export interface ApiOrder {
+  id: number;
+  userId?: number | string;
+  orderDate: string;
+  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled" | string;
+  totalPrice: number;
+  items: ApiOrderItem[];
+  shippingAddress?: string;
+  paymentMethod?: string;
+}
+
+export interface CreateOrderRequest {
+  userId?: number | string;
+  items: Array<{ productId: number; quantity: number; price?: number }>;
+  totalPrice?: number;
+  shippingAddress?: string;
+  paymentMethod?: string;
+}
+
+// ---------- Low-level fetch helper ------------------------------------------
+
+async function apiFetch<T>(
+  url: string,
+  init?: RequestInit,
   signal?: AbortSignal,
-): Promise<CategoryApiResponse> {
+): Promise<T> {
+  const token =
+    typeof window !== "undefined" ? window.localStorage.getItem("token") : null;
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...((init?.headers as Record<string, string>) ?? {}),
+  };
+
+  const res = await fetch(url, { ...init, headers, signal });
+  if (!res.ok) {
+    throw new Error(`API ${res.status} ${res.statusText} — ${url}`);
+  }
+  if (res.status === 204) return undefined as unknown as T;
+  return (await res.json()) as T;
+}
+
+// ---------- Home / Category --------------------------------------------------
+
+export function fetchHomeData(signal?: AbortSignal) {
+  return apiFetch<HomeApiResponse>(HOME_API_URL, undefined, signal);
+}
+
+export function fetchCategoryData(slug: string, signal?: AbortSignal) {
   const controller = slug.charAt(0).toUpperCase() + slug.slice(1);
-  const url = `${API_BASE_URL}/${controller}/Index`;
-
-  const res = await fetch(url, {
-    method: "GET",
-    headers: { Accept: "application/json" },
+  return apiFetch<CategoryApiResponse>(
+    `${API_BASE_URL}/${controller}/Index`,
+    undefined,
     signal,
-  });
-
-  if (!res.ok) {
-    throw new Error(
-      `${controller} API request failed: ${res.status} ${res.statusText}`,
-    );
-  }
-
-  return (await res.json()) as CategoryApiResponse;
+  );
 }
 
-/**
- * Fetch a single product (with all details: images, description, features,
- * specifications) by id. Endpoint: /api/Products/{id}.
- */
-export async function fetchProductById(
-  id: number | string,
-  signal?: AbortSignal,
-): Promise<ApiProduct> {
-  const url = `${API_BASE_URL}/Products/${id}`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: { Accept: "application/json" },
+// ---------- Product ----------------------------------------------------------
+
+export function fetchAllProducts(signal?: AbortSignal) {
+  return apiFetch<ApiProduct[]>(`${PRODUCT_API_BASE}/products`, undefined, signal);
+}
+
+export function fetchProductById(id: number | string, signal?: AbortSignal) {
+  return apiFetch<ApiProduct>(
+    `${PRODUCT_API_BASE}/products/${id}`,
+    undefined,
     signal,
-  });
+  );
+}
 
-  if (!res.ok) {
-    throw new Error(`Product API request failed: ${res.status} ${res.statusText}`);
-  }
+export function searchProductsByName(name: string, signal?: AbortSignal) {
+  const url = `${PRODUCT_API_BASE}/products/search/name?name=${encodeURIComponent(name)}`;
+  return apiFetch<ApiProduct[]>(url, undefined, signal);
+}
 
-  return (await res.json()) as ApiProduct;
+export function searchProductsByPriceRange(
+  minPrice: number,
+  maxPrice: number,
+  signal?: AbortSignal,
+) {
+  const url = `${PRODUCT_API_BASE}/products/search/price?minPrice=${minPrice}&maxPrice=${maxPrice}`;
+  return apiFetch<ApiProduct[]>(url, undefined, signal);
+}
+
+export function searchProductsByCategory(categoryId: number, signal?: AbortSignal) {
+  const url = `${PRODUCT_API_BASE}/products/search/category?categoryId=${categoryId}`;
+  return apiFetch<ApiProduct[]>(url, undefined, signal);
+}
+
+// ---------- Product sub-resources -------------------------------------------
+
+export function fetchImagesByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductImage[]>(
+    `${PRODUCT_API_BASE}/images/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchAttributesByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductAttribute[]>(
+    `${PRODUCT_API_BASE}/attributes/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchDimensionsByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductDimensions | ApiProductDimensions[]>(
+    `${PRODUCT_API_BASE}/dimensions/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchReviewsByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductReview[]>(
+    `${PRODUCT_API_BASE}/reviews/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchStockByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductStock | ApiProductStock[]>(
+    `${PRODUCT_API_BASE}/stocks/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchVariantsByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductVariant[]>(
+    `${PRODUCT_API_BASE}/variants/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchTagsByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductTag[]>(
+    `${PRODUCT_API_BASE}/product-tags/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchUnitPricesByProductId(productId: number, signal?: AbortSignal) {
+  return apiFetch<ApiProductUnitPrice[]>(
+    `${PRODUCT_API_BASE}/unit-prices/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+// ---------- Reviews (write) --------------------------------------------------
+
+export function postReview(
+  review: Omit<ApiProductReview, "id" | "createdAt"> & { id?: number },
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiProductReview>(
+    `${PRODUCT_API_BASE}/reviews`,
+    { method: "POST", body: JSON.stringify(review) },
+    signal,
+  );
+}
+
+// ---------- Orders -----------------------------------------------------------
+
+export function fetchAllOrders(signal?: AbortSignal) {
+  return apiFetch<ApiOrder[]>(`${ORDER_API_BASE}/orders`, undefined, signal);
+}
+
+export function fetchOrderById(id: number | string, signal?: AbortSignal) {
+  return apiFetch<ApiOrder>(`${ORDER_API_BASE}/orders/${id}`, undefined, signal);
+}
+
+export function fetchOrdersByUserId(
+  userId: number | string,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiOrder[]>(
+    `${ORDER_API_BASE}/orders/search/user?userId=${encodeURIComponent(String(userId))}`,
+    undefined,
+    signal,
+  );
+}
+
+export function createOrder(order: CreateOrderRequest, signal?: AbortSignal) {
+  return apiFetch<ApiOrder>(
+    `${ORDER_API_BASE}/orders`,
+    { method: "POST", body: JSON.stringify(order) },
+    signal,
+  );
+}
+
+export function updateOrderStatus(
+  id: number,
+  status: string,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiOrder>(
+    `${ORDER_API_BASE}/orders/${id}/status`,
+    { method: "PUT", body: JSON.stringify({ status }) },
+    signal,
+  );
+}
+
+export function cancelOrder(id: number, signal?: AbortSignal) {
+  return apiFetch<void>(
+    `${ORDER_API_BASE}/orders/${id}`,
+    { method: "DELETE" },
+    signal,
+  );
 }
