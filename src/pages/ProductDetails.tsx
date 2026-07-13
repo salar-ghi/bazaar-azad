@@ -345,7 +345,7 @@ const ProductDetails = () => {
           
           {/* Product Details Tabs - Pinterest Card Style */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8 border border-gray-100">
-            <Tabs defaultValue="expert" className="w-full">
+            <Tabs defaultValue="expert" className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
                 <TabsTrigger value="expert" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
                   <Award className="h-4 w-4" />
@@ -403,7 +403,7 @@ const ProductDetails = () => {
                   </div>
                   
                   {/* Expert Analysis */}
-                  <div className="lg:col-span-2 space-y-6">
+                  <div className="lg:col-span-2 space-y-6" dir='rtl'>
                     <div>
                       <h3 className="text-xl font-bold text-gray-800 mb-4">خلاصه بررسی</h3>
                       <p className="text-gray-600 leading-relaxed text-lg">
