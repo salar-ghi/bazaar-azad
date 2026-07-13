@@ -55,7 +55,18 @@ const RegisterPage: React.FC = () => {
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { username: '', phoneNumber: '', password: '', confirmPassword: '' },
+    mode: 'onChange',
   });
+
+  const onInvalid = (errors: Record<string, { message?: string }>) => {
+    const firstMsg =
+      errors.confirmPassword?.message ||
+      errors.password?.message ||
+      errors.phoneNumber?.message ||
+      errors.username?.message ||
+      'لطفاً خطاهای فرم را برطرف کنید.';
+    setRegisterError(firstMsg);
+  };
 
   const onSubmit = async (data: RegisterFormValues) => {
     setIsLoading(true);
