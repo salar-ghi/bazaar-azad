@@ -16,12 +16,19 @@ interface ProductRecommendationsProps {
   currentProductId: number;
   currentCategory: string;
   currentBrand?: string;
+  /**
+   * Product pool used to compute recommendations. When omitted the
+   * component falls back to the local mock catalog so it still renders
+   * in offline / early-render scenarios.
+   */
+  productsPool?: Product[];
 }
 
 const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   currentProductId,
   currentCategory,
   currentBrand,
+  productsPool,
 }) => {
   const { items: wishlistItems, isInWishlist, toggleItem } = useWishlistStore();
   const { viewedProducts } = useBrowsingHistoryStore();
@@ -41,7 +48,8 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     const historyCategories = [...new Set(viewedProducts.map((p) => p.category))];
     const historyBrands = [...new Set(viewedProducts.map((p) => p.brand).filter(Boolean))];
 
-    allProducts.forEach((product) => {
+    const pool = productsPool && productsPool.length > 0 ? productsPool : allProducts;
+    pool.forEach((product) => {
       if (seen.has(product.id)) return;
 
       let score = 0;
@@ -108,7 +116,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     return result
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
-  }, [currentProductId, currentCategory, currentBrand, wishlistItems, viewedProducts]);
+  }, [currentProductId, currentCategory, currentBrand, wishlistItems, viewedProducts, productsPool]);
 
   // Recently viewed products (excluding current)
   const recentlyViewed = useMemo(() => {
