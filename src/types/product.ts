@@ -13,6 +13,8 @@ export interface Product {
   rating: number;
   reviewCount?: number;
   category: string;
+  /** Numeric category id from backend (used for related-product lookups) */
+  categoryId?: number;
   isFavorite?: boolean;
   isNew?: boolean;
   badge?: string;
