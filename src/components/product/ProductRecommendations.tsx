@@ -116,7 +116,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     return result
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
-  }, [currentProductId, currentCategory, currentBrand, wishlistItems, viewedProducts]);
+  }, [currentProductId, currentCategory, currentBrand, wishlistItems, viewedProducts, productsPool]);
 
   // Recently viewed products (excluding current)
   const recentlyViewed = useMemo(() => {
