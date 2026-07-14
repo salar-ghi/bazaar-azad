@@ -48,7 +48,8 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     const historyCategories = [...new Set(viewedProducts.map((p) => p.category))];
     const historyBrands = [...new Set(viewedProducts.map((p) => p.brand).filter(Boolean))];
 
-    allProducts.forEach((product) => {
+    const pool = productsPool && productsPool.length > 0 ? productsPool : allProducts;
+    pool.forEach((product) => {
       if (seen.has(product.id)) return;
 
       let score = 0;
