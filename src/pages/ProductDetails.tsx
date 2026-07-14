@@ -31,6 +31,7 @@ import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 import { useProductData } from '@/hooks/useProductData';
+import { useAllProducts, useSimilarProducts } from '@/hooks/useProductCatalog';
 
 const categoryNameMap: Record<string, string> = {
   'electronics': 'کالای دیجیتال',
@@ -105,6 +106,20 @@ const ProductDetails = () => {
   const { data: fullData } = useProductData(id);
   const mockProduct = allProducts.find(p => p.id === Number(id));
   const product = fullData?.product ?? mockProduct;
+
+  // Whole catalog + category peers straight from the backend for the
+  // recommendation engine and the "similar products" carousel.
+  const { data: apiCatalog } = useAllProducts();
+  const { data: apiSimilar } = useSimilarProducts(
+    product?.categoryId,
+    product?.id,
+  );
+
+  // Scroll to top whenever navigating to a new product so users land on
+  // the gallery, not on the bottom of the previous page.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [id]);
 
   // Track browsing history when product is viewed
   useEffect(() => {
@@ -552,14 +567,15 @@ const ProductDetails = () => {
             </div>
           </div>
 
-          {/* Smart Recommendations Section */}
+          {/* Smart Recommendations Section (powered by /api/Product/products) */}
           <ProductRecommendations
             currentProductId={product.id}
             currentCategory={product.category}
             currentBrand={product.brand}
+            productsPool={apiCatalog}
           />
 
-          {/* Related Products */}
+          {/* Related Products — fetched from /api/Product/products/search/category */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-8 mb-8 border border-gray-100 mt-8">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-800">محصولات مشابه</h2>
@@ -574,7 +590,13 @@ const ProductDetails = () => {
             <ProductCarousel 
               title="" 
               viewAllLink={`/category/${product.category}`}
-              products={allProducts.filter(p => p.id !== product.id && p.category === product.category).slice(0, 6)}
+              products={(
+                apiSimilar && apiSimilar.length > 0
+                  ? apiSimilar
+                  : (apiCatalog ?? allProducts).filter(
+                      (p) => p.id !== product.id && p.category === product.category,
+                    )
+              ).slice(0, 8)}
             />
           </div>
         </div>
