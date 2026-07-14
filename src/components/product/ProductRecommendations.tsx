@@ -16,12 +16,19 @@ interface ProductRecommendationsProps {
   currentProductId: number;
   currentCategory: string;
   currentBrand?: string;
+  /**
+   * Product pool used to compute recommendations. When omitted the
+   * component falls back to the local mock catalog so it still renders
+   * in offline / early-render scenarios.
+   */
+  productsPool?: Product[];
 }
 
 const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   currentProductId,
   currentCategory,
   currentBrand,
+  productsPool,
 }) => {
   const { items: wishlistItems, isInWishlist, toggleItem } = useWishlistStore();
   const { viewedProducts } = useBrowsingHistoryStore();
