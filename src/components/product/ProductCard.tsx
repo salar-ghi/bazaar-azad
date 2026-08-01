@@ -74,7 +74,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
       {product.brand && <meta itemProp="brand" content={product.brand} />}
 
       {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50">
+      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50">
         <img
           src={toImageSrc(product.image)}
           alt={`${product.name}${product.brand ? ` - ${product.brand}` : ''}`}
