@@ -63,15 +63,15 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
               className={cn(
                 'inline-block w-1.5 h-8 rounded-full',
                 variant === 'special'
-                  ? 'bg-gradient-to-b from-primary to-secondary'
+                  ? 'bg-gradient-to-b from-primary via-secondary to-primary'
                   : 'bg-primary',
               )}
             />
-            <h2 className="text-xl md:text-2xl font-extrabold tracking-tight bg-gradient-to-l from-gray-900 to-gray-600 bg-clip-text text-transparent">
+            <h2 className="text-lg md:text-xl font-extrabold tracking-tight bg-gradient-to-l from-gray-900 via-gray-700 to-gray-500 bg-clip-text text-transparent">
               {title}
             </h2>
             {variant === 'special' && (
-              <span className="inline-flex items-center gap-1 bg-gradient-to-l from-primary to-secondary text-white text-xs px-3 py-1 rounded-full shadow-sm">
+              <span className="inline-flex items-center gap-1 bg-gradient-to-l from-primary to-secondary text-white text-[10px] px-2.5 py-1 rounded-full shadow-sm">
                 ✨ ویژه
               </span>
             )}
@@ -114,9 +114,9 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
           className="overflow-x-auto scrollbar-hide"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          <div className="flex gap-5 min-w-max pb-4 px-2">
+          <div className="flex gap-4 min-w-max pb-4 px-2">
             {products.map(product => (
-              <div key={product.id} className="min-w-[300px] max-w-[300px]">
+              <div key={product.id} className="min-w-[250px] max-w-[250px] md:min-w-[270px] md:max-w-[270px]">
                 <ProductCard product={product} variant={variant} />
               </div>
             ))}
