@@ -74,18 +74,20 @@ const CategorySection: React.FC<CategorySectionProps> = ({ items }) => {
   const hasApi = items && items.length > 0;
 
   return (
-    <section className="py-8">
+    <section className="py-6">
       <div className="container mx-auto">
-        <h2 className="text-xl md:text-2xl font-bold mb-6 text-right">دسته‌بندی‌های محبوب</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+        <h2 className="text-lg md:text-xl font-extrabold mb-5 text-right bg-gradient-to-l from-gray-900 to-gray-600 bg-clip-text text-transparent">
+          دسته‌بندی‌های محبوب
+        </h2>
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 md:gap-4">
           {hasApi
             ? items!.map((category) => (
                 <Link
                   to={category.link}
                   key={category.id}
-                  className="category-card hover:scale-105 transition-transform"
+                  className="group category-card flex flex-col items-center text-center p-3 rounded-2xl bg-white/70 backdrop-blur-sm ring-1 ring-white/60 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300"
                 >
-                  <div className="w-16 h-16 rounded-full mb-3 overflow-hidden bg-muted flex items-center justify-center">
+                  <div className="w-12 h-12 md:w-14 md:h-14 rounded-full mb-2 overflow-hidden bg-gradient-to-br from-muted to-muted/60 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 ring-2 ring-white shadow-sm">
                     <img
                       src={category.imageUrl || '/placeholder.svg'}
                       alt={category.name}
@@ -93,19 +95,23 @@ const CategorySection: React.FC<CategorySectionProps> = ({ items }) => {
                       loading="lazy"
                     />
                   </div>
-                  <h3 className="text-sm font-medium text-gray-800">{category.name}</h3>
+                  <h3 className="text-[11px] md:text-xs font-bold text-gray-800 group-hover:text-primary transition-colors line-clamp-2">
+                    {category.name}
+                  </h3>
                 </Link>
               ))
             : categories.map((category) => (
                 <Link
                   to={category.link}
                   key={category.id}
-                  className="category-card hover:scale-105 transition-transform"
+                  className="group category-card flex flex-col items-center text-center p-3 rounded-2xl bg-white/70 backdrop-blur-sm ring-1 ring-white/60 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300"
                 >
-                  <div className={`p-3 rounded-full mb-3 ${category.color}`}>
-                    {category.icon}
+                  <div className={`p-2.5 rounded-full mb-2 group-hover:scale-110 transition-transform duration-300 shadow-sm ${category.color}`}>
+                    {React.cloneElement(category.icon as React.ReactElement, { className: "h-5 w-5 md:h-6 md:w-6" })}
                   </div>
-                  <h3 className="text-sm font-medium text-gray-800">{category.name}</h3>
+                  <h3 className="text-[11px] md:text-xs font-bold text-gray-800 group-hover:text-primary transition-colors line-clamp-2">
+                    {category.name}
+                  </h3>
                 </Link>
               ))}
         </div>
