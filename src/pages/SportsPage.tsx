@@ -15,6 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
+import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
+import SportsWellnessSection from '@/components/sports/SportsWellnessSection';
 import { 
 
 
@@ -42,6 +44,8 @@ const SportsPage = () => {
   const [selectedType, setSelectedType] = useState('همه ورزش‌ها');
   const [selectedBrand, setSelectedBrand] = useState('همه برندها');
   const [sortOption, setSortOption] = useState('popularity');
+  const [goal, setGoal] = useState('همه');
+  const [place, setPlace] = useState('همه');
   const addToBasket = useBasketStore((state) => state.addItem);
   const { toast } = useToast();
 
@@ -53,12 +57,23 @@ const SportsPage = () => {
   const sourceProducts = apiProducts ?? sportsProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
+    const goalKeywords = fitnessGoals.find((g) => g.id === goal)?.keywords ?? [];
+
     let filtered = sourceProducts.filter(product => {
+      const haystack = [product.name, product.description, ...Object.values(product.specs ?? {})]
+        .join(' ')
+        .toLowerCase();
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;
-      
-      return matchesSearch && matchesBrand;
+      const matchesType = selectedType === 'همه ورزش‌ها' || haystack.includes(selectedType.split(' و ')[0].toLowerCase());
+      const matchesGoal =
+        goal === 'همه' ||
+        haystack.includes(goal.toLowerCase()) ||
+        goalKeywords.some((k) => haystack.includes(k.toLowerCase()));
+      const matchesPlace = place === 'همه' || haystack.includes(place.toLowerCase());
+
+      return matchesSearch && matchesBrand && matchesType && matchesGoal && matchesPlace;
     });
 
     filtered.sort((a, b) => {
@@ -77,7 +92,7 @@ const SportsPage = () => {
     });
 
     return filtered;
-  }, [searchTerm, selectedBrand, sortOption, sourceProducts]);
+  }, [searchTerm, selectedBrand, selectedType, sortOption, sourceProducts, goal, place]);
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -183,6 +198,15 @@ const SportsPage = () => {
               </Select>
             </div>
           </div>
+
+          <SportsGoalFilters
+            goal={goal}
+            setGoal={setGoal}
+            place={place}
+            setPlace={setPlace}
+            resultCount={filteredAndSortedProducts.length}
+            onReset={() => { setGoal('همه'); setPlace('همه'); }}
+          />
 
           {/* Promo Banner */}
           <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
@@ -297,6 +321,8 @@ const SportsPage = () => {
               </Link>
             ))}
           </div>
+
+          <SportsWellnessSection />
         </div>
       </main>
       

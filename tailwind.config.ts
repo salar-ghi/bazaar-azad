@@ -100,6 +100,36 @@ export default {
         'slide-out': {
           '0%': { transform: 'translateX(0)' },
           '100%': { transform: 'translateX(100%)' }
+        },
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(18px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' }
+        },
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'scale(0.94)' },
+          '100%': { opacity: '1', transform: 'scale(1)' }
+        },
+        'waft': {
+          '0%': { opacity: '0', transform: 'translateY(8px) scale(0.9)' },
+          '40%': { opacity: '0.7' },
+          '100%': { opacity: '0', transform: 'translateY(-42px) scale(1.35)' }
+        },
+        'float-slow': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' }
+        },
+        'shimmer': {
+          '0%': { transform: 'translateX(-120%)' },
+          '100%': { transform: 'translateX(220%)' }
+        },
+        'steam': {
+          '0%': { opacity: '0', transform: 'translateY(4px) scaleX(0.8)' },
+          '35%': { opacity: '0.65' },
+          '100%': { opacity: '0', transform: 'translateY(-32px) scaleX(1.2)' }
+        },
+        'pulse-ring': {
+          '0%': { transform: 'scale(0.9)', opacity: '0.7' },
+          '100%': { transform: 'scale(1.6)', opacity: '0' }
         }
       },
       animation: {
@@ -108,7 +138,14 @@ export default {
         'fade-in': 'fade-in 0.3s ease-out',
         'fade-out': 'fade-out 0.3s ease-out',
         'slide-in': 'slide-in 0.3s ease-out',
-        'slide-out': 'slide-out 0.3s ease-out'
+        'slide-out': 'slide-out 0.3s ease-out',
+        'fade-up': 'fade-up 0.6s ease-out both',
+        'scale-in': 'scale-in 0.4s ease-out both',
+        'waft': 'waft 4s ease-in-out infinite',
+        'float-slow': 'float-slow 6s ease-in-out infinite',
+        'shimmer': 'shimmer 2.6s ease-in-out infinite',
+        'steam': 'steam 3.4s ease-in-out infinite',
+        'pulse-ring': 'pulse-ring 2.4s ease-out infinite'
       }
     }
   },
