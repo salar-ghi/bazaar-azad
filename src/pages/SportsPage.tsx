@@ -199,6 +199,15 @@ const SportsPage = () => {
             </div>
           </div>
 
+          <SportsGoalFilters
+            goal={goal}
+            setGoal={setGoal}
+            place={place}
+            setPlace={setPlace}
+            resultCount={filteredAndSortedProducts.length}
+            onReset={() => { setGoal('همه'); setPlace('همه'); }}
+          />
+
           {/* Promo Banner */}
           <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
             <div className="absolute top-0 left-0 w-64 h-64 bg-white/10 rounded-full -translate-x-32 -translate-y-32"></div>
