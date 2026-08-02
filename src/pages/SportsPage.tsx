@@ -321,6 +321,8 @@ const SportsPage = () => {
               </Link>
             ))}
           </div>
+
+          <SportsWellnessSection />
         </div>
       </main>
       
