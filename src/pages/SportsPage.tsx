@@ -42,6 +42,8 @@ const SportsPage = () => {
   const [selectedType, setSelectedType] = useState('همه ورزش‌ها');
   const [selectedBrand, setSelectedBrand] = useState('همه برندها');
   const [sortOption, setSortOption] = useState('popularity');
+  const [goal, setGoal] = useState('همه');
+  const [place, setPlace] = useState('همه');
   const addToBasket = useBasketStore((state) => state.addItem);
   const { toast } = useToast();
 
@@ -53,12 +55,23 @@ const SportsPage = () => {
   const sourceProducts = apiProducts ?? sportsProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
+    const goalKeywords = fitnessGoals.find((g) => g.id === goal)?.keywords ?? [];
+
     let filtered = sourceProducts.filter(product => {
+      const haystack = [product.name, product.description, ...Object.values(product.specs ?? {})]
+        .join(' ')
+        .toLowerCase();
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;
-      
-      return matchesSearch && matchesBrand;
+      const matchesType = selectedType === 'همه ورزش‌ها' || haystack.includes(selectedType.split(' و ')[0].toLowerCase());
+      const matchesGoal =
+        goal === 'همه' ||
+        haystack.includes(goal.toLowerCase()) ||
+        goalKeywords.some((k) => haystack.includes(k.toLowerCase()));
+      const matchesPlace = place === 'همه' || haystack.includes(place.toLowerCase());
+
+      return matchesSearch && matchesBrand && matchesType && matchesGoal && matchesPlace;
     });
 
     filtered.sort((a, b) => {
@@ -77,7 +90,7 @@ const SportsPage = () => {
     });
 
     return filtered;
-  }, [searchTerm, selectedBrand, sortOption, sourceProducts]);
+  }, [searchTerm, selectedBrand, selectedType, sortOption, sourceProducts, goal, place]);
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
