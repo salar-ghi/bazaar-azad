@@ -15,6 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
+import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
+import SportsWellnessSection from '@/components/sports/SportsWellnessSection';
 import { 
 
 
