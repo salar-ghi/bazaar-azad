@@ -162,7 +162,18 @@ const CategoryShell: React.FC<CategoryShellProps> = ({
                 </button>
               )}
             </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="h-10 rounded-xl border-black/10 bg-white/80 pr-9 text-[12px] backdrop-blur"
+              />
+            </div>
             {sidebar}
+
           </div>
         </aside>
 
