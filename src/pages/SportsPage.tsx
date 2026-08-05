@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
 import SportsWellnessSection from '@/components/sports/SportsWellnessSection';
+import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { 
 
 
@@ -79,7 +80,7 @@ const SportsPage = () => {
     filtered.sort((a, b) => {
       switch (sortOption) {
         case 'price-asc':
-          return (a.discountPrice || a.price) - (b.discountPrice || b.price);
+                return (a.discountPrice || a.price) - (b.discountPrice || b.price);
         case 'price-desc':
           return (b.discountPrice || b.price) - (a.discountPrice || a.price);
         case 'rating':
@@ -102,6 +103,40 @@ const SportsPage = () => {
       description: product.name,
     });
   };
+
+  const resetAllFilters = () => {
+    setGoal('همه');
+    setPlace('همه');
+    setSelectedType('همه ورزش‌ها');
+    setSelectedBrand('همه برندها');
+  };
+
+  const activeFilterCount = [
+    goal !== 'همه',
+    place !== 'همه',
+    selectedType !== 'همه ورزش‌ها',
+    selectedBrand !== 'همه برندها',
+  ].filter(Boolean).length;
+
+  const sidebar = (
+    <>
+      <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
+        <SidebarSort value={sortOption} onChange={setSortOption} />
+        <SidebarSelect label="نوع ورزش" value={selectedType} onChange={setSelectedType} options={sportTypes} />
+        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={sportBrands} />
+      </SidebarBlock>
+
+      <SportsGoalFilters
+        sidebar
+        goal={goal}
+        setGoal={setGoal}
+        place={place}
+        setPlace={setPlace}
+        resultCount={filteredAndSortedProducts.length}
+        onReset={resetAllFilters}
+      />
+    </>
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50">
@@ -148,94 +183,29 @@ const SportsPage = () => {
           </div>
         </div>
         
-        <div className="container mx-auto px-4 py-8">
-          {/* Filters */}
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-8 border border-gray-100">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="relative">
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                <Input
-                  placeholder="جستجو در محصولات..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pr-10 border-gray-200 focus:border-cyan-500 focus:ring-cyan-500"
-                />
-              </div>
-              
-              <Select value={selectedType} onValueChange={setSelectedType}>
-                <SelectTrigger className="border-gray-200">
-                  <SelectValue placeholder="نوع ورزش" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sportTypes.map(type => (
-                    <SelectItem key={type} value={type}>{type}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              
-              <Select value={selectedBrand} onValueChange={setSelectedBrand}>
-                <SelectTrigger className="border-gray-200">
-                  <SelectValue placeholder="برند" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sportBrands.map(brand => (
-                    <SelectItem key={brand} value={brand}>{brand}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              
-              <Select value={sortOption} onValueChange={setSortOption}>
-                <SelectTrigger className="border-gray-200">
-                  <SelectValue placeholder="مرتب‌سازی" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="popularity">محبوب‌ترین</SelectItem>
-                  <SelectItem value="price-asc">ارزان‌ترین</SelectItem>
-                  <SelectItem value="price-desc">گران‌ترین</SelectItem>
-                  <SelectItem value="rating">بالاترین امتیاز</SelectItem>
-                  <SelectItem value="newest">جدیدترین</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <SportsGoalFilters
-            goal={goal}
-            setGoal={setGoal}
-            place={place}
-            setPlace={setPlace}
+        <div className="container mx-auto px-4 py-4 md:py-8">
+          <CategoryShell
+            sidebar={sidebar}
+            accent="from-cyan-600 to-blue-600"
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            searchPlaceholder="جستجو در محصولات ورزشی..."
+            sortOption={sortOption}
+            setSortOption={setSortOption}
             resultCount={filteredAndSortedProducts.length}
-            onReset={() => { setGoal('همه'); setPlace('همه'); }}
-          />
-
-          {/* Promo Banner */}
-          <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-64 h-64 bg-white/10 rounded-full -translate-x-32 -translate-y-32"></div>
-            <div className="absolute bottom-0 right-0 w-48 h-48 bg-white/10 rounded-full translate-x-24 translate-y-24"></div>
-            <div className="relative z-10 flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Zap className="h-6 w-6 text-yellow-300" />
-                  <span className="bg-yellow-400 text-black px-3 py-1 rounded-full text-sm font-bold">فروش ویژه</span>
-                </div>
-                <h3 className="text-3xl font-bold mb-2">تا 40% تخفیف تجهیزات فیتنس</h3>
-                <p className="text-lg opacity-90">فقط تا پایان هفته</p>
-              </div>
-              <Button className="bg-white text-red-600 hover:bg-gray-100 font-bold px-8 py-3 rounded-xl">
-                مشاهده تخفیف‌ها
-              </Button>
-            </div>
+            activeFilterCount={activeFilterCount}
+            onReset={resetAllFilters}
+          >
+          <div className="mb-4 flex items-end justify-between">
+            <h1 className="text-lg md:text-2xl font-extrabold text-gray-800">
+              محصولات ورزشی و سلامت
+            </h1>
+            <span className="text-[11px] md:text-xs font-semibold text-gray-500">
+              {filteredAndSortedProducts.length} کالا
+            </span>
           </div>
-          
-          {/* Products Count */}
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">
-              محصولات ورزشی ({filteredAndSortedProducts.length})
-            </h2>
-          </div>
-          
           {/* Products Grid - Pinterest Style */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
             {filteredAndSortedProducts.map((product) => (
               <Link 
                 key={product.id} 
@@ -322,7 +292,27 @@ const SportsPage = () => {
             ))}
           </div>
 
+          {/* Promo Banner */}
+          <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-64 h-64 bg-white/10 rounded-full -translate-x-32 -translate-y-32"></div>
+            <div className="absolute bottom-0 right-0 w-48 h-48 bg-white/10 rounded-full translate-x-24 translate-y-24"></div>
+            <div className="relative z-10 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Zap className="h-6 w-6 text-yellow-300" />
+                  <span className="bg-yellow-400 text-black px-3 py-1 rounded-full text-sm font-bold">فروش ویژه</span>
+                </div>
+                <h3 className="text-3xl font-bold mb-2">تا 40% تخفیف تجهیزات فیتنس</h3>
+                <p className="text-lg opacity-90">فقط تا پایان هفته</p>
+              </div>
+              <Button className="bg-white text-red-600 hover:bg-gray-100 font-bold px-8 py-3 rounded-xl">
+                مشاهده تخفیف‌ها
+              </Button>
+            </div>
+          </div>
+
           <SportsWellnessSection />
+          </CategoryShell>
         </div>
       </main>
       

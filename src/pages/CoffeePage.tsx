@@ -5,14 +5,14 @@ import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
 import { categorySeo } from '@/lib/seo-config';
 import CoffeeHeader from '@/components/coffee/CoffeeHeader';
-import CoffeeFilters from '@/components/coffee/CoffeeFilters';
 import CoffeeTasteFilters from '@/components/coffee/CoffeeTasteFilters';
 import CoffeeBanner from '@/components/coffee/CoffeeBanner';
 import CoffeeSecondaryBanner from '@/components/coffee/CoffeeSecondaryBanner';
 import CoffeePromoStrip from '@/components/coffee/CoffeePromoStrip';
 import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import CoffeeAromaSection from '@/components/coffee/CoffeeAromaSection';
-import { coffeeProducts } from '@/data/coffee-data';
+import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
+import { coffeeProducts, coffeeTypes, coffeeBrands, coffeeEquipment } from '@/data/coffee-data';
 import { useCategoryData } from '@/hooks/useCategoryData';
 import { mapApiProduct } from '@/lib/category-mappers';
 import { Product } from '@/types/product';
@@ -73,11 +73,23 @@ const CoffeePage = () => {
     return filtered;
   }, [sourceProducts, searchTerm, selectedType, selectedBrand, selectedEquipment, sortOption, roast, origin, brew]);
 
-  const resetTasteFilters = () => {
+  const resetAllFilters = () => {
     setRoast('همه');
     setOrigin('همه');
     setBrew('همه');
+    setSelectedType('همه انواع');
+    setSelectedBrand('همه برندها');
+    setSelectedEquipment('همه تجهیزات');
   };
+
+  const activeFilterCount = [
+    selectedType !== 'همه انواع',
+    selectedBrand !== 'همه برندها',
+    selectedEquipment !== 'همه تجهیزات',
+    roast !== 'همه',
+    origin !== 'همه',
+    brew !== 'همه',
+  ].filter(Boolean).length;
 
   // Split products into chunks for displaying with banners
   const productsPerRow = 8;
@@ -86,71 +98,87 @@ const CoffeePage = () => {
     productChunks.push(filteredAndSortedProducts.slice(i, i + productsPerRow));
   }
 
+  const sidebar = (
+    <>
+      <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
+        <SidebarSort value={sortOption} onChange={setSortOption} />
+        <SidebarSelect label="نوع قهوه" value={selectedType} onChange={setSelectedType} options={coffeeTypes} />
+        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={coffeeBrands} />
+        <SidebarSelect label="تجهیزات" value={selectedEquipment} onChange={setSelectedEquipment} options={coffeeEquipment} />
+      </SidebarBlock>
+
+      <CoffeeTasteFilters
+        sidebar
+        roast={roast}
+        setRoast={setRoast}
+        origin={origin}
+        setOrigin={setOrigin}
+        brew={brew}
+        setBrew={setBrew}
+        resultCount={filteredAndSortedProducts.length}
+        onReset={resetAllFilters}
+      />
+    </>
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-amber-50/40 via-white to-orange-50/30">
       <SEO title={categorySeo['coffee'].title} description={categorySeo['coffee'].description} path={categorySeo['coffee'].path} keywords={categorySeo['coffee'].keywords} />
       <Navbar />
-      
+
       <main className="flex-grow">
         <CoffeeHeader />
-        
-        <div className="container mx-auto px-3 md:px-4 py-6 md:py-8">
-          <CoffeeFilters
+
+        <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
+          <CategoryShell
+            sidebar={sidebar}
+            accent="from-amber-700 to-orange-500"
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
-            selectedType={selectedType}
-            setSelectedType={setSelectedType}
-            selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
-            selectedEquipment={selectedEquipment}
-            setSelectedEquipment={setSelectedEquipment}
+            searchPlaceholder="جستجوی قهوه و تجهیزات..."
             sortOption={sortOption}
             setSortOption={setSortOption}
-          />
-
-          <CoffeeTasteFilters
-            roast={roast}
-            setRoast={setRoast}
-            origin={origin}
-            setOrigin={setOrigin}
-            brew={brew}
-            setBrew={setBrew}
             resultCount={filteredAndSortedProducts.length}
-            onReset={resetTasteFilters}
-          />
-          
-          <CoffeeBanner />
-          <CoffeePromoStrip />
-          
-          <div className="mb-6">
-            <h2 className="text-xl md:text-2xl font-extrabold text-amber-950 mb-4">
-              محصولات قهوه و نوشیدنی ({filteredAndSortedProducts.length})
-            </h2>
-            
-            {productChunks.map((chunk, index) => (
-              <div key={index}>
-                <CoffeeProductsList products={chunk} />
-                
-                {/* Add banners after every 2 rows of products */}
-                {index === 0 && <CoffeeSecondaryBanner />}
-                {index === 0 && <CoffeeAromaSection />}
-                {index === 1 && <CoffeePromoStrip />}
-                {index === 2 && <CoffeeSecondaryBanner />}
-                {index > 2 && index % 2 === 0 && <CoffeePromoStrip />}
-                {index > 2 && index % 2 === 1 && <CoffeeSecondaryBanner />}
+            activeFilterCount={activeFilterCount}
+            onReset={resetAllFilters}
+          >
+            <div className="mb-6">
+              <div className="flex items-end justify-between mb-4">
+                <h1 className="text-lg md:text-2xl font-extrabold text-amber-950">
+                  قهوه، نوشیدنی و تجهیزات
+                </h1>
+                <span className="text-[11px] md:text-xs font-semibold text-amber-900/60">
+                  {filteredAndSortedProducts.length} کالا
+                </span>
               </div>
-            ))}
 
-            {productChunks.length === 0 && (
-              <>
-                <CoffeeSecondaryBanner />
-                <CoffeeAromaSection />
-              </>
-            )}
-          </div>
+              {productChunks.map((chunk, index) => (
+                <div key={index}>
+                  <CoffeeProductsList products={chunk} />
+
+                  {index === 0 && <CoffeeBanner />}
+                  {index === 0 && <CoffeeAromaSection />}
+                  {index === 1 && <CoffeePromoStrip />}
+                  {index === 2 && <CoffeeSecondaryBanner />}
+                  {index > 2 && index % 2 === 0 && <CoffeePromoStrip />}
+                  {index > 2 && index % 2 === 1 && <CoffeeSecondaryBanner />}
+                </div>
+              ))}
+
+              {productChunks.length === 0 && (
+                <>
+                  <p className="rounded-2xl border border-amber-100 bg-white/70 p-8 text-center text-sm font-semibold text-amber-900/70">
+                    کالایی با این فیلترها پیدا نشد. فیلترها را تغییر دهید.
+                  </p>
+                  <CoffeeBanner />
+                  <CoffeeAromaSection />
+                </>
+              )}
+            </div>
+          </CategoryShell>
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );

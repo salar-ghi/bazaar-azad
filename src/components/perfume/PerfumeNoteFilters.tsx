@@ -34,12 +34,13 @@ interface ChipRowProps {
   items: { id: string; label: string; icon?: React.ElementType }[];
   value: string;
   onChange: (v: string) => void;
+  wrap?: boolean;
 }
 
-const ChipRow: React.FC<ChipRowProps> = ({ title, items, value, onChange }) => (
+const ChipRow: React.FC<ChipRowProps> = ({ title, items, value, onChange, wrap }) => (
   <div className="space-y-2">
     <p className="text-[11px] font-bold text-purple-900/70">{title}</p>
-    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none snap-x">
+    <div className={cn('flex gap-2 pb-1 -mx-1 px-1', wrap ? 'flex-wrap' : 'overflow-x-auto scrollbar-none snap-x')}>
       {items.map((item) => {
         const Icon = item.icon;
         const active = value === item.id;
@@ -75,13 +76,14 @@ interface PerfumeNoteFiltersProps {
   setSize: (v: string) => void;
   resultCount: number;
   onReset: () => void;
+  sidebar?: boolean;
 }
 
 const PerfumeNoteFilters: React.FC<PerfumeNoteFiltersProps> = ({
-  scentFamily, setScentFamily, occasion, setOccasion, season, setSeason, size, setSize, resultCount, onReset,
+  scentFamily, setScentFamily, occasion, setOccasion, season, setSeason, size, setSize, resultCount, onReset, sidebar,
 }) => {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-purple-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(88,28,135,0.5)] mb-8 animate-fade-up">
+    <div className={cn('relative overflow-hidden rounded-2xl border border-purple-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(88,28,135,0.5)] animate-fade-up', sidebar ? 'p-3.5' : 'mb-8')}>
       <div className="pointer-events-none absolute -top-16 -left-10 h-40 w-40 rounded-full bg-pink-300/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-16 -right-6 h-40 w-40 rounded-full bg-purple-400/20 blur-3xl" />
 
@@ -105,11 +107,11 @@ const PerfumeNoteFilters: React.FC<PerfumeNoteFiltersProps> = ({
         </button>
       </div>
 
-      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChipRow title="خانواده رایحه" items={scentFamilies} value={scentFamily} onChange={setScentFamily} />
-        <ChipRow title="مناسبت" items={occasions} value={occasion} onChange={setOccasion} />
-        <ChipRow title="فصل پیشنهادی" items={seasons} value={season} onChange={setSeason} />
-        <ChipRow title="حجم" items={sizes.map((s) => ({ id: s, label: s }))} value={size} onChange={setSize} />
+      <div className={cn('relative grid grid-cols-1 gap-4', !sidebar && 'lg:grid-cols-2')}>
+        <ChipRow title="خانواده رایحه" items={scentFamilies} value={scentFamily} onChange={setScentFamily} wrap={sidebar} />
+        <ChipRow title="مناسبت" items={occasions} value={occasion} onChange={setOccasion} wrap={sidebar} />
+        <ChipRow title="فصل پیشنهادی" items={seasons} value={season} onChange={setSeason} wrap={sidebar} />
+        <ChipRow title="حجم" items={sizes.map((s) => ({ id: s, label: s }))} value={size} onChange={setSize} wrap={sidebar} />
       </div>
     </div>
   );

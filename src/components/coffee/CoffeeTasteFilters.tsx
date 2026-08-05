@@ -30,12 +30,13 @@ interface ChipRowProps {
   items: { id: string; label: string; icon?: React.ElementType }[];
   value: string;
   onChange: (v: string) => void;
+  wrap?: boolean;
 }
 
-const ChipRow: React.FC<ChipRowProps> = ({ title, items, value, onChange }) => (
+const ChipRow: React.FC<ChipRowProps> = ({ title, items, value, onChange, wrap }) => (
   <div className="space-y-2">
     <p className="text-[11px] font-bold text-amber-900/70">{title}</p>
-    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
+    <div className={cn('flex gap-2 pb-1 -mx-1 px-1', wrap ? 'flex-wrap' : 'overflow-x-auto scrollbar-none snap-x')}>
       {items.map((item) => {
         const Icon = item.icon;
         const active = value === item.id;
@@ -69,12 +70,13 @@ interface CoffeeTasteFiltersProps {
   setBrew: (v: string) => void;
   resultCount: number;
   onReset: () => void;
+  sidebar?: boolean;
 }
 
 const CoffeeTasteFilters: React.FC<CoffeeTasteFiltersProps> = ({
-  roast, setRoast, origin, setOrigin, brew, setBrew, resultCount, onReset,
+  roast, setRoast, origin, setOrigin, brew, setBrew, resultCount, onReset, sidebar,
 }) => (
-  <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(120,53,15,0.5)] mb-8 animate-fade-up">
+  <div className={cn('relative overflow-hidden rounded-2xl border border-amber-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(120,53,15,0.5)] animate-fade-up', sidebar ? 'p-3.5' : 'mb-8')}>
     <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-amber-300/25 blur-3xl" />
     <div className="relative flex items-center justify-between mb-4">
       <div className="flex items-center gap-2">
@@ -91,10 +93,10 @@ const CoffeeTasteFilters: React.FC<CoffeeTasteFiltersProps> = ({
         پاک کردن فیلترها
       </button>
     </div>
-    <div className="relative grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <ChipRow title="درجه برشته‌کاری" items={roastLevels} value={roast} onChange={setRoast} />
-      <ChipRow title="منشاء دانه" items={origins} value={origin} onChange={setOrigin} />
-      <ChipRow title="روش دم‌آوری" items={brewMethods} value={brew} onChange={setBrew} />
+    <div className={cn('relative grid grid-cols-1 gap-4', !sidebar && 'lg:grid-cols-3')}>
+      <ChipRow title="درجه برشته‌کاری" items={roastLevels} value={roast} onChange={setRoast} wrap={sidebar} />
+      <ChipRow title="منشاء دانه" items={origins} value={origin} onChange={setOrigin} wrap={sidebar} />
+      <ChipRow title="روش دم‌آوری" items={brewMethods} value={brew} onChange={setBrew} wrap={sidebar} />
     </div>
   </div>
 );
