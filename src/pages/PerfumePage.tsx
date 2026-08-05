@@ -5,7 +5,6 @@ import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
 import { categorySeo } from '@/lib/seo-config';
 import PerfumeHeader from '@/components/perfume/PerfumeHeader';
-import PerfumeFilters from '@/components/perfume/PerfumeFilters';
 import PerfumeNoteFilters, { scentFamilies } from '@/components/perfume/PerfumeNoteFilters';
 import PerfumeBanner from '@/components/perfume/PerfumeBanner';
 import PerfumeSecondaryBanner from '@/components/perfume/PerfumeSecondaryBanner';
@@ -13,7 +12,8 @@ import PerfumePromoStrip from '@/components/perfume/PerfumePromoStrip';
 import PerfumeProductsList from '@/components/perfume/PerfumeProductsList';
 import PerfumeScentJourney from '@/components/perfume/PerfumeScentJourney';
 import PerfumeCollections from '@/components/perfume/PerfumeCollections';
-import { perfumeProducts } from '@/data/perfume-data';
+import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
+import { perfumeProducts, perfumeBrands, perfumeTypes, perfumeGenders } from '@/data/perfume-data';
 import { useCategoryData } from '@/hooks/useCategoryData';
 import { mapApiProduct } from '@/lib/category-mappers';
 import { Product } from '@/types/product';
@@ -82,12 +82,25 @@ const PerfumePage = () => {
     return filtered;
   }, [sourceProducts, searchTerm, selectedBrand, selectedType, selectedGender, sortOption, scentFamily, occasion, season, size]);
 
-  const resetNoteFilters = () => {
+  const resetAllFilters = () => {
     setScentFamily('همه');
     setOccasion('همه');
     setSeason('همه');
     setSize('همه حجم‌ها');
+    setSelectedBrand('همه برندها');
+    setSelectedType('همه انواع');
+    setSelectedGender('همه');
   };
+
+  const activeFilterCount = [
+    selectedBrand !== 'همه برندها',
+    selectedType !== 'همه انواع',
+    selectedGender !== 'همه',
+    scentFamily !== 'همه',
+    occasion !== 'همه',
+    season !== 'همه',
+    size !== 'همه حجم‌ها',
+  ].filter(Boolean).length;
 
   // Split products into chunks for displaying with banners
   const productsPerRow = 8;
@@ -96,80 +109,98 @@ const PerfumePage = () => {
     productChunks.push(filteredAndSortedProducts.slice(i, i + productsPerRow));
   }
 
+  const sidebar = (
+    <>
+      <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
+        <SidebarSort value={sortOption} onChange={setSortOption} />
+        <SidebarSelect label="جنسیت" value={selectedGender} onChange={setSelectedGender} options={perfumeGenders} />
+        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={perfumeBrands} />
+        <SidebarSelect label="نوع عطر" value={selectedType} onChange={setSelectedType} options={perfumeTypes} />
+      </SidebarBlock>
+
+      <PerfumeNoteFilters
+        sidebar
+        scentFamily={scentFamily}
+        setScentFamily={setScentFamily}
+        occasion={occasion}
+        setOccasion={setOccasion}
+        season={season}
+        setSeason={setSeason}
+        size={size}
+        setSize={setSize}
+        resultCount={filteredAndSortedProducts.length}
+        onReset={resetAllFilters}
+      />
+    </>
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-purple-50/40 via-white to-pink-50/30">
       <SEO title={categorySeo['perfume'].title} description={categorySeo['perfume'].description} path={categorySeo['perfume'].path} keywords={categorySeo['perfume'].keywords} />
       <Navbar />
-      
+
       <main className="flex-grow">
         <PerfumeHeader />
-        
-        <div className="container mx-auto px-3 md:px-4 py-6 md:py-8">
-          <PerfumeFilters
+
+        <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
+          <CategoryShell
+            sidebar={sidebar}
+            accent="from-purple-600 to-pink-500"
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
-            selectedBrand={selectedBrand}
-            setSelectedBrand={setSelectedBrand}
-            selectedType={selectedType}
-            setSelectedType={setSelectedType}
-            selectedGender={selectedGender}
-            setSelectedGender={setSelectedGender}
+            searchPlaceholder="جستجوی عطر و ادکلن..."
             sortOption={sortOption}
             setSortOption={setSortOption}
-          />
-
-          <PerfumeNoteFilters
-            scentFamily={scentFamily}
-            setScentFamily={setScentFamily}
-            occasion={occasion}
-            setOccasion={setOccasion}
-            season={season}
-            setSeason={setSeason}
-            size={size}
-            setSize={setSize}
             resultCount={filteredAndSortedProducts.length}
-            onReset={resetNoteFilters}
-          />
-          
-          <PerfumeBanner />
-          <PerfumePromoStrip />
-          
-          <div className="mb-6">
-            <h2 className="text-xl md:text-2xl font-extrabold text-purple-950 mb-4">
-              محصولات عطر و ادکلن ({filteredAndSortedProducts.length})
-            </h2>
-            
-            {productChunks.map((chunk, index) => (
-              <div key={index}>
-                <PerfumeProductsList products={chunk} />
-                
-                {/* Add banners after every 2 rows of products */}
-                {index === 0 && <PerfumeSecondaryBanner />}
-                {index === 0 && <PerfumeScentJourney />}
-                {index === 0 && <PerfumeCollections />}
-                {index === 1 && <PerfumePromoStrip />}
-                {index === 2 && <PerfumeSecondaryBanner />}
-                {index > 2 && index % 2 === 0 && <PerfumePromoStrip />}
-                {index > 2 && index % 2 === 1 && <PerfumeSecondaryBanner />}
+            activeFilterCount={activeFilterCount}
+            onReset={resetAllFilters}
+          >
+            <div className="mb-6">
+              <div className="flex items-end justify-between mb-4">
+                <h1 className="text-lg md:text-2xl font-extrabold text-purple-950">
+                  عطر و ادکلن اصل
+                </h1>
+                <span className="text-[11px] md:text-xs font-semibold text-purple-900/60">
+                  {filteredAndSortedProducts.length} کالا
+                </span>
               </div>
-            ))}
 
-            {/* Always show the immersive scent experience, even with few products */}
-            {productChunks.length <= 1 && (
-              <>
-                {productChunks.length === 0 && <PerfumeSecondaryBanner />}
-                {productChunks.length === 0 && (
-                  <>
-                    <PerfumeScentJourney />
-                    <PerfumeCollections />
-                  </>
-                )}
-              </>
-            )}
-          </div>
+              {productChunks.map((chunk, index) => (
+                <div key={index}>
+                  <PerfumeProductsList products={chunk} />
+
+                  {index === 0 && <PerfumeBanner />}
+                  {index === 0 && <PerfumeScentJourney />}
+                  {index === 1 && <PerfumePromoStrip />}
+                  {index === 1 && <PerfumeCollections />}
+                  {index === 2 && <PerfumeSecondaryBanner />}
+                  {index > 2 && index % 2 === 0 && <PerfumePromoStrip />}
+                  {index > 2 && index % 2 === 1 && <PerfumeSecondaryBanner />}
+                </div>
+              ))}
+
+              {productChunks.length <= 1 && (
+                <>
+                  {productChunks.length === 0 && (
+                    <p className="rounded-2xl border border-purple-100 bg-white/70 p-8 text-center text-sm font-semibold text-purple-900/70">
+                      کالایی با این فیلترها پیدا نشد. فیلترها را تغییر دهید.
+                    </p>
+                  )}
+                  {productChunks.length === 0 && <PerfumeBanner />}
+                  {productChunks.length === 0 && (
+                    <>
+                      <PerfumeScentJourney />
+                      <PerfumeCollections />
+                    </>
+                  )}
+                  {productChunks.length === 1 && <PerfumeCollections />}
+                </>
+              )}
+            </div>
+          </CategoryShell>
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );
