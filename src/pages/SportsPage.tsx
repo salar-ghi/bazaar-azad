@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
 import SportsWellnessSection from '@/components/sports/SportsWellnessSection';
+import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { 
 
 
@@ -79,7 +80,42 @@ const SportsPage = () => {
     filtered.sort((a, b) => {
       switch (sortOption) {
         case 'price-asc':
-          return (a.discountPrice || a.price) - (b.discountPrice || b.price);
+          const resetAllFilters = () => {
+    setGoal('همه');
+    setPlace('همه');
+    setSelectedType('همه ورزش‌ها');
+    setSelectedBrand('همه برندها');
+  };
+
+  const activeFilterCount = [
+    goal !== 'همه',
+    place !== 'همه',
+    selectedType !== 'همه ورزش‌ها',
+    selectedBrand !== 'همه برندها',
+  ].filter(Boolean).length;
+
+  const sidebar = (
+    <>
+      <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
+        <SidebarSort value={sortOption} onChange={setSortOption} />
+        <SidebarSelect label="نوع ورزش" value={selectedType} onChange={setSelectedType} options={sportTypes} />
+        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={sportBrands} />
+      </SidebarBlock>
+
+      <SportsGoalFilters
+        sidebar
+        goal={goal}
+        setGoal={setGoal}
+        place={place}
+        setPlace={setPlace}
+        resultCount={filteredAndSortedProducts.length}
+        onReset={resetAllFilters}
+      />
+    </>
+  );
+
+  return (
+.discountPrice || a.price) - (b.discountPrice || b.price);
         case 'price-desc':
           return (b.discountPrice || b.price) - (a.discountPrice || a.price);
         case 'rating':
@@ -170,7 +206,7 @@ const SportsPage = () => {
             </span>
           </div>
           {/* Products Grid - Pinterest Style */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
             {filteredAndSortedProducts.map((product) => (
               <Link 
                 key={product.id} 
