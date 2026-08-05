@@ -80,7 +80,31 @@ const SportsPage = () => {
     filtered.sort((a, b) => {
       switch (sortOption) {
         case 'price-asc':
-          const resetAllFilters = () => {
+                return (a.discountPrice || a.price) - (b.discountPrice || b.price);
+        case 'price-desc':
+          return (b.discountPrice || b.price) - (a.discountPrice || a.price);
+        case 'rating':
+          return b.rating - a.rating;
+        case 'newest':
+          return b.id - a.id;
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [searchTerm, selectedBrand, selectedType, sortOption, sourceProducts, goal, place]);
+
+  const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
+    e.preventDefault();
+    addToBasket(product, 1);
+    toast({
+      title: "افزوده شد به سبد خرید",
+      description: product.name,
+    });
+  };
+
+  const resetAllFilters = () => {
     setGoal('همه');
     setPlace('همه');
     setSelectedType('همه ورزش‌ها');
@@ -113,31 +137,6 @@ const SportsPage = () => {
       />
     </>
   );
-
-  return (
-.discountPrice || a.price) - (b.discountPrice || b.price);
-        case 'price-desc':
-          return (b.discountPrice || b.price) - (a.discountPrice || a.price);
-        case 'rating':
-          return b.rating - a.rating;
-        case 'newest':
-          return b.id - a.id;
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [searchTerm, selectedBrand, selectedType, sortOption, sourceProducts, goal, place]);
-
-  const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
-    e.preventDefault();
-    addToBasket(product, 1);
-    toast({
-      title: "افزوده شد به سبد خرید",
-      description: product.name,
-    });
-  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-cyan-50">
