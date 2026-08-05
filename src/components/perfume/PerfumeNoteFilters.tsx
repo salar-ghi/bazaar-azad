@@ -80,7 +80,7 @@ interface PerfumeNoteFiltersProps {
 }
 
 const PerfumeNoteFilters: React.FC<PerfumeNoteFiltersProps> = ({
-  scentFamily, setScentFamily, occasion, setOccasion, season, setSeason, size, setSize, resultCount, onReset,
+  scentFamily, setScentFamily, occasion, setOccasion, season, setSeason, size, setSize, resultCount, onReset, sidebar,
 }) => {
   return (
     <div className={cn('relative overflow-hidden rounded-2xl border border-purple-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(88,28,135,0.5)] animate-fade-up', sidebar ? 'p-3.5' : 'mb-8')}>

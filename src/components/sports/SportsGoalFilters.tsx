@@ -65,7 +65,7 @@ interface SportsGoalFiltersProps {
   sidebar?: boolean;
 }
 
-const SportsGoalFilters: React.FC<SportsGoalFiltersProps> = ({ goal, setGoal, place, setPlace, resultCount, onReset }) => (
+const SportsGoalFilters: React.FC<SportsGoalFiltersProps> = ({ goal, setGoal, place, setPlace, resultCount, onReset, sidebar }) => (
   <div className={cn('relative overflow-hidden rounded-2xl border border-cyan-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(8,145,178,0.5)] animate-fade-up', sidebar ? 'p-3.5' : 'mb-8')}>
     <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-cyan-300/25 blur-3xl" />
     <div className="relative flex items-center justify-between mb-4">

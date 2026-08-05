@@ -74,7 +74,7 @@ interface CoffeeTasteFiltersProps {
 }
 
 const CoffeeTasteFilters: React.FC<CoffeeTasteFiltersProps> = ({
-  roast, setRoast, origin, setOrigin, brew, setBrew, resultCount, onReset,
+  roast, setRoast, origin, setOrigin, brew, setBrew, resultCount, onReset, sidebar,
 }) => (
   <div className={cn('relative overflow-hidden rounded-2xl border border-amber-100 bg-white/70 backdrop-blur-xl p-4 md:p-5 shadow-[0_18px_40px_-24px_rgba(120,53,15,0.5)] animate-fade-up', sidebar ? 'p-3.5' : 'mb-8')}>
     <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-amber-300/25 blur-3xl" />
