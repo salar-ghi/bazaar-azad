@@ -18,7 +18,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   const { toast } = useToast();
   const navigate = useNavigate();
   const addToBasket = useBasketStore((state) => state.addItem);
+  const wishlistItems = useWishlistStore((state) => state.items);
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
+  const isWishlisted = wishlistItems.some((i) => i.id === product.id) || product.isFavorite;
 
   const goToProduct = () => navigate(`/product/${product.id}`);
 
@@ -38,7 +41,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     stop(e);
-    onToggleFavorite?.(product);
+    if (onToggleFavorite) {
+      onToggleFavorite(product);
+      return;
+    }
+    toggleWishlist(product);
+    toast({
+      title: isWishlisted ? "از علاقه‌مندی‌ها حذف شد" : "به علاقه‌مندی‌ها اضافه شد",
+      description: product.name,
+    });
   };
 
   const handleCompareClick = (e: React.MouseEvent) => {
