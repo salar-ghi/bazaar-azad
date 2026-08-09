@@ -200,15 +200,20 @@ const ProductDetails = () => {
                 
                 {/* Floating Actions */}
                 <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                  <button 
-                    onClick={() => setIsLiked(!isLiked)}
+                  <button
+                    aria-label="افزودن به علاقه‌مندی"
+                    onClick={handleToggleWishlist}
                     className={`p-3 rounded-full backdrop-blur-sm transition-all duration-300 ${
                       isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
                     }`}
                   >
                     <Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
                   </button>
-                  <button className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300">
+                  <button
+                    aria-label="اشتراک‌گذاری"
+                    onClick={handleShare}
+                    className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300"
+                  >
                     <Share2 className="h-5 w-5" />
                   </button>
                 </div>
