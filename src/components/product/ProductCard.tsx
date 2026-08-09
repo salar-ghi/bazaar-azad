@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { toImageSrc } from '@/lib/base64';
 
 interface ProductCardProps {
