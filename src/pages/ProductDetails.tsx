@@ -30,6 +30,7 @@ import {
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { useProductData } from '@/hooks/useProductData';
 import { useAllProducts, useSimilarProducts } from '@/hooks/useProductCatalog';
 
