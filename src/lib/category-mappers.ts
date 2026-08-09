@@ -49,17 +49,39 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
   const brand = p.brand ?? (p as any).brandName;
 
   // Specifications: fold in backend `attributes[]` + supplier info.
+  // The backend sends { key, name, value } — always prefer the human readable
+  // Persian `name` as the label, never the internal `key`.
   const specifications: Record<string, string> = { ...(p.specifications ?? {}) };
   const attrs = (p as any).attributes as Array<any> | undefined;
   if (Array.isArray(attrs)) {
     attrs.forEach((a) => {
-      const key = a?.key ?? a?.name;
-      if (key) specifications[key] = String(a.value ?? "");
+      const label = a?.name || a?.key;
+      if (label) specifications[String(label)] = String(a.value ?? "");
     });
   }
-  if ((p as any).supplierName) {
-    specifications["تأمین‌کننده"] = String((p as any).supplierName);
+  const attrValues = (p as any).attributeValues as Array<any> | undefined;
+  if (Array.isArray(attrValues)) {
+    attrValues.forEach((a) => {
+      const label = a?.name || a?.attributeName || a?.key;
+      if (label) specifications[String(label)] = String(a?.value ?? "");
+    });
   }
+
+  const dims = (p as any).dimensions;
+  if (dims) {
+    const du = dims.dimensionUnit ?? dims.unit ?? "";
+    if (dims.length != null) specifications["طول"] = `${dims.length} ${du}`.trim();
+    if (dims.width != null) specifications["عرض"] = `${dims.width} ${du}`.trim();
+    if (dims.height != null) specifications["ارتفاع"] = `${dims.height} ${du}`.trim();
+    if (dims.weight != null)
+      specifications["وزن"] = `${dims.weight} ${dims.weightUnit ?? du}`.trim();
+  }
+
+  const supplierName = (p as any).supplierName as string | undefined;
+  if (supplierName) specifications["تأمین‌کننده"] = String(supplierName);
+
+  const stockQuantity =
+    (p as any).stockQuantity ?? (p as any).stock?.quantity ?? undefined;
 
   return {
     id: p.id,
@@ -83,6 +105,9 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     specifications:
       Object.keys(specifications).length > 0 ? specifications : undefined,
     brand,
+    supplierName,
+    stockQuantity: typeof stockQuantity === "number" ? stockQuantity : undefined,
+    availability: (p as any).availability,
   };
 };
 
