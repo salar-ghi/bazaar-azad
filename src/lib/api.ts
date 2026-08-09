@@ -92,6 +92,8 @@ export interface ApiProductAttribute {
   id: number;
   productId: number;
   key: string;
+  /** Human readable Persian label coming from the backend */
+  name?: string;
   value: string;
 }
 
