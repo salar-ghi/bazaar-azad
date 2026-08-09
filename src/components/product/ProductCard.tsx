@@ -119,7 +119,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
             aria-label="افزودن به علاقه‌مندی"
             className="h-8 w-8 rounded-full bg-white/95 backdrop-blur shadow-md flex items-center justify-center hover:bg-white hover:scale-110 transition hover:text-rose-500"
           >
-            <Heart className={cn("h-3.5 w-3.5", product.isFavorite ? "fill-red-500 text-red-500" : "text-gray-700")} />
+            <Heart className={cn("h-3.5 w-3.5", isWishlisted ? "fill-red-500 text-red-500" : "text-gray-700")} />
           </button>
           <button
             onClick={handleCompareClick}
