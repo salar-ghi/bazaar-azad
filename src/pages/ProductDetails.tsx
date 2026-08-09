@@ -151,6 +151,32 @@ const ProductDetails = () => {
     ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
     : 0;
   const expertReview = getExpertReview(product.id);
+
+  const isLiked = wishlistItems.some(i => i.id === product.id);
+  const handleToggleWishlist = () => toggleWishlist(product);
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+    } catch {
+      /* ignored */
+    }
+  };
+
+  // Key features prefer real backend specifications over mock `specs`.
+  const keyFeatures: [string, string][] = Object.entries(
+    product.specifications && Object.keys(product.specifications).length > 0
+      ? product.specifications
+      : (product.specs ?? {}),
+  )
+    .map(([k, v]) => [k, String(v)] as [string, string])
+    .filter(([, v]) => v.trim() !== '')
+    .slice(0, 4);
+  
   
   // Rating distribution (mock data)
   const ratingDistribution = [
