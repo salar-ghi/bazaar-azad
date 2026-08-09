@@ -30,6 +30,7 @@ import {
 import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { useProductData } from '@/hooks/useProductData';
 import { useAllProducts, useSimilarProducts } from '@/hooks/useProductCatalog';
 
@@ -100,7 +101,8 @@ const ProductDetails = () => {
   const { id } = useParams();
   const allReviews = useReviewStore(state => state.reviews);
   const { addToHistory } = useBrowsingHistoryStore();
-  const [isLiked, setIsLiked] = useState(false);
+  const wishlistItems = useWishlistStore(state => state.items);
+  const toggleWishlist = useWishlistStore(state => state.toggleItem);
 
   // Fetch live product from backend; fall back to local mock if unavailable.
   const { data: fullData } = useProductData(id);
@@ -150,6 +152,32 @@ const ProductDetails = () => {
     ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
     : 0;
   const expertReview = getExpertReview(product.id);
+
+  const isLiked = wishlistItems.some(i => i.id === product.id);
+  const handleToggleWishlist = () => toggleWishlist(product);
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+    } catch {
+      /* ignored */
+    }
+  };
+
+  // Key features prefer real backend specifications over mock `specs`.
+  const keyFeatures: [string, string][] = Object.entries(
+    product.specifications && Object.keys(product.specifications).length > 0
+      ? product.specifications
+      : (product.specs ?? {}),
+  )
+    .map(([k, v]) => [k, String(v)] as [string, string])
+    .filter(([, v]) => v.trim() !== '')
+    .slice(0, 4);
+  
   
   // Rating distribution (mock data)
   const ratingDistribution = [
@@ -200,15 +228,20 @@ const ProductDetails = () => {
                 
                 {/* Floating Actions */}
                 <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                  <button 
-                    onClick={() => setIsLiked(!isLiked)}
+                  <button
+                    aria-label="افزودن به علاقه‌مندی"
+                    onClick={handleToggleWishlist}
                     className={`p-3 rounded-full backdrop-blur-sm transition-all duration-300 ${
                       isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
                     }`}
                   >
                     <Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
                   </button>
-                  <button className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300">
+                  <button
+                    aria-label="اشتراک‌گذاری"
+                    onClick={handleShare}
+                    className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300"
+                  >
                     <Share2 className="h-5 w-5" />
                   </button>
                 </div>
@@ -283,21 +316,23 @@ const ProductDetails = () => {
                 </div>
                 
                 {/* Key Features */}
-                <div className="space-y-3 mb-6">
-                  <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                    <Check className="h-5 w-5 text-green-500" />
-                    ویژگی‌های کلیدی
-                  </h3>
-                  <div className="grid grid-cols-1 gap-2">
-                    {product.specs && Object.entries(product.specs).slice(0, 4).map(([key, value]) => (
-                      <div key={key} className="flex items-center gap-2 text-sm">
-                        <div className="w-2 h-2 bg-primary rounded-full"></div>
-                        <span className="text-gray-600">{key}:</span>
-                        <span className="font-medium text-gray-800">{String(value)}</span>
-                      </div>
-                    ))}
+                {keyFeatures.length > 0 && (
+                  <div className="space-y-3 mb-6">
+                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                      <Check className="h-5 w-5 text-green-500" />
+                      ویژگی‌های کلیدی
+                    </h3>
+                    <div className="grid grid-cols-1 gap-2">
+                      {keyFeatures.map(([key, value]) => (
+                        <div key={key} className="flex items-start gap-2 text-sm">
+                          <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
+                          <span className="text-gray-600">{key}:</span>
+                          <span className="font-medium text-gray-800">{String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
                 
                 {/* Quick Stats */}
                 <div className="grid grid-cols-3 gap-4">

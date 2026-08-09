@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { toImageSrc } from '@/lib/base64';
 
 interface ProductCardProps {
@@ -18,7 +19,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   const { toast } = useToast();
   const navigate = useNavigate();
   const addToBasket = useBasketStore((state) => state.addItem);
+  const wishlistItems = useWishlistStore((state) => state.items);
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
+  const isWishlisted = wishlistItems.some((i) => i.id === product.id) || product.isFavorite;
 
   const goToProduct = () => navigate(`/product/${product.id}`);
 
@@ -38,7 +42,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     stop(e);
-    onToggleFavorite?.(product);
+    if (onToggleFavorite) {
+      onToggleFavorite(product);
+      return;
+    }
+    toggleWishlist(product);
+    toast({
+      title: isWishlisted ? "از علاقه‌مندی‌ها حذف شد" : "به علاقه‌مندی‌ها اضافه شد",
+      description: product.name,
+    });
   };
 
   const handleCompareClick = (e: React.MouseEvent) => {
@@ -107,7 +119,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
             aria-label="افزودن به علاقه‌مندی"
             className="h-8 w-8 rounded-full bg-white/95 backdrop-blur shadow-md flex items-center justify-center hover:bg-white hover:scale-110 transition hover:text-rose-500"
           >
-            <Heart className={cn("h-3.5 w-3.5", product.isFavorite ? "fill-red-500 text-red-500" : "text-gray-700")} />
+            <Heart className={cn("h-3.5 w-3.5", isWishlisted ? "fill-red-500 text-red-500" : "text-gray-700")} />
           </button>
           <button
             onClick={handleCompareClick}

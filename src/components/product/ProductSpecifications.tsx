@@ -1,25 +1,15 @@
-
 import React from 'react';
 import { Product } from '@/types/product';
+import { cn } from '@/lib/utils';
+import { ListChecks } from 'lucide-react';
 
 interface ProductSpecificationsProps {
   product: Product;
 }
 
-const DEFAULT_SPECS: Record<string, string> = {
-  'برند': 'ایسوس',
-  'مدل': 'ROG Strix G18',
-  'پردازنده': 'Intel Core i9-14900HX',
-  'حافظه رم': '32 گیگابایت DDR5',
-  'کارت گرافیک': 'NVIDIA RTX 4070',
-  'حافظه داخلی': '1TB SSD',
-  'صفحه نمایش': '18 اینچ QHD - نرخ بروز رسانی 240 هرتز',
-  'سیستم عامل': 'Windows 11',
-};
-
 const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }) => {
   // Prefer API-provided specifications; fall back to `specs` used by the
-  // comparison table; only as a last resort use hardcoded demo data.
+  // comparison table.
   const source: Record<string, string> =
     product.specifications && Object.keys(product.specifications).length > 0
       ? product.specifications
@@ -27,20 +17,49 @@ const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }
       ? Object.fromEntries(
           Object.entries(product.specs).map(([k, v]) => [k, String(v)]),
         )
-      : DEFAULT_SPECS;
+      : {};
 
-  const entries = Object.entries(source);
+  const entries = Object.entries(source).filter(
+    ([, value]) => value !== undefined && String(value).trim() !== '',
+  );
+
+  if (entries.length === 0) {
+    return (
+      <div dir="rtl" className="text-right text-sm text-muted-foreground py-6">
+        مشخصات فنی برای این محصول ثبت نشده است.
+      </div>
+    );
+  }
 
   return (
-    <div dir="rtl" className="space-y-5 text-right">
-      <h3 className="text-base font-semibold">مشخصات فنی</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {entries.map(([name, value], index) => (
-          <div key={index} className="bg-gray-50 p-3 rounded-lg flex items-start gap-2">
-            <span className="text-gray-600 text-sm shrink-0">{name}:</span>
-            <span className="font-medium text-sm text-gray-900 break-words">{value}</span>
-          </div>
-        ))}
+    <div dir="rtl" className="space-y-4 text-right">
+      <div className="flex items-center gap-2">
+        <span className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+          <ListChecks className="h-4 w-4" />
+        </span>
+        <h3 className="text-base font-bold text-foreground">مشخصات فنی</h3>
+        <span className="text-xs text-muted-foreground">({entries.length} مورد)</span>
+      </div>
+
+      <div className="rounded-2xl border border-border overflow-hidden bg-card">
+        <dl className="divide-y divide-border">
+          {entries.map(([name, value], index) => (
+            <div
+              key={name}
+              className={cn(
+                'grid grid-cols-1 sm:grid-cols-[minmax(120px,180px)_1fr] gap-1 sm:gap-4 px-4 py-3 transition-colors hover:bg-muted/60',
+                index % 2 === 1 && 'bg-muted/30',
+              )}
+            >
+              <dt className="text-xs sm:text-sm font-semibold text-muted-foreground sm:border-l sm:border-dashed sm:border-border sm:pl-4">
+                {name}
+              </dt>
+              <dd className="text-sm font-medium text-foreground break-words leading-relaxed">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );
