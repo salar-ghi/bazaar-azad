@@ -283,21 +283,23 @@ const ProductDetails = () => {
                 </div>
                 
                 {/* Key Features */}
-                <div className="space-y-3 mb-6">
-                  <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                    <Check className="h-5 w-5 text-green-500" />
-                    ویژگی‌های کلیدی
-                  </h3>
-                  <div className="grid grid-cols-1 gap-2">
-                    {product.specs && Object.entries(product.specs).slice(0, 4).map(([key, value]) => (
-                      <div key={key} className="flex items-center gap-2 text-sm">
-                        <div className="w-2 h-2 bg-primary rounded-full"></div>
-                        <span className="text-gray-600">{key}:</span>
-                        <span className="font-medium text-gray-800">{String(value)}</span>
-                      </div>
-                    ))}
+                {keyFeatures.length > 0 && (
+                  <div className="space-y-3 mb-6">
+                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                      <Check className="h-5 w-5 text-green-500" />
+                      ویژگی‌های کلیدی
+                    </h3>
+                    <div className="grid grid-cols-1 gap-2">
+                      {keyFeatures.map(([key, value]) => (
+                        <div key={key} className="flex items-start gap-2 text-sm">
+                          <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
+                          <span className="text-gray-600">{key}:</span>
+                          <span className="font-medium text-gray-800">{String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
                 
                 {/* Quick Stats */}
                 <div className="grid grid-cols-3 gap-4">
