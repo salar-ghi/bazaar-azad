@@ -94,24 +94,31 @@ export async function fetchFullProduct(
 
   // ---- Gallery images ------------------------------------------------------
   const primary = images.find((i) => i.isPrimary) ?? images[0];
-  const primarySrc = primary
+  const primarySrcRaw = primary
     ? toImageSrc(primary.imageBase64 ?? primary.imageUrl, primary.mimeType ?? "image/png")
-    : mapped.image;
+    : "";
+  // Never let an empty / placeholder image endpoint override the coverImage
+  // that already came back with the product payload.
+  const primarySrc =
+    primarySrcRaw && !primarySrcRaw.startsWith("/placeholder")
+      ? primarySrcRaw
+      : mapped.image;
 
   const gallery = images
     .filter((i) => i !== primary)
     .map((i) => toImageSrc(i.imageBase64 ?? i.imageUrl, i.mimeType ?? "image/png"))
-    .filter(Boolean);
+    .filter((v) => Boolean(v) && !v.startsWith("/placeholder"));
 
   const additionalImages = [
     ...(mapped.additionalImages ?? []),
     ...gallery,
   ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
 
-  // ---- Specifications (attributes -> key/value map) -----------------------
+  // ---- Specifications (attributes -> label/value map) ---------------------
   const specifications: Record<string, string> = { ...(mapped.specifications ?? {}) };
   attributes.forEach((a) => {
-    if (a.key) specifications[a.key] = String(a.value ?? "");
+    const label = a.name || a.key;
+    if (label) specifications[String(label)] = String(a.value ?? "");
   });
 
   // Fold physical dimensions into the specification table when present.
@@ -143,6 +150,8 @@ export async function fetchFullProduct(
       Object.keys(specifications).length > 0 ? specifications : mapped.specifications,
     rating: Number(ratingAvg.toFixed(1)),
     reviewCount: reviews.length || mapped.reviewCount,
+    stockQuantity:
+      (stock as any)?.quantity ?? mapped.stockQuantity,
   };
 
   return {
