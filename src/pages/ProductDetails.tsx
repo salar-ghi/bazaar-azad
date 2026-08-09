@@ -100,7 +100,8 @@ const ProductDetails = () => {
   const { id } = useParams();
   const allReviews = useReviewStore(state => state.reviews);
   const { addToHistory } = useBrowsingHistoryStore();
-  const [isLiked, setIsLiked] = useState(false);
+  const wishlistItems = useWishlistStore(state => state.items);
+  const toggleWishlist = useWishlistStore(state => state.toggleItem);
 
   // Fetch live product from backend; fall back to local mock if unavailable.
   const { data: fullData } = useProductData(id);
