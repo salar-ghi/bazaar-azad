@@ -21,8 +21,14 @@ export interface Product {
   description?: string;
   /** Highlighted bullet features shown on the product page */
   features?: string[];
-  /** Key/value specification table */
+  /** Key/value specification table (labels are already human readable) */
   specifications?: Record<string, string>;
+  /** Seller / supplier name coming from the backend */
+  supplierName?: string;
+  /** Remaining stock quantity from backend */
+  stockQuantity?: number;
+  /** Backend availability flag, e.g. "available" */
+  availability?: string;
   // Additional fields for comparison
   brand?: string;
   model?: string;
