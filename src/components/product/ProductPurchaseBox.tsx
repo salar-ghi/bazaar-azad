@@ -56,7 +56,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
 
   return (
     <div className="lg:col-span-3" dir="rtl">
-      <Card className="p-4 md:p-6 sticky top-4">
+      <Card className="p-4 md:p-6 sticky top-4 border border-border shadow-md ring-1 ring-black/5 rounded-2xl">
         <div className="space-y-6">
           {/* Seller Info */}
           <div className="flex items-center justify-between text-sm">

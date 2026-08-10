@@ -255,6 +255,38 @@ export function fetchProductById(id: number | string, signal?: AbortSignal) {
   );
 }
 
+/**
+ * Full product detail (`[HttpGet("products/{id}/detail")]`).
+ * Returns the product together with its images, attributes, dimensions,
+ * reviews, stock, variants and unit prices in a single payload.
+ */
+export interface ApiProductDetail extends ApiProduct {
+  coverImage?: string;
+  images?: string[];
+  attributes?: ApiProductAttribute[];
+  attributeValues?: ApiProductAttribute[];
+  dimensions?: ApiProductDimensions;
+  reviews?: ApiProductReview[];
+  stock?: ApiProductStock;
+  stockQuantity?: number;
+  variants?: ApiProductVariant[];
+  unitPrices?: ApiProductUnitPrice[];
+  prices?: Array<{ amount?: number }>;
+  supplierName?: string;
+  brandName?: string;
+  categoryName?: string;
+  availability?: string;
+}
+
+export function fetchProductDetailById(id: number | string, signal?: AbortSignal) {
+  return apiFetch<ApiProductDetail>(
+    `${PRODUCT_API_BASE}/products/${id}/detail`,
+    undefined,
+    signal,
+  );
+}
+
+
 export function searchProductsByName(name: string, signal?: AbortSignal) {
   const url = `${PRODUCT_API_BASE}/products/search/name?name=${encodeURIComponent(name)}`;
   return apiFetch<ApiProduct[]>(url, undefined, signal);
