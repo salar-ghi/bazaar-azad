@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
   Truck, Shield, RotateCcw, Gift, Zap, Star, 
-  Heart, Share2, ChevronLeft, Check, ThumbsUp, 
-  ThumbsDown, Award, MessageCircle, Eye, TrendingUp,
-  Package, Clock, Sparkles, UserCheck, BookOpen
+  Heart, Share2, ChevronLeft, Check, ListChecks,
+  MessageCircle, Package, Clock, Sparkles, BookOpen
 } from 'lucide-react';
+
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -19,6 +19,8 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
+import ProductFeaturesDialog from '@/components/product/ProductFeaturesDialog';
+
 import ProductRecommendations from '@/components/product/ProductRecommendations';
 import SEO from '@/components/seo/SEO';
 import {
@@ -46,56 +48,6 @@ const categoryNameMap: Record<string, string> = {
   'coffee': 'قهوه و کافی',
 };
 
-// Expert review data for products
-const getExpertReview = (productId: number) => {
-  const reviews: Record<number, {
-    expert: string;
-    title: string;
-    verdict: string;
-    score: number;
-    pros: string[];
-    cons: string[];
-    summary: string;
-  }> = {
-    1: {
-      expert: "علی محمدی",
-      title: "کارشناس صوت و تصویر",
-      verdict: "انتخاب برتر",
-      score: 9.2,
-      pros: ["کیفیت صدای عالی", "حذف نویز فعال قوی", "طراحی ارگونومیک", "عمر باتری مناسب"],
-      cons: ["قیمت بالا", "اتصال گاهی قطع می‌شود"],
-      summary: "Galaxy Buds Pro یکی از بهترین هدفون‌های بی‌سیم بازار است که با کیفیت صدای استثنایی و قابلیت‌های پیشرفته، تجربه‌ای فوق‌العاده ارائه می‌دهد."
-    },
-    301: {
-      expert: "مهدی رضایی",
-      title: "باریستا حرفه‌ای",
-      verdict: "پیشنهاد ویژه",
-      score: 9.5,
-      pros: ["عطر بی‌نظیر", "100% عربیکا", "برشته‌کاری حرفه‌ای", "بسته‌بندی مناسب"],
-      cons: ["موجودی محدود"],
-      summary: "این قهوه اسپرسو ایتالیایی با کیفیت استثنایی، انتخاب مناسبی برای دوستداران قهوه حرفه‌ای است."
-    },
-    401: {
-      expert: "رضا کریمی",
-      title: "دوچرخه‌سوار حرفه‌ای",
-      verdict: "بهترین در رده",
-      score: 9.8,
-      pros: ["بدنه کربن سبک", "دنده‌های روان", "ترمز قدرتمند", "طراحی آیرودینامیک"],
-      cons: ["قیمت بالا", "نیاز به نگهداری تخصصی"],
-      summary: "دوچرخه Giant XTC Advanced یک شاهکار مهندسی است که برای دوچرخه‌سواران جدی طراحی شده."
-    }
-  };
-  
-  return reviews[productId] || {
-    expert: "تیم کارشناسان",
-    title: "کارشناس محصول",
-    verdict: "محصول با کیفیت",
-    score: 8.5,
-    pros: ["کیفیت مناسب", "قیمت رقابتی", "گارانتی معتبر"],
-    cons: ["موجودی محدود"],
-    summary: "این محصول با توجه به کیفیت و قیمت، انتخاب مناسبی برای خریداران است."
-  };
-};
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -147,11 +99,16 @@ const ProductDetails = () => {
   );
 
   const categoryName = categoryNameMap[product.category] || product.category;
-  const reviews = allReviews[product.id] || [];
+  // Reviews: backend reviews (products/{id}/detail) + locally submitted ones.
+  const apiReviews = (fullData?.reviews ?? []).map((r) => ({
+    rating: r.rating ?? 0,
+  }));
+  const reviews = [...apiReviews, ...(allReviews[product.id] || [])];
   const averageRating = reviews.length > 0 
     ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
-    : 0;
-  const expertReview = getExpertReview(product.id);
+    : product.rating || 0;
+
+  
 
   const isLiked = wishlistItems.some(i => i.id === product.id);
   const handleToggleWishlist = () => toggleWishlist(product);
@@ -169,24 +126,30 @@ const ProductDetails = () => {
   };
 
   // Key features prefer real backend specifications over mock `specs`.
-  const keyFeatures: [string, string][] = Object.entries(
+  const specSource: Record<string, string> =
     product.specifications && Object.keys(product.specifications).length > 0
       ? product.specifications
-      : (product.specs ?? {}),
-  )
+      : Object.fromEntries(
+          Object.entries(product.specs ?? {}).map(([k, v]) => [k, String(v)]),
+        );
+
+  const allSpecEntries = Object.entries(specSource)
     .map(([k, v]) => [k, String(v)] as [string, string])
-    .filter(([, v]) => v.trim() !== '')
-    .slice(0, 4);
-  
-  
-  // Rating distribution (mock data)
-  const ratingDistribution = [
-    { stars: 5, percentage: 68 },
-    { stars: 4, percentage: 20 },
-    { stars: 3, percentage: 8 },
-    { stars: 2, percentage: 3 },
-    { stars: 1, percentage: 1 },
-  ];
+    .filter(([, v]) => v.trim() !== '');
+
+  const keyFeatures: [string, string][] = allSpecEntries.slice(0, 4);
+  const totalSpecCount = allSpecEntries.length + (product.features?.length ?? 0);
+
+  // Rating distribution computed from real reviews
+  const ratingDistribution = [5, 4, 3, 2, 1].map((stars) => ({
+    stars,
+    percentage: reviews.length
+      ? Math.round(
+          (reviews.filter((r) => Math.round(r.rating) === stars).length / reviews.length) * 100,
+        )
+      : 0,
+  }));
+
   
   const seoDescription = buildProductDescription(product);
   const productSchema = buildProductJsonLd(product);
@@ -220,10 +183,11 @@ const ProductDetails = () => {
           </div>
 
           {/* Main Product Section - Pinterest Style Card */}
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8 border border-gray-100">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
+          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-gray-200">
               {/* Image Section */}
-              <div className="lg:col-span-5 relative">
+              <div className="lg:col-span-5 relative p-4 md:p-5 bg-gradient-to-b from-gray-50/80 to-white">
+
                 <ProductImageSection product={product} />
                 
                 {/* Floating Actions */}
@@ -263,7 +227,7 @@ const ProductDetails = () => {
               </div>
               
               {/* Info Section */}
-              <div className="lg:col-span-4 p-5 md:p-8 border-t lg:border-t-0 lg:border-l border-gray-100">
+              <div className="lg:col-span-4 p-5 md:p-8 bg-white">
                 {/* Category & Brand */}
                 <div className="flex items-center gap-3 mb-4">
                   <Link to={`/category/${product.category}`} className="text-sm text-primary font-medium hover:underline">
@@ -296,28 +260,9 @@ const ProductDetails = () => {
                   <span className="text-sm text-gray-500">({reviews.length} دیدگاه)</span>
                 </div>
                 
-                {/* Expert Score Badge */}
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-4 mb-6 border border-amber-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center">
-                        <Award className="h-6 w-6 text-white" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">امتیاز کارشناس</p>
-                        <p className="font-bold text-amber-700">{expertReview.verdict}</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-black text-amber-600">
-                      {expertReview.score}
-                      <span className="text-lg text-amber-400">/10</span>
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Key Features */}
+                {/* Key Features (from backend attributes) */}
                 {keyFeatures.length > 0 && (
-                  <div className="space-y-3 mb-6">
+                  <div className="space-y-3 mb-4 rounded-2xl border border-gray-200 bg-gray-50/70 shadow-sm p-4">
                     <h3 className="font-semibold text-gray-800 flex items-center gap-2">
                       <Check className="h-5 w-5 text-green-500" />
                       ویژگی‌های کلیدی
@@ -326,36 +271,32 @@ const ProductDetails = () => {
                       {keyFeatures.map(([key, value]) => (
                         <div key={key} className="flex items-start gap-2 text-sm">
                           <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
-                          <span className="text-gray-600">{key}:</span>
+                          <span className="text-gray-500">{key}:</span>
                           <span className="font-medium text-gray-800">{String(value)}</span>
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
-                
-                {/* Quick Stats */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="text-center p-3 bg-gray-50 rounded-xl">
-                    <Eye className="h-5 w-5 mx-auto text-gray-400 mb-1" />
-                    <p className="text-xs text-gray-500">بازدید</p>
-                    <p className="font-bold text-gray-800">{Math.floor(Math.random() * 5000) + 1000}</p>
+
+                {/* Show all features & attributes */}
+                {totalSpecCount > 0 && (
+                  <div className="mb-6">
+                    <ProductFeaturesDialog product={product} count={totalSpecCount} />
                   </div>
-                  <div className="text-center p-3 bg-gray-50 rounded-xl">
-                    <TrendingUp className="h-5 w-5 mx-auto text-green-500 mb-1" />
-                    <p className="text-xs text-gray-500">فروش ماه</p>
-                    <p className="font-bold text-gray-800">{Math.floor(Math.random() * 500) + 50}</p>
-                  </div>
-                  <div className="text-center p-3 bg-gray-50 rounded-xl">
-                    <MessageCircle className="h-5 w-5 mx-auto text-blue-500 mb-1" />
-                    <p className="text-xs text-gray-500">سوال</p>
-                    <p className="font-bold text-gray-800">{Math.floor(Math.random() * 100) + 10}</p>
-                  </div>
-                </div>
+                )}
+
+                {/* Short description */}
+                {product.description && (
+                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-4">
+                    {product.description}
+                  </p>
+                )}
+
               </div>
               
               {/* Purchase Box */}
-              <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white p-4 md:p-6 border-t lg:border-t-0 lg:border-l border-gray-100">
+              <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/80 to-white p-4 md:p-6">
                 <ProductPurchaseBox product={product} />
               </div>
             </div>
@@ -394,126 +335,53 @@ const ProductDetails = () => {
           </div>
           
           {/* Product Details Tabs - Pinterest Card Style */}
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden mb-8 border border-gray-100">
-            <Tabs defaultValue="expert" className="w-full" dir='rtl'>
+          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
+            <Tabs defaultValue="description" className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
-                <TabsTrigger value="expert" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
-                  <Award className="h-4 w-4" />
-                  بررسی تخصصی
-                </TabsTrigger>
-                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
+                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
                   <BookOpen className="h-4 w-4" />
+                  معرفی محصول
+                </TabsTrigger>
+                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
+                  <ListChecks className="h-4 w-4" />
                   مشخصات فنی
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-xl px-6 py-3 gap-2">
+                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
                   <MessageCircle className="h-4 w-4" />
                   دیدگاه‌ها ({reviews.length})
                 </TabsTrigger>
               </TabsList>
-              
-              {/* Expert Review Tab */}
-              <TabsContent value="expert" className="p-4 md:p-8">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  {/* Expert Profile */}
-                  <div className="lg:col-span-1">
-                    <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-6 text-center border border-amber-100">
-                      <div className="w-20 h-20 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <UserCheck className="h-10 w-10 text-white" />
-                      </div>
-                      <h4 className="font-bold text-gray-800 text-lg">{expertReview.expert}</h4>
-                      <p className="text-sm text-gray-600 mb-4">{expertReview.title}</p>
-                      
-                      <div className="bg-white rounded-xl p-4 mb-4">
-                        <p className="text-sm text-gray-500 mb-1">امتیاز نهایی</p>
-                        <div className="text-4xl font-black bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
-                          {expertReview.score}
-                        </div>
-                        <p className="text-sm text-amber-600 font-medium mt-1">{expertReview.verdict}</p>
-                      </div>
-                      
-                      {/* Score Breakdown */}
-                      <div className="space-y-2 text-right">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-medium">{(expertReview.score * 0.9).toFixed(1)}</span>
-                          <span className="text-gray-600">کیفیت ساخت</span>
-                        </div>
-                        <Progress value={expertReview.score * 9} className="h-2" />
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-medium">{(expertReview.score * 0.95).toFixed(1)}</span>
-                          <span className="text-gray-600">ارزش خرید</span>
-                        </div>
-                        <Progress value={expertReview.score * 9.5} className="h-2" />
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-medium">{(expertReview.score * 0.85).toFixed(1)}</span>
-                          <span className="text-gray-600">عملکرد</span>
-                        </div>
-                        <Progress value={expertReview.score * 8.5} className="h-2" />
-                      </div>
+
+              {/* Description Tab — fully backend driven */}
+              <TabsContent value="description" className="p-4 md:p-8">
+                <div className="space-y-6" dir="rtl">
+                  {product.description ? (
+                    <p className="text-gray-700 leading-loose whitespace-pre-line text-base">
+                      {product.description}
+                    </p>
+                  ) : (
+                    <p className="text-gray-500 text-sm">توضیحاتی برای این محصول ثبت نشده است.</p>
+                  )}
+
+                  {(product.features?.length ?? 0) > 0 && (
+                    <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-5">
+                      <h4 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <Check className="h-5 w-5 text-green-500" />
+                        ویژگی‌ها
+                      </h4>
+                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {product.features!.map((f, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
+                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  </div>
-                  
-                  {/* Expert Analysis */}
-                  <div className="lg:col-span-2 space-y-6" dir='rtl'>
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-800 mb-4">خلاصه بررسی</h3>
-                      <p className="text-gray-600 leading-relaxed text-lg">
-                        {expertReview.summary}
-                      </p>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {/* Pros */}
-                      <div className="bg-green-50 rounded-2xl p-6 border border-green-100">
-                        <h4 className="font-bold text-green-800 mb-4 flex items-center gap-2">
-                          <ThumbsUp className="h-5 w-5" />
-                          نقاط قوت
-                        </h4>
-                        <ul className="space-y-3">
-                          {expertReview.pros.map((pro, index) => (
-                            <li key={index} className="flex items-center gap-3 text-green-700">
-                              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-                                <Check className="h-4 w-4 text-white" />
-                              </div>
-                              <span>{pro}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {/* Cons */}
-                      <div className="bg-red-50 rounded-2xl p-6 border border-red-100">
-                        <h4 className="font-bold text-red-800 mb-4 flex items-center gap-2">
-                          <ThumbsDown className="h-5 w-5" />
-                          نقاط ضعف
-                        </h4>
-                        <ul className="space-y-3">
-                          {expertReview.cons.map((con, index) => (
-                            <li key={index} className="flex items-center gap-3 text-red-700">
-                              <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center flex-shrink-0">
-                                <span className="text-white text-sm">×</span>
-                              </div>
-                              <span>{con}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                    
-                    {/* Detailed Review */}
-                    <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100">
-                      <h4 className="font-bold text-gray-800 mb-4">بررسی تفصیلی</h4>
-                      <div className="prose max-w-none text-gray-600 leading-relaxed">
-                        <p className="mb-4">
-                          این محصول با توجه به ویژگی‌های منحصربه‌فرد و کیفیت ساخت بالا، یکی از بهترین انتخاب‌ها در رده خود محسوب می‌شود. طراحی مدرن و استفاده از مواد با کیفیت، تجربه کاربری فوق‌العاده‌ای را فراهم می‌کند.
-                        </p>
-                        <p>
-                          در مقایسه با محصولات مشابه در بازار، این محصول از نظر عملکرد و دوام در سطح بالاتری قرار دارد. با توجه به قیمت و امکاناتی که ارائه می‌دهد، ارزش خرید بالایی دارد و به تمام کاربران توصیه می‌شود.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </TabsContent>
+
               
               {/* Specifications Tab */}
               <TabsContent value="specs" className="p-4 md:p-8">

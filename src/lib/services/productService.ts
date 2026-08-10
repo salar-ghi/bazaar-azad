@@ -9,6 +9,7 @@
  */
 import {
   fetchProductById,
+  fetchProductDetailById,
   fetchImagesByProductId,
   fetchAttributesByProductId,
   fetchDimensionsByProductId,
@@ -59,8 +60,40 @@ export async function fetchFullProduct(
 ): Promise<FullProductData> {
   const productId = Number(id);
 
-  // Fetch the base product first (it drives the productId used elsewhere).
-  const apiProduct = await fetchProductById(id, signal);
+  // Primary source: the aggregated `products/{id}/detail` endpoint.
+  const detail = await safe(fetchProductDetailById(id, signal), null as any);
+  const apiProduct = detail ?? (await fetchProductById(id, signal));
+
+  const detailImages: ApiProductImage[] = Array.isArray(detail?.images)
+    ? (detail!.images as unknown as any[])
+        .map((img: any, idx: number): ApiProductImage => {
+          if (typeof img === "string") {
+            return {
+              id: idx,
+              productId,
+              imageBase64: img,
+              isPrimary: idx === 0 && !detail?.coverImage,
+            };
+          }
+          return {
+            id: img?.id ?? idx,
+            productId,
+            imageBase64: img?.imageBase64 ?? img?.image ?? img?.url,
+            imageUrl: img?.imageUrl,
+            mimeType: img?.mimeType,
+            isPrimary: img?.isPrimary,
+            altText: img?.altText,
+          };
+        })
+        .filter((i) => Boolean(i.imageBase64 || i.imageUrl))
+    : [];
+
+  const detailAttributes: ApiProductAttribute[] = [
+    ...(detail?.attributes ?? []),
+    ...(detail?.attributeValues ?? []),
+  ] as ApiProductAttribute[];
+
+  const needsFallback = !detail;
 
   const [
     images,
@@ -71,23 +104,48 @@ export async function fetchFullProduct(
     variants,
     unitPrices,
   ] = await Promise.all([
-    safe(fetchImagesByProductId(productId, signal), [] as ApiProductImage[]),
-    safe(
-      fetchAttributesByProductId(productId, signal),
-      [] as ApiProductAttribute[],
-    ),
-    safe(fetchReviewsByProductId(productId, signal), [] as ApiProductReview[]),
-    safe(fetchStockByProductId(productId, signal), null as unknown as ApiProductStock | ApiProductStock[]),
-    safe(
-      fetchDimensionsByProductId(productId, signal),
-      null as unknown as ApiProductDimensions | ApiProductDimensions[],
-    ),
-    safe(fetchVariantsByProductId(productId, signal), [] as ApiProductVariant[]),
-    safe(
-      fetchUnitPricesByProductId(productId, signal),
-      [] as ApiProductUnitPrice[],
-    ),
+    detailImages.length
+      ? Promise.resolve(detailImages)
+      : safe(fetchImagesByProductId(productId, signal), [] as ApiProductImage[]),
+    detailAttributes.length
+      ? Promise.resolve(detailAttributes)
+      : safe(
+          fetchAttributesByProductId(productId, signal),
+          [] as ApiProductAttribute[],
+        ),
+    detail?.reviews
+      ? Promise.resolve(detail.reviews)
+      : safe(fetchReviewsByProductId(productId, signal), [] as ApiProductReview[]),
+    detail?.stock || detail?.stockQuantity != null
+      ? Promise.resolve(
+          (detail.stock ?? {
+            id: 0,
+            productId,
+            quantity: detail.stockQuantity as number,
+          }) as ApiProductStock,
+        )
+      : safe(fetchStockByProductId(productId, signal), null as unknown as ApiProductStock | ApiProductStock[]),
+    detail?.dimensions
+      ? Promise.resolve(detail.dimensions)
+      : safe(
+          fetchDimensionsByProductId(productId, signal),
+          null as unknown as ApiProductDimensions | ApiProductDimensions[],
+        ),
+    detail?.variants
+      ? Promise.resolve(detail.variants)
+      : needsFallback
+      ? safe(fetchVariantsByProductId(productId, signal), [] as ApiProductVariant[])
+      : Promise.resolve([] as ApiProductVariant[]),
+    detail?.unitPrices
+      ? Promise.resolve(detail.unitPrices)
+      : needsFallback
+      ? safe(
+          fetchUnitPricesByProductId(productId, signal),
+          [] as ApiProductUnitPrice[],
+        )
+      : Promise.resolve([] as ApiProductUnitPrice[]),
   ]);
+
 
   // Merge everything into the Product shape used by the UI.
   const mapped = mapApiProduct(apiProduct);
@@ -98,7 +156,8 @@ export async function fetchFullProduct(
     ? toImageSrc(primary.imageBase64 ?? primary.imageUrl, primary.mimeType ?? "image/png")
     : "";
   // Never let an empty / placeholder image endpoint override the coverImage
-  // that already came back with the product payload.
+  // that already came back with the product payload — and vice versa.
+  const mappedIsPlaceholder = !mapped.image || mapped.image.startsWith("/placeholder");
   const primarySrc =
     primarySrcRaw && !primarySrcRaw.startsWith("/placeholder")
       ? primarySrcRaw
@@ -109,10 +168,19 @@ export async function fetchFullProduct(
     .map((i) => toImageSrc(i.imageBase64 ?? i.imageUrl, i.mimeType ?? "image/png"))
     .filter((v) => Boolean(v) && !v.startsWith("/placeholder"));
 
-  const additionalImages = [
+  const allImages = [
+    ...(mappedIsPlaceholder ? [] : [mapped.image]),
     ...(mapped.additionalImages ?? []),
     ...gallery,
-  ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+  ].filter((v, idx, arr) => v && !v.startsWith("/placeholder") && arr.indexOf(v) === idx);
+
+  const finalPrimary =
+    primarySrc && !primarySrc.startsWith("/placeholder")
+      ? primarySrc
+      : allImages[0] ?? mapped.image;
+
+  const additionalImages = allImages.filter((v) => v !== finalPrimary);
+
 
   // ---- Specifications (attributes -> label/value map) ---------------------
   const specifications: Record<string, string> = { ...(mapped.specifications ?? {}) };
@@ -144,8 +212,9 @@ export async function fetchFullProduct(
 
   const product: Product = {
     ...mapped,
-    image: primarySrc || mapped.image,
+    image: finalPrimary || mapped.image,
     additionalImages: additionalImages.length ? additionalImages : mapped.additionalImages,
+
     specifications:
       Object.keys(specifications).length > 0 ? specifications : mapped.specifications,
     rating: Number(ratingAvg.toFixed(1)),
