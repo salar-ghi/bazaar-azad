@@ -356,22 +356,22 @@ const ProductDetails = () => {
               <TabsContent value="description" className="p-4 md:p-8">
                 <div className="space-y-6" dir="rtl">
                   {product.description ? (
-                    <p className="text-gray-700 leading-loose whitespace-pre-line text-base">
+                    <p className="text-gray-700 leading-loose whitespace-pre-line text-sm sm:text-base">
                       {product.description}
                     </p>
                   ) : (
-                    <p className="text-gray-500 text-sm">توضیحاتی برای این محصول ثبت نشده است.</p>
+                    <p className="text-gray-500 text-xs sm:text-sm">توضیحاتی برای این محصول ثبت نشده است.</p>
                   )}
 
                   {(product.features?.length ?? 0) > 0 && (
-                    <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-5">
-                      <h4 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-4 sm:p-5">
+                      <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-4 flex items-center gap-2">
                         <Check className="h-5 w-5 text-green-500" />
                         ویژگی‌ها
                       </h4>
                       <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {product.features!.map((f, i) => (
-                          <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
+                          <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-gray-700">
                             <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                             {f}
                           </li>
