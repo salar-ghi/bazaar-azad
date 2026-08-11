@@ -230,19 +230,19 @@ const ProductDetails = () => {
               <div className="lg:col-span-4 p-5 md:p-8 bg-white">
                 {/* Category & Brand */}
                 <div className="flex items-center gap-3 mb-4">
-                  <Link to={`/category/${product.category}`} className="text-sm text-primary font-medium hover:underline">
+                  <Link to={`/category/${product.category}`} className="text-xs sm:text-sm text-primary font-medium hover:underline">
                     {categoryName}
                   </Link>
                   {product.brand && (
                     <>
                       <span className="text-gray-300">|</span>
-                      <span className="text-sm text-gray-600">{product.brand}</span>
+                      <span className="text-xs sm:text-sm text-gray-600">{product.brand}</span>
                     </>
                   )}
                 </div>
                 
                 {/* Product Name */}
-                <h1 className="text-2xl font-bold text-gray-900 leading-relaxed mb-4">
+                <h1 className="text-lg sm:text-2xl font-semibold sm:font-bold text-gray-900 leading-relaxed mb-4">
                   {product.name}
                 </h1>
                 
