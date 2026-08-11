@@ -394,28 +394,28 @@ const ProductDetails = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                   {/* Rating Summary */}
                   <div className="lg:col-span-1">
-                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 text-center border border-blue-100">
-                      <div className="text-5xl font-black text-blue-600 mb-2">
+                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 sm:p-6 text-center border border-blue-100">
+                      <div className="text-4xl sm:text-5xl font-black text-blue-600 mb-2">
                         {(averageRating || product.rating).toFixed(1)}
                       </div>
                       <div className="flex justify-center gap-1 mb-3">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star 
                             key={star} 
-                            className={`h-5 w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
+                            className={`h-4 w-4 sm:h-5 sm:w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
                           />
                         ))}
                       </div>
-                      <p className="text-sm text-gray-600">از {reviews.length} دیدگاه</p>
+                      <p className="text-xs sm:text-sm text-gray-600">از {reviews.length} دیدگاه</p>
                       
                       {/* Rating Distribution */}
                       <div className="mt-6 space-y-2">
                         {ratingDistribution.map((item) => (
-                          <div key={item.stars} className="flex items-center gap-2 text-sm">
-                            <span className="w-4 text-gray-600">{item.stars}</span>
-                            <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                          <div key={item.stars} className="flex items-center gap-2 text-xs sm:text-sm">
+                            <span className="w-3 sm:w-4 text-gray-600">{item.stars}</span>
+                            <Star className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-yellow-400 text-yellow-400" />
                             <Progress value={item.percentage} className="h-2 flex-grow" />
-                            <span className="w-8 text-gray-500 text-xs">{item.percentage}%</span>
+                            <span className="w-8 text-gray-500 text-[10px] sm:text-xs">{item.percentage}%</span>
                           </div>
                         ))}
                       </div>
