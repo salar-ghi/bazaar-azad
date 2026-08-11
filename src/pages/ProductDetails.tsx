@@ -263,16 +263,16 @@ const ProductDetails = () => {
                 {/* Key Features (from backend attributes) */}
                 {keyFeatures.length > 0 && (
                   <div className="space-y-3 mb-4 rounded-2xl border border-gray-200 bg-gray-50/70 shadow-sm p-4">
-                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-medium sm:font-semibold text-gray-800 flex items-center gap-2">
                       <Check className="h-5 w-5 text-green-500" />
                       ویژگی‌های کلیدی
                     </h3>
                     <div className="grid grid-cols-1 gap-2">
                       {keyFeatures.map(([key, value]) => (
-                        <div key={key} className="flex items-start gap-2 text-sm">
+                        <div key={key} className="flex items-start gap-2 text-xs sm:text-sm">
                           <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
-                          <span className="text-gray-500">{key}:</span>
-                          <span className="font-medium text-gray-800">{String(value)}</span>
+                          <span className="text-gray-400">{key}:</span>
+                          <span className="font-normal sm:font-medium text-gray-800">{String(value)}</span>
                         </div>
                       ))}
                     </div>
