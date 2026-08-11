@@ -252,12 +252,12 @@ const ProductDetails = () => {
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star 
                         key={star} 
-                        className={`h-5 w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
+                        className={`h-4 w-4 sm:h-5 sm:w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
                       />
                     ))}
                   </div>
-                  <span className="text-lg font-bold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
-                  <span className="text-sm text-gray-500">({reviews.length} دیدگاه)</span>
+                  <span className="text-base sm:text-lg font-semibold sm:font-bold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
+                  <span className="text-xs sm:text-sm text-gray-500">({reviews.length} دیدگاه)</span>
                 </div>
                 
                 {/* Key Features (from backend attributes) */}
