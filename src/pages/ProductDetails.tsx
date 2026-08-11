@@ -288,7 +288,7 @@ const ProductDetails = () => {
 
                 {/* Short description */}
                 {product.description && (
-                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-4">
+                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-4">
                     {product.description}
                   </p>
                 )}
