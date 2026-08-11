@@ -338,15 +338,15 @@ const ProductDetails = () => {
           <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
             <Tabs defaultValue="description" className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
-                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
+                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
                   <BookOpen className="h-4 w-4" />
                   معرفی محصول
                 </TabsTrigger>
-                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
+                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
                   <ListChecks className="h-4 w-4" />
                   مشخصات فنی
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-6 py-3 gap-2">
+                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
                   <MessageCircle className="h-4 w-4" />
                   دیدگاه‌ها ({reviews.length})
                 </TabsTrigger>
