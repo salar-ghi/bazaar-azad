@@ -174,7 +174,7 @@ const ProductDetails = () => {
       <main className="flex-grow" dir="rtl">
         <div className="container mx-auto px-3 sm:px-4 max-w-7xl">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 py-4 text-sm overflow-x-auto">
+          <div className="flex items-center gap-2 py-4 text-xs sm:text-sm overflow-x-auto">
             <Link to="/" className="text-gray-500 hover:text-primary transition-colors whitespace-nowrap">خانه</Link>
             <ChevronLeft className="h-4 w-4 text-gray-300 rotate-180" />
             <Link to={`/category/${product.category}`} className="text-gray-500 hover:text-primary transition-colors whitespace-nowrap">{categoryName}</Link>
