@@ -25,7 +25,7 @@ const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }
 
   if (entries.length === 0) {
     return (
-      <div dir="rtl" className="text-right text-sm text-muted-foreground py-6">
+      <div dir="rtl" className="text-right text-xs sm:text-sm text-muted-foreground py-6">
         مشخصات فنی برای این محصول ثبت نشده است.
       </div>
     );
@@ -37,8 +37,8 @@ const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }
         <span className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
           <ListChecks className="h-4 w-4" />
         </span>
-        <h3 className="text-base font-bold text-foreground">مشخصات فنی</h3>
-        <span className="text-xs text-muted-foreground">({entries.length} مورد)</span>
+        <h3 className="text-sm sm:text-base font-bold text-foreground">مشخصات فنی</h3>
+        <span className="text-[10px] sm:text-xs text-muted-foreground">({entries.length} مورد)</span>
       </div>
 
       <div className="rounded-2xl border border-border overflow-hidden bg-card">
@@ -51,10 +51,10 @@ const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ product }
                 index % 2 === 1 && 'bg-muted/30',
               )}
             >
-              <dt className="text-xs sm:text-sm font-semibold text-muted-foreground sm:border-l sm:border-dashed sm:border-border sm:pl-4">
+              <dt className="text-[11px] sm:text-xs font-medium sm:font-semibold text-muted-foreground sm:border-l sm:border-dashed sm:border-border sm:pl-4">
                 {name}
               </dt>
-              <dd className="text-sm font-medium text-foreground break-words leading-relaxed">
+              <dd className="text-xs sm:text-sm font-normal sm:font-medium text-foreground break-words leading-relaxed">
                 {value}
               </dd>
             </div>

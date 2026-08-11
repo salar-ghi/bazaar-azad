@@ -67,7 +67,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
                   : 'bg-primary',
               )}
             />
-            <h2 className="text-lg md:text-xl font-extrabold tracking-tight bg-gradient-to-l from-gray-900 via-gray-700 to-gray-500 bg-clip-text text-transparent">
+            <h2 className="text-base md:text-lg font-extrabold tracking-tight bg-gradient-to-l from-gray-900 via-gray-700 to-gray-500 bg-clip-text text-transparent">
               {title}
             </h2>
             {variant === 'special' && (
@@ -79,7 +79,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
 
           <Link
             to={viewAllLink}
-            className="text-sm text-primary hover:text-primary/80 transition-colors font-medium"
+            className="text-xs md:text-sm text-primary hover:text-primary/80 transition-colors font-medium"
           >
             مشاهده همه
           </Link>

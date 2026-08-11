@@ -34,11 +34,11 @@ const ProductFeaturesDialog: React.FC<ProductFeaturesDialogProps> = ({ product, 
           variant="outline"
           className="w-full justify-between rounded-xl border-border bg-card shadow-sm hover:shadow-md hover:bg-muted/50"
         >
-          <span className="flex items-center gap-2 font-semibold">
+          <span className="flex items-center gap-2 text-xs sm:text-sm font-medium sm:font-semibold">
             <ListChecks className="h-4 w-4 text-primary" />
             مشاهده همه ویژگی‌ها و مشخصات
           </span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
             {count} مورد
             <ChevronDown className="h-4 w-4" />
           </span>
@@ -46,13 +46,13 @@ const ProductFeaturesDialog: React.FC<ProductFeaturesDialogProps> = ({ product, 
       </DialogTrigger>
       <DialogContent dir="rtl" className="max-w-2xl w-[95vw] max-h-[85vh] overflow-y-auto text-right">
         <DialogHeader className="text-right">
-          <DialogTitle className="text-right">ویژگی‌ها و مشخصات {product.name}</DialogTitle>
+          <DialogTitle className="text-right text-sm sm:text-base">ویژگی‌ها و مشخصات {product.name}</DialogTitle>
         </DialogHeader>
 
         {features.length > 0 && (
           <ul className="space-y-2 mb-4">
             {features.map((f, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+              <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-foreground">
                 <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                 {f}
               </li>
@@ -71,16 +71,16 @@ const ProductFeaturesDialog: React.FC<ProductFeaturesDialogProps> = ({ product, 
                     index % 2 === 1 && 'bg-muted/30',
                   )}
                 >
-                  <dt className="text-xs sm:text-sm font-semibold text-muted-foreground sm:border-l sm:border-dashed sm:border-border sm:pl-4">
+                  <dt className="text-[11px] sm:text-xs font-medium sm:font-semibold text-muted-foreground sm:border-l sm:border-dashed sm:border-border sm:pl-4">
                     {name}
                   </dt>
-                  <dd className="text-sm font-medium text-foreground break-words">{value}</dd>
+                  <dd className="text-xs sm:text-sm font-normal sm:font-medium text-foreground break-words">{value}</dd>
                 </div>
               ))}
             </dl>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground py-4">مشخصاتی برای این محصول ثبت نشده است.</p>
+          <p className="text-xs sm:text-sm text-muted-foreground py-4">مشخصاتی برای این محصول ثبت نشده است.</p>
         )}
       </DialogContent>
     </Dialog>
