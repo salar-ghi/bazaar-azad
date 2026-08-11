@@ -304,33 +304,33 @@ const ProductDetails = () => {
 
           {/* Trust Badges - Pinterest Style */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
-                <Truck className="h-6 w-6 text-white" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
+                <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h4 className="font-bold text-gray-800 mb-1">ارسال سریع</h4>
-              <p className="text-sm text-gray-500">تحویل در کمتر از 24 ساعت</p>
+              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ارسال سریع</h4>
+              <p className="text-xs sm:text-sm text-gray-500">تحویل در کمتر از 24 ساعت</p>
             </div>
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
-                <Shield className="h-6 w-6 text-white" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
+                <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h4 className="font-bold text-gray-800 mb-1">گارانتی اصالت</h4>
-              <p className="text-sm text-gray-500">ضمانت اصل بودن کالا</p>
+              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">گارانتی اصالت</h4>
+              <p className="text-xs sm:text-sm text-gray-500">ضمانت اصل بودن کالا</p>
             </div>
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
-                <RotateCcw className="h-6 w-6 text-white" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
+                <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h4 className="font-bold text-gray-800 mb-1">ضمانت بازگشت</h4>
-              <p className="text-sm text-gray-500">7 روز ضمانت بازگشت</p>
+              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ضمانت بازگشت</h4>
+              <p className="text-xs sm:text-sm text-gray-500">7 روز ضمانت بازگشت</p>
             </div>
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
-                <Clock className="h-6 w-6 text-white" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
+                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h4 className="font-bold text-gray-800 mb-1">پشتیبانی 24/7</h4>
-              <p className="text-sm text-gray-500">پاسخگویی شبانه‌روزی</p>
+              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">پشتیبانی 24/7</h4>
+              <p className="text-xs sm:text-sm text-gray-500">پاسخگویی شبانه‌روزی</p>
             </div>
           </div>
           
