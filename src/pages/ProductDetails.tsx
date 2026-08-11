@@ -479,12 +479,12 @@ const ProductDetails = () => {
           />
 
           {/* Related Products — fetched from /api/Product/products/search/category */}
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-8 mb-8 border border-gray-100 mt-8">
+          <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-800">محصولات مشابه</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-800">محصولات مشابه</h2>
               <Link 
                 to={`/category/${product.category}`} 
-                className="text-primary hover:underline text-sm font-medium flex items-center gap-1"
+                className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
               >
                 مشاهده همه
                 <ChevronLeft className="h-4 w-4" />
