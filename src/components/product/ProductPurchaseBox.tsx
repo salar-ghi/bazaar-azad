@@ -59,19 +59,19 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
       <Card className="p-4 md:p-6 sticky top-4 border border-border shadow-md ring-1 ring-black/5 rounded-2xl">
         <div className="space-y-6">
           {/* Seller Info */}
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between text-xs md:text-sm">
             <span className="text-muted-foreground flex items-center gap-1.5">
               <Store className="h-4 w-4" />
               فروشنده
             </span>
             <div className="flex items-center gap-2">
               <span className="font-medium">{product.supplierName || 'ShopHub'}</span>
-              <Badge variant="secondary" className="text-xs">رسمی</Badge>
+              <Badge variant="secondary" className="text-[10px] md:text-xs">رسمی</Badge>
             </div>
           </div>
 
           {typeof product.stockQuantity === 'number' && (
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between text-xs md:text-sm">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Package className="h-4 w-4" />
                 موجودی
@@ -89,29 +89,29 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
             {product.discountPrice ? (
               <>
                 <div className="flex items-center justify-between">
-                  <Badge variant="destructive" className="text-xs">
+                  <Badge variant="destructive" className="text-[10px] md:text-xs">
                     {product.discountPercentage}٪
                   </Badge>
-                  <span className="text-sm text-muted-foreground line-through">
+                  <span className="text-xs md:text-sm text-muted-foreground line-through">
                     {product.price.toLocaleString()}
                   </span>
                 </div>
-                <div className="text-2xl font-bold text-right">
+                <div className="text-xl md:text-2xl font-semibold md:font-bold text-right">
                   {product.discountPrice.toLocaleString()}
-                  <span className="text-sm font-normal text-muted-foreground mr-1">تومان</span>
+                  <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">تومان</span>
                 </div>
               </>
             ) : (
-              <div className="text-2xl font-bold text-right">
+              <div className="text-xl md:text-2xl font-semibold md:font-bold text-right">
                 {product.price.toLocaleString()}
-                <span className="text-sm font-normal text-muted-foreground mr-1">تومان</span>
+                <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">تومان</span>
               </div>
             )}
           </div>
 
           {/* Quantity */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">تعداد</span>
+            <span className="text-xs md:text-sm text-muted-foreground">تعداد</span>
             <div className="flex items-center border rounded-lg">
               <Button 
                 variant="ghost" 
@@ -121,7 +121,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               >
                 <span>-</span>
               </Button>
-              <span className="px-3 text-sm">{quantity}</span>
+              <span className="px-3 text-xs md:text-sm">{quantity}</span>
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -135,7 +135,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
           
           {/* Add to Cart */}
           <Button 
-            className="w-full h-12 text-base"
+            className="w-full h-11 md:h-12 text-sm md:text-base"
             onClick={handleAddToBasket}
             disabled={product.stockQuantity === 0}
           >
@@ -147,7 +147,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
           <div className="flex gap-3">
             <Button
               variant="outline"
-              className="flex-1 h-10"
+              className="flex-1 h-9 md:h-10"
               onClick={handleToggleWishlist}
               aria-label="افزودن به علاقه‌مندی"
             >
@@ -155,7 +155,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
             </Button>
             <Button
               variant="outline"
-              className="flex-1 h-10"
+              className="flex-1 h-9 md:h-10"
               onClick={handleShare}
               aria-label="اشتراک‌گذاری"
             >

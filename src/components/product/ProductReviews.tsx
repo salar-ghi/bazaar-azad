@@ -153,10 +153,10 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                 />
               ))}
             </div>
-            <p className="text-lg font-bold text-gray-700">
+            <p className="text-base sm:text-lg font-bold text-gray-700">
               {averageRating > 0 ? getRatingLabel(averageRating) : 'بدون امتیاز'}
             </p>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
               بر اساس {reviews.length} دیدگاه
             </p>
           </CardContent>
@@ -165,7 +165,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
         {/* Rating Distribution */}
         <Card className="md:col-span-1 border-0 shadow-lg">
           <CardContent className="p-6">
-            <h4 className="font-bold text-gray-700 mb-4 flex items-center gap-2">
+            <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-700 mb-4 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-amber-500" />
               توزیع امتیازات
             </h4>
@@ -176,9 +176,9 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                 
                 return (
                   <div key={star} className="flex items-center gap-3">
-                    <div className="flex items-center gap-1 w-12">
-                      <span className="text-sm font-medium text-gray-600">{star}</span>
-                      <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+                    <div className="flex items-center gap-1 w-10 sm:w-12">
+                      <span className="text-xs sm:text-sm font-medium text-gray-600">{star}</span>
+                      <Star className="h-3 w-3 sm:h-3 sm:w-3 text-amber-400 fill-amber-400" />
                     </div>
                     <Progress 
                       value={percentage} 
@@ -196,32 +196,32 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
         <Card className="md:col-span-1 border-0 shadow-lg bg-gradient-to-br from-white to-primary/5">
           <CardContent className="p-6 flex flex-col items-center justify-center h-full">
             <MessageSquare className="h-12 w-12 text-primary/20 mb-4" />
-            <h4 className="font-bold text-gray-700 mb-2">نظر شما چیست؟</h4>
-            <p className="text-sm text-gray-500 text-center mb-4">
+            <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-700 mb-2">نظر شما چیست؟</h4>
+            <p className="text-xs sm:text-sm text-gray-500 text-center mb-4">
               تجربه خود را با دیگران به اشتراک بگذارید
             </p>
             
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
-                <Button className="rounded-full px-6 bg-gradient-to-r from-primary to-primary/90 font-bold">
+                <Button className="rounded-full px-6 bg-gradient-to-r from-primary to-primary/90 font-bold text-xs sm:text-sm">
                   <MessageSquare className="h-4 w-4 ml-2" />
                   ثبت دیدگاه
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2">
+                  <DialogTitle className="flex items-center gap-2 text-sm sm:text-base">
                     <Star className="h-5 w-5 text-amber-500" />
                     ثبت دیدگاه جدید
                   </DialogTitle>
-                  <DialogDescription>
+                  <DialogDescription className="text-xs sm:text-sm">
                     دیدگاه خود را درباره این محصول با دیگران به اشتراک بگذارید.
                   </DialogDescription>
                 </DialogHeader>
                 
                 <div className="py-4">
                   <div className="text-center mb-6">
-                    <p className="text-sm text-gray-500 mb-3">امتیاز شما به این محصول</p>
+                    <p className="text-xs sm:text-sm text-gray-500 mb-3">امتیاز شما به این محصول</p>
                     <div className="flex justify-center gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -255,12 +255,12 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                         name="comment"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>دیدگاه شما</FormLabel>
+                            <FormLabel className="text-xs sm:text-sm">دیدگاه شما</FormLabel>
                             <FormControl>
                               <Textarea
                                 rows={5}
                                 placeholder="تجربه خود را از استفاده این محصول بنویسید..."
-                                className="resize-none rounded-xl"
+                                className="resize-none rounded-xl text-xs sm:text-sm"
                                 {...field}
                               />
                             </FormControl>
@@ -270,10 +270,10 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                       />
                       
                       <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                        <Button type="button" variant="outline" onClick={() => setOpen(false)} className="text-xs sm:text-sm">
                           انصراف
                         </Button>
-                        <Button type="submit" className="bg-gradient-to-r from-primary to-primary/90">
+                        <Button type="submit" className="bg-gradient-to-r from-primary to-primary/90 text-xs sm:text-sm">
                           ثبت دیدگاه
                         </Button>
                       </div>
@@ -288,7 +288,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
       
       {/* Reviews List */}
       <div className="space-y-4">
-        <h4 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+        <h4 className="text-base sm:text-lg font-bold text-gray-800 flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-primary" />
           دیدگاه کاربران ({reviews.length})
         </h4>
@@ -311,7 +311,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                       "bg-gradient-to-b from-rose-400 to-rose-500"
                     )} />
                     
-                    <div className="flex-1 p-5">
+                    <div className="flex-1 p-4 sm:p-5">
                       {/* Header */}
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex items-center gap-3">
@@ -319,49 +319,49 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
                             <img 
                               src={review.userAvatar} 
                               alt={review.userName} 
-                              className="h-12 w-12 rounded-full object-cover ring-2 ring-primary/10"
+                              className="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover ring-2 ring-primary/10"
                             />
                           ) : (
-                            <div className="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                              <User className="h-6 w-6 text-primary/50" />
+                            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                              <User className="h-5 w-5 sm:h-6 sm:w-6 text-primary/50" />
                             </div>
                           )}
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-gray-800">{review.userName}</span>
+                              <span className="font-semibold sm:font-bold text-sm sm:text-base text-gray-800">{review.userName}</span>
                               {review.isVerifiedPurchase && (
-                                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                                   <CheckCircle className="h-3 w-3" />
                                   خریدار
                                 </span>
                               )}
                             </div>
-                            <span className="text-xs text-gray-500">{formatDate(review.date)}</span>
+                            <span className="text-[10px] sm:text-xs text-gray-500">{formatDate(review.date)}</span>
                           </div>
                         </div>
                         
-                        <div className="flex items-center gap-1 bg-gray-50 px-3 py-1.5 rounded-full">
+                        <div className="flex items-center gap-1 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
                           {[...Array(5)].map((_, i) => (
                             <Star
                               key={i}
                               className={cn(
-                                "h-4 w-4",
+                                "h-3.5 w-3.5 sm:h-4 sm:w-4",
                                 i < Math.floor(review.rating)
                                   ? 'text-amber-400 fill-amber-400'
                                   : 'text-gray-300'
                               )}
                             />
                           ))}
-                          <span className="text-sm font-bold text-gray-700 mr-1">{review.rating}</span>
+                          <span className="text-xs sm:text-sm font-bold text-gray-700 mr-1">{review.rating}</span>
                         </div>
                       </div>
                       
                       {/* Comment */}
-                      <p className="text-gray-700 leading-relaxed">{review.comment}</p>
+                      <p className="text-sm sm:text-base text-gray-600 leading-relaxed">{review.comment}</p>
                       
                       {/* Actions */}
                       <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
-                        <Button variant="ghost" size="sm" className="text-gray-500 hover:text-primary">
+                        <Button variant="ghost" size="sm" className="text-gray-500 hover:text-primary text-xs sm:text-sm">
                           <ThumbsUp className="h-4 w-4 ml-1" />
                           مفید بود
                         </Button>
@@ -378,11 +378,11 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center mx-auto mb-4">
                 <MessageSquare className="h-10 w-10 text-gray-400" />
               </div>
-              <h4 className="text-lg font-bold text-gray-700 mb-2">هنوز دیدگاهی ثبت نشده</h4>
-              <p className="text-gray-500 mb-4">اولین نفری باشید که دیدگاه خود را ثبت می‌کند</p>
+              <h4 className="text-base sm:text-lg font-bold text-gray-700 mb-2">هنوز دیدگاهی ثبت نشده</h4>
+              <p className="text-sm sm:text-base text-gray-500 mb-4">اولین نفری باشید که دیدگاه خود را ثبت می‌کند</p>
               <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                  <Button className="rounded-full px-6">
+                  <Button className="rounded-full px-6 text-xs sm:text-sm">
                     ثبت اولین دیدگاه
                   </Button>
                 </DialogTrigger>

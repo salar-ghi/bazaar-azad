@@ -101,12 +101,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
         {/* Badges */}
         <div className="absolute top-2 right-2 flex flex-col gap-1">
           {product.isNew && (
-            <span className="inline-flex items-center bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider">
+            <span className="inline-flex items-center bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[8px] sm:text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider">
               جدید
             </span>
           )}
           {isDiscount && product.discountPercentage && (
-            <span className="inline-flex items-center bg-gradient-to-l from-rose-500 to-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+            <span className="inline-flex items-center bg-gradient-to-l from-rose-500 to-red-500 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
               {product.discountPercentage}٪-
             </span>
           )}
@@ -142,7 +142,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
         <div className="absolute inset-x-2 bottom-2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
           <Button
             onClick={handleAddToBasket}
-            className="w-full h-9 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium shadow-lg text-[11px]"
+            className="w-full h-9 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium shadow-lg text-[10px] sm:text-[11px]"
           >
             <ShoppingCart className="h-3.5 w-3.5 ml-1.5" />
             افزودن به سبد
@@ -153,14 +153,14 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
       {/* Body */}
       <div className="p-3 flex flex-col flex-grow gap-1.5">
         {product.brand && (
-          <span className="text-[9px] font-bold text-primary/80 uppercase tracking-widest">
+          <span className="text-[8px] sm:text-[9px] font-bold text-primary/80 uppercase tracking-widest">
             {product.brand}
           </span>
         )}
 
         <h3
           itemProp="name"
-          className="text-xs font-bold text-gray-900 line-clamp-2 leading-relaxed group-hover:text-primary transition-colors min-h-[2rem]"
+          className="text-[11px] sm:text-xs font-medium sm:font-bold text-gray-900 line-clamp-2 leading-relaxed group-hover:text-primary transition-colors min-h-[2rem]"
         >
           {product.name}
         </h3>
@@ -172,9 +172,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
           itemType="https://schema.org/AggregateRating"
         >
           <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
-          <span className="text-[10px] font-semibold text-gray-700" itemProp="ratingValue">{product.rating}</span>
+          <span className="text-[9px] sm:text-[10px] font-semibold text-gray-700" itemProp="ratingValue">{product.rating}</span>
           <meta itemProp="reviewCount" content={String(product.reviewCount ?? 10)} />
-          <span className="text-[9px] text-gray-400">({product.reviewCount ?? 10})</span>
+          <span className="text-[8px] sm:text-[9px] text-gray-400">({product.reviewCount ?? 10})</span>
         </div>
 
         <div className="mt-auto pt-2 border-t border-dashed border-gray-200 flex items-end justify-between">
@@ -189,18 +189,18 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
             <link itemProp="availability" href="https://schema.org/InStock" />
             {isDiscount ? (
               <>
-                <span className="text-[10px] text-gray-400 line-through block leading-none mb-0.5">
+                <span className="text-[9px] sm:text-[10px] text-gray-400 line-through block leading-none mb-0.5">
                   {product.price.toLocaleString()}
                 </span>
-                <span className="text-sm font-extrabold text-gray-900 block leading-none">
+                <span className="text-xs sm:text-sm font-extrabold text-gray-900 block leading-none">
                   {product.discountPrice?.toLocaleString()}
-                  <span className="text-[9px] font-medium text-gray-500 mr-1">تومان</span>
+                  <span className="text-[8px] sm:text-[9px] font-medium text-gray-500 mr-1">تومان</span>
                 </span>
               </>
             ) : (
-              <span className="text-sm font-extrabold text-gray-900 block leading-none">
+              <span className="text-xs sm:text-sm font-extrabold text-gray-900 block leading-none">
                 {product.price.toLocaleString()}
-                <span className="text-[9px] font-medium text-gray-500 mr-1">تومان</span>
+                <span className="text-[8px] sm:text-[9px] font-medium text-gray-500 mr-1">تومان</span>
               </span>
             )}
           </div>

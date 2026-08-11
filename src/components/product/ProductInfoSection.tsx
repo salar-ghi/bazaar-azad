@@ -41,7 +41,7 @@ const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
   return (
     <div className="lg:col-span-4 space-y-6" dir="rtl">
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold text-right leading-relaxed mb-4">
+        <h1 className="text-lg md:text-2xl font-medium md:font-semibold text-right leading-relaxed mb-4">
           {product.name}
         </h1>
 
@@ -55,16 +55,16 @@ const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
                 />
               ))}
             </div>
-            <span className="text-sm text-gray-600">{averageRating.toFixed(1)}</span>
+            <span className="text-xs md:text-sm text-gray-600">{averageRating.toFixed(1)}</span>
             <span className="text-gray-400">|</span>
-            <Link to="#reviews" className="text-primary hover:underline text-sm">
+            <Link to="#reviews" className="text-primary hover:underline text-xs md:text-sm">
               {reviewsCount} دیدگاه
             </Link>
           </div>
         </div>
 
         {product.brand && (
-          <div className="flex items-center gap-2 text-sm text-gray-600 mb-6">
+          <div className="flex items-center gap-2 text-xs md:text-sm text-gray-600 mb-6">
             <span>برند:</span>
             <Link
               to={`/category/${product.category}?brand=${brandSlug}`}
@@ -77,7 +77,7 @@ const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
 
         {/* Short description */}
         {product.description && (
-          <p className="text-sm text-gray-700 leading-7 mb-6 text-right">
+          <p className="text-xs md:text-sm text-gray-700 leading-7 mb-6 text-right">
             {product.description}
           </p>
         )}
@@ -85,7 +85,7 @@ const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
         {/* Features */}
         <div className="space-y-3 mb-6">
           {highlights.slice(0, 8).map((f, i) => (
-            <div key={i} className="flex items-start gap-2 text-sm text-gray-700">
+            <div key={i} className="flex items-start gap-2 text-xs md:text-sm text-gray-700">
               <Check className="h-4 w-4 text-green-500 mt-1 shrink-0" />
               <span>{f}</span>
             </div>
@@ -95,7 +95,7 @@ const ProductInfoSection: React.FC<ProductInfoSectionProps> = ({
         {/* Specifications Button */}
         <Button
           variant="outline"
-          className="w-full text-sm"
+          className="w-full text-xs md:text-sm"
           onClick={scrollToSpecifications}
         >
           <FileText className="h-4 w-4 ml-2" />
