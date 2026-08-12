@@ -56,6 +56,17 @@ const ProductDetails = () => {
   const { addToHistory } = useBrowsingHistoryStore();
   const wishlistItems = useWishlistStore(state => state.items);
   const toggleWishlist = useWishlistStore(state => state.toggleItem);
+  const [activeTab, setActiveTab] = useState('description');
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // "Show all attributes" jumps to the specs tab instead of opening a dialog.
+  const goToSpecs = () => {
+    setActiveTab('specs');
+    requestAnimationFrame(() => {
+      tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
 
   // Fetch live product from backend; fall back to local mock if unavailable.
   const { data: fullData } = useProductData(id);
