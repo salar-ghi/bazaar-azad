@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
   Truck, Shield, RotateCcw, Gift, Zap, Star, 
-  Heart, Share2, ChevronLeft, Check, ListChecks,
+  Heart, Share2, ChevronLeft, Check, ListChecks, ChevronDown,
   MessageCircle, Package, Clock, Sparkles, BookOpen
 } from 'lucide-react';
+
 
 
 import Navbar from '@/components/layout/Navbar';
@@ -19,7 +20,7 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
-import ProductFeaturesDialog from '@/components/product/ProductFeaturesDialog';
+
 
 import ProductRecommendations from '@/components/product/ProductRecommendations';
 import SEO from '@/components/seo/SEO';
