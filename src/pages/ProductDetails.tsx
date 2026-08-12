@@ -525,6 +525,7 @@ const ProductDetails = () => {
               </Link>
             </div>
             <ProductCarousel 
+              compact
               title="" 
               viewAllLink={`/category/${product.category}`}
               products={(
