@@ -338,49 +338,49 @@ const ProductDetails = () => {
 
           {/* Trust Badges - Pinterest Style */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
-                <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
+                <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ارسال سریع</h4>
-              <p className="text-xs sm:text-sm text-gray-500">تحویل در کمتر از 24 ساعت</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">ارسال سریع</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">تحویل در کمتر از 24 ساعت</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
-                <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
+                <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">گارانتی اصالت</h4>
-              <p className="text-xs sm:text-sm text-gray-500">ضمانت اصل بودن کالا</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">گارانتی اصالت</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">ضمانت اصل بودن کالا</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
-                <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
+                <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ضمانت بازگشت</h4>
-              <p className="text-xs sm:text-sm text-gray-500">7 روز ضمانت بازگشت</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">ضمانت بازگشت</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">7 روز ضمانت بازگشت</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
-                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
+                <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">پشتیبانی 24/7</h4>
-              <p className="text-xs sm:text-sm text-gray-500">پاسخگویی شبانه‌روزی</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">پشتیبانی 24/7</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">پاسخگویی شبانه‌روزی</p>
             </div>
           </div>
           
           {/* Product Details Tabs - Pinterest Card Style */}
-          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
-            <Tabs defaultValue="description" className="w-full" dir='rtl'>
+          <div ref={tabsRef} className="scroll-mt-4 bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
-                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <BookOpen className="h-4 w-4" />
                   معرفی محصول
                 </TabsTrigger>
-                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <ListChecks className="h-4 w-4" />
                   مشخصات فنی
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <MessageCircle className="h-4 w-4" />
                   دیدگاه‌ها ({reviews.length})
                 </TabsTrigger>
@@ -390,7 +390,7 @@ const ProductDetails = () => {
               <TabsContent value="description" className="p-4 md:p-8">
                 <div className="space-y-6" dir="rtl">
                   {product.description ? (
-                    <p className="text-gray-700 leading-loose whitespace-pre-line text-sm sm:text-base">
+                    <p className="text-gray-700 leading-loose whitespace-pre-line text-xs sm:text-sm">
                       {product.description}
                     </p>
                   ) : (
@@ -399,13 +399,13 @@ const ProductDetails = () => {
 
                   {(product.features?.length ?? 0) > 0 && (
                     <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-4 sm:p-5">
-                      <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-4 flex items-center gap-2">
+                      <h4 className="text-xs sm:text-sm font-bold text-gray-800 mb-4 flex items-center gap-2">
                         <Check className="h-5 w-5 text-green-500" />
                         ویژگی‌ها
                       </h4>
                       <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {product.features!.map((f, i) => (
-                          <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-gray-700">
+                          <li key={i} className="flex items-start gap-2 text-[11px] sm:text-xs text-gray-700">
                             <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                             {f}
                           </li>
@@ -429,7 +429,7 @@ const ProductDetails = () => {
                   {/* Rating Summary */}
                   <div className="lg:col-span-1">
                     <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 sm:p-6 text-center border border-blue-100">
-                      <div className="text-4xl sm:text-5xl font-black text-blue-600 mb-2">
+                      <div className="text-3xl sm:text-4xl font-black text-blue-600 mb-2">
                         {(averageRating || product.rating).toFixed(1)}
                       </div>
                       <div className="flex justify-center gap-1 mb-3">
@@ -480,8 +480,8 @@ const ProductDetails = () => {
                   <Gift className="h-6 w-6 text-pink-300" />
                   <span className="bg-white/20 px-3 py-1 rounded-full text-xs sm:text-sm">پیشنهاد ویژه</span>
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-bold mb-3">فروش ویژه پایان فصل</h3>
-                <p className="text-sm sm:text-lg text-purple-100 mb-6">تا 50% تخفیف روی تمام محصولات</p>
+                <h3 className="text-xl sm:text-2xl font-bold mb-3">فروش ویژه پایان فصل</h3>
+                <p className="text-xs sm:text-sm text-purple-100 mb-6">تا 50% تخفیف روی تمام محصولات</p>
                 <Button className="bg-white text-purple-600 hover:bg-gray-100 font-bold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm">
                   مشاهده تخفیف‌ها
                 </Button>
@@ -492,13 +492,13 @@ const ProductDetails = () => {
             <div className="space-y-6">
               <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Zap className="h-8 w-8 mb-3" />
-                <h4 className="font-semibold sm:font-bold text-base sm:text-lg mb-1">ارسال رایگان</h4>
+                <h4 className="font-bold text-sm sm:text-base mb-1">ارسال رایگان</h4>
                 <p className="text-xs sm:text-sm text-emerald-100">خرید بالای 500 هزار تومان</p>
               </div>
               
               <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Star className="h-8 w-8 mb-3" />
-                <h4 className="font-semibold sm:font-bold text-base sm:text-lg mb-1">امتیاز و جایزه</h4>
+                <h4 className="font-bold text-sm sm:text-base mb-1">امتیاز و جایزه</h4>
                 <p className="text-xs sm:text-sm text-amber-100">با ثبت دیدگاه امتیاز بگیرید</p>
               </div>
             </div>
@@ -515,7 +515,7 @@ const ProductDetails = () => {
           {/* Related Products — fetched from /api/Product/products/search/category */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800">محصولات مشابه</h2>
+              <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
               <Link 
                 to={`/category/${product.category}`} 
                 className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
