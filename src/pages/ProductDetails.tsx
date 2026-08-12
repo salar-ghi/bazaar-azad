@@ -194,118 +194,139 @@ const ProductDetails = () => {
             <span className="text-gray-900 font-medium truncate">{product.name}</span>
           </div>
 
-          {/* Main Product Section - Pinterest Style Card */}
-          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-gray-200">
-              {/* Image Section */}
-              <div className="lg:col-span-5 relative p-4 md:p-5 bg-gradient-to-b from-gray-50/80 to-white">
+          {/* Main Product Section — premium glassy hero card */}
+          <div className="relative mb-8">
+            {/* Ambient glow */}
+            <div className="pointer-events-none absolute -inset-x-6 -top-8 h-40 bg-gradient-to-l from-primary/15 via-secondary/10 to-transparent blur-3xl rounded-full" />
 
-                <ProductImageSection product={product} />
-                
-                {/* Floating Actions */}
-                <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                  <button
-                    aria-label="افزودن به علاقه‌مندی"
-                    onClick={handleToggleWishlist}
-                    className={`p-3 rounded-full backdrop-blur-sm transition-all duration-300 ${
-                      isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
-                    }`}
-                  >
-                    <Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
-                  </button>
-                  <button
-                    aria-label="اشتراک‌گذاری"
-                    onClick={handleShare}
-                    className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300"
-                  >
-                    <Share2 className="h-5 w-5" />
-                  </button>
-                </div>
-                
-                {/* Badges */}
-                <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
-                  {product.isNew && (
-                    <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0 px-4 py-1.5 text-sm">
-                      <Sparkles className="h-4 w-4 ml-1" />
-                      جدید
-                    </Badge>
-                  )}
-                  {product.discountPercentage && (
-                    <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 px-4 py-1.5 text-sm">
-                      {product.discountPercentage}% تخفیف
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              
-              {/* Info Section */}
-              <div className="lg:col-span-4 p-5 md:p-8 bg-white">
-                {/* Category & Brand */}
-                <div className="flex items-center gap-3 mb-4">
-                  <Link to={`/category/${product.category}`} className="text-xs sm:text-sm text-primary font-medium hover:underline">
-                    {categoryName}
-                  </Link>
-                  {product.brand && (
-                    <>
-                      <span className="text-gray-300">|</span>
-                      <span className="text-xs sm:text-sm text-gray-600">{product.brand}</span>
-                    </>
-                  )}
-                </div>
-                
-                {/* Product Name */}
-                <h1 className="text-lg sm:text-2xl font-semibold sm:font-bold text-gray-900 leading-relaxed mb-4">
-                  {product.name}
-                </h1>
-                
-                {/* Rating Summary */}
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star 
-                        key={star} 
-                        className={`h-4 w-4 sm:h-5 sm:w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
-                      />
-                    ))}
+            <div className="relative bg-white/90 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_-24px_rgba(15,23,42,0.28)] ring-1 ring-black/5 overflow-hidden border border-gray-200/80">
+              {/* Top accent line */}
+              <div className="h-1 w-full bg-gradient-to-l from-primary via-secondary to-accent" />
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-gray-200/80">
+                {/* Image Section */}
+                <div className="lg:col-span-5 relative p-4 md:p-5 bg-gradient-to-b from-gray-50/80 to-white">
+
+                  <ProductImageSection product={product} />
+
+                  {/* Floating Actions */}
+                  <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+                    <button
+                      aria-label="افزودن به علاقه‌مندی"
+                      onClick={handleToggleWishlist}
+                      className={`p-2.5 rounded-full shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-all duration-300 hover:scale-110 ${
+                        isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
+                      }`}
+                    >
+                      <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      aria-label="اشتراک‌گذاری"
+                      onClick={handleShare}
+                      className="p-2.5 rounded-full bg-white/90 shadow-md ring-1 ring-black/5 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300 hover:scale-110"
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <span className="text-base sm:text-lg font-semibold sm:font-bold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
-                  <span className="text-xs sm:text-sm text-gray-500">({reviews.length} دیدگاه)</span>
+
+                  {/* Badges */}
+                  <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
+                    {product.isNew && (
+                      <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0 px-3 py-1 text-[10px] sm:text-xs shadow-sm">
+                        <Sparkles className="h-3 w-3 ml-1" />
+                        جدید
+                      </Badge>
+                    )}
+                    {product.discountPercentage && (
+                      <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 px-3 py-1 text-[10px] sm:text-xs shadow-sm">
+                        {product.discountPercentage}% تخفیف
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-                
-                {/* Key Features (from backend attributes) */}
-                {keyFeatures.length > 0 && (
-                  <div className="space-y-3 mb-4 rounded-2xl border border-gray-200 bg-gray-50/70 shadow-sm p-4">
-                    <h3 className="text-sm sm:text-base font-medium sm:font-semibold text-gray-800 flex items-center gap-2">
-                      <Check className="h-5 w-5 text-green-500" />
-                      ویژگی‌های کلیدی
-                    </h3>
-                    <div className="grid grid-cols-1 gap-2">
-                      {keyFeatures.map(([key, value]) => (
-                        <div key={key} className="flex items-start gap-2 text-xs sm:text-sm">
-                          <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
-                          <span className="text-gray-400">{key}:</span>
-                          <span className="font-normal sm:font-medium text-gray-800">{String(value)}</span>
-                        </div>
+
+                {/* Info Section */}
+                <div className="lg:col-span-4 p-5 md:p-6 bg-white">
+                  {/* Category & Brand */}
+                  <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    <Link
+                      to={`/category/${product.category}`}
+                      className="text-[10px] sm:text-[11px] font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1 hover:bg-primary/15 transition-colors"
+                    >
+                      {categoryName}
+                    </Link>
+                    {product.brand && (
+                      <span className="text-[10px] sm:text-[11px] text-gray-600 bg-gray-100 rounded-full px-2.5 py-1">
+                        {product.brand}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Product Name */}
+                  <h1 className="text-base sm:text-lg font-semibold text-gray-900 leading-relaxed mb-3">
+                    {product.name}
+                  </h1>
+
+                  {/* Rating Summary */}
+                  <div className="flex items-center gap-2.5 mb-5 rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2 w-fit">
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star 
+                          key={star} 
+                          className={`h-3.5 w-3.5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
+                        />
                       ))}
                     </div>
+                    <span className="text-xs sm:text-sm font-semibold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
+                    <span className="text-[10px] sm:text-[11px] text-gray-500">({reviews.length} دیدگاه)</span>
                   </div>
-                )}
 
-                {/* Show all features & attributes */}
-                {totalSpecCount > 0 && (
-                  <div className="mb-6">
-                    <ProductFeaturesDialog product={product} count={totalSpecCount} />
-                  </div>
-                )}
+                  {/* Key Features (from backend attributes) */}
+                  {keyFeatures.length > 0 && (
+                    <div className="space-y-2.5 mb-3 rounded-2xl border border-gray-200 bg-gradient-to-b from-gray-50/80 to-white shadow-sm p-3.5">
+                      <h3 className="text-[11px] sm:text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                        <Check className="h-3.5 w-3.5 text-green-500" />
+                        ویژگی‌های کلیدی
+                      </h3>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {keyFeatures.map(([key, value]) => (
+                          <div key={key} className="flex items-start gap-2 text-[11px] sm:text-xs">
+                            <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5 shrink-0"></div>
+                            <span className="text-gray-400">{key}:</span>
+                            <span className="font-medium text-gray-800">{String(value)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                {/* Short description */}
-                {product.description && (
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-4">
-                    {product.description}
-                  </p>
-                )}
+                  {/* Jump to the specifications tab (no dialog) */}
+                  {totalSpecCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={goToSpecs}
+                      className="w-full mb-5 flex items-center justify-between rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md hover:bg-gray-50 transition px-3.5 py-2.5"
+                    >
+                      <span className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-gray-800">
+                        <ListChecks className="h-3.5 w-3.5 text-primary" />
+                        مشاهده همه ویژگی‌ها و مشخصات
+                      </span>
+                      <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-gray-500">
+                        {totalSpecCount} مورد
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </span>
+                    </button>
+                  )}
 
-              </div>
+                  {/* Short description */}
+                  {product.description && (
+                    <p className="text-[11px] sm:text-xs text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-3.5">
+                      {product.description}
+                    </p>
+                  )}
+
+                </div>
+
               
               {/* Purchase Box */}
               <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/80 to-white p-4 md:p-6">
