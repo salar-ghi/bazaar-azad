@@ -327,13 +327,14 @@ const ProductDetails = () => {
 
                 </div>
 
-              
-              {/* Purchase Box */}
-              <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/80 to-white p-4 md:p-6">
-                <ProductPurchaseBox product={product} />
+                {/* Purchase Box */}
+                <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/70 to-white p-4 md:p-5">
+                  <ProductPurchaseBox product={product} />
+                </div>
               </div>
             </div>
           </div>
+
 
           {/* Trust Badges - Pinterest Style */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
