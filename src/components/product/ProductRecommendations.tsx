@@ -115,7 +115,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     // Sort by score and take top 8
     return result
       .sort((a, b) => b.score - a.score)
-      .slice(0, 8);
+      .slice(0, 10);
   }, [currentProductId, currentCategory, currentBrand, wishlistItems, viewedProducts, productsPool]);
 
   // Recently viewed products (excluding current)
@@ -154,7 +154,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     return (
       <Link
         to={`/product/${product.id}`}
-        className="group relative bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+        className="group relative bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.15)] ring-1 ring-black/5 hover:ring-primary/30 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
       >
         {/* Image */}
         <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
@@ -169,9 +169,9 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
 
           {/* Reason badge */}
           {reason && (
-            <div className="absolute top-3 right-3">
-              <Badge className="bg-gradient-to-r from-primary to-primary/80 text-white border-0 text-[10px] sm:text-xs">
-                <Sparkles className="w-3 h-3 ml-1" />
+            <div className="absolute top-2 right-2">
+              <Badge className="bg-gradient-to-r from-primary to-primary/80 text-white border-0 text-[9px] sm:text-[10px] px-1.5 py-0.5">
+                <Sparkles className="w-2.5 h-2.5 ml-1" />
                 {reason}
               </Badge>
             </div>
@@ -179,46 +179,46 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
 
           {/* Discount badge */}
           {product.discountPercentage && (
-            <Badge className="absolute top-3 left-3 bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 text-[10px] sm:text-xs">
+            <Badge className="absolute top-2 left-2 bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 text-[9px] sm:text-[10px] px-1.5 py-0.5">
               {product.discountPercentage}٪
             </Badge>
           )}
 
           {/* Action buttons */}
-          <div className="absolute bottom-3 left-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-300">
+          <div className="absolute bottom-2 left-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-300">
             <Button
               size="sm"
-              className="flex-1 bg-white/95 dark:bg-slate-800/95 text-slate-900 dark:text-white hover:bg-white backdrop-blur-sm rounded-xl text-xs sm:text-sm"
+              className="flex-1 h-8 bg-white/95 dark:bg-slate-800/95 text-slate-900 dark:text-white hover:bg-white backdrop-blur-sm rounded-lg text-[10px] sm:text-[11px]"
               onClick={(e) => handleAddToCart(product, e)}
             >
-              <ShoppingCart className="w-4 h-4 ml-1" />
+              <ShoppingCart className="w-3.5 h-3.5 ml-1" />
               خرید
             </Button>
             <Button
               size="icon"
               variant="secondary"
               className={cn(
-                'w-10 h-10 rounded-xl backdrop-blur-sm',
+                'w-8 h-8 rounded-lg backdrop-blur-sm',
                 inWishlist
                   ? 'bg-red-500 text-white hover:bg-red-600'
                   : 'bg-white/95 dark:bg-slate-800/95 hover:bg-white'
               )}
               onClick={(e) => handleToggleWishlist(product, e)}
             >
-              <Heart className={cn('w-4 h-4', inWishlist && 'fill-current')} />
+              <Heart className={cn('w-3.5 h-3.5', inWishlist && 'fill-current')} />
             </Button>
           </div>
         </div>
 
         {/* Content */}
-        <div className="p-4 space-y-2">
-          <h4 className="font-semibold sm:font-bold text-xs sm:text-sm text-slate-800 dark:text-white line-clamp-2 leading-relaxed group-hover:text-primary transition-colors">
+        <div className="p-2.5 space-y-1.5">
+          <h4 className="font-medium text-[10px] sm:text-[11px] text-slate-800 dark:text-white line-clamp-2 leading-relaxed group-hover:text-primary transition-colors">
             {product.name}
           </h4>
 
           <div className="flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-            <span className="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-300">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+            <span className="text-[9px] sm:text-[10px] font-semibold text-slate-700 dark:text-slate-300">
               {product.rating}
             </span>
           </div>
@@ -226,13 +226,13 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
           <div className="flex items-end justify-between pt-1">
             <div className="space-y-0.5">
               {product.originalPrice && product.originalPrice > product.price && (
-                <span className="text-[10px] sm:text-xs text-slate-400 line-through block">
+                <span className="text-[9px] sm:text-[10px] text-slate-400 line-through block">
                   {formatPrice(product.originalPrice)}
                 </span>
               )}
-              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+              <span className="text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white">
                 {formatPrice(product.discountPrice || product.price)}
-                <span className="text-[10px] sm:text-xs font-normal text-slate-500 mr-1">تومان</span>
+                <span className="text-[9px] sm:text-[10px] font-normal text-slate-500 mr-1">تومان</span>
               </span>
             </div>
           </div>
@@ -252,18 +252,18 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-gradient-to-l from-primary/5 to-secondary/5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-800">پیشنهادات ویژه برای شما</h3>
-                <p className="text-xs sm:text-sm text-slate-500">بر اساس علاقه‌مندی‌ها و بازدیدهای شما</p>
+                <h3 className="text-xs sm:text-sm font-bold text-slate-800">پیشنهادات ویژه برای شما</h3>
+                <p className="text-[10px] sm:text-[11px] text-slate-500">بر اساس علاقه‌مندی‌ها و بازدیدهای شما</p>
               </div>
             </div>
           </div>
 
           <div className="p-4 sm:p-6">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {recommendations.map(({ product, reason }) => (
                 <ProductCard key={product.id} product={product} reason={reason} />
               ))}
@@ -277,18 +277,18 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
           <div className="p-4 sm:p-6 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center">
-                <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center">
+                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-800">بازدیدهای اخیر شما</h3>
-                <p className="text-xs sm:text-sm text-slate-500">محصولاتی که اخیراً مشاهده کردید</p>
+                <h3 className="text-xs sm:text-sm font-bold text-slate-800">بازدیدهای اخیر شما</h3>
+                <p className="text-[10px] sm:text-[11px] text-slate-500">محصولاتی که اخیراً مشاهده کردید</p>
               </div>
             </div>
           </div>
 
           <div className="p-4 sm:p-6">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3">
               {recentlyViewed.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
