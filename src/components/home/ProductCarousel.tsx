@@ -23,6 +23,8 @@ interface ProductCarouselProps {
   viewAllLink: string;
   products: Product[];
   variant?: 'default' | 'special';
+  /** Narrower cards, used on the product detail page */
+  compact?: boolean;
 }
 
 const ProductCarousel: React.FC<ProductCarouselProps> = ({
@@ -30,6 +32,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
   viewAllLink,
   products,
   variant = 'default',
+  compact = false,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +119,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
         >
           <div className="flex gap-4 min-w-max pb-4 px-2">
             {products.map(product => (
-              <div key={product.id} className="min-w-[250px] max-w-[250px] md:min-w-[270px] md:max-w-[270px]">
+              <div key={product.id} className={cn('min-w-[250px] max-w-[250px] md:min-w-[270px] md:max-w-[270px]', compact && 'min-w-[170px] max-w-[170px] md:min-w-[190px] md:max-w-[190px]')}>
                 <ProductCard product={product} variant={variant} />
               </div>
             ))}

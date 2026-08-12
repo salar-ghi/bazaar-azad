@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
   Truck, Shield, RotateCcw, Gift, Zap, Star, 
-  Heart, Share2, ChevronLeft, Check, ListChecks,
+  Heart, Share2, ChevronLeft, Check, ListChecks, ChevronDown,
   MessageCircle, Package, Clock, Sparkles, BookOpen
 } from 'lucide-react';
+
 
 
 import Navbar from '@/components/layout/Navbar';
@@ -19,7 +20,7 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
-import ProductFeaturesDialog from '@/components/product/ProductFeaturesDialog';
+
 
 import ProductRecommendations from '@/components/product/ProductRecommendations';
 import SEO from '@/components/seo/SEO';
@@ -55,6 +56,17 @@ const ProductDetails = () => {
   const { addToHistory } = useBrowsingHistoryStore();
   const wishlistItems = useWishlistStore(state => state.items);
   const toggleWishlist = useWishlistStore(state => state.toggleItem);
+  const [activeTab, setActiveTab] = useState('description');
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // "Show all attributes" jumps to the specs tab instead of opening a dialog.
+  const goToSpecs = () => {
+    setActiveTab('specs');
+    requestAnimationFrame(() => {
+      tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
 
   // Fetch live product from backend; fall back to local mock if unavailable.
   const { data: fullData } = useProductData(id);
@@ -182,171 +194,193 @@ const ProductDetails = () => {
             <span className="text-gray-900 font-medium truncate">{product.name}</span>
           </div>
 
-          {/* Main Product Section - Pinterest Style Card */}
-          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-gray-200">
-              {/* Image Section */}
-              <div className="lg:col-span-5 relative p-4 md:p-5 bg-gradient-to-b from-gray-50/80 to-white">
+          {/* Main Product Section — premium glassy hero card */}
+          <div className="relative mb-8">
+            {/* Ambient glow */}
+            <div className="pointer-events-none absolute -inset-x-6 -top-8 h-40 bg-gradient-to-l from-primary/15 via-secondary/10 to-transparent blur-3xl rounded-full" />
 
-                <ProductImageSection product={product} />
-                
-                {/* Floating Actions */}
-                <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                  <button
-                    aria-label="افزودن به علاقه‌مندی"
-                    onClick={handleToggleWishlist}
-                    className={`p-3 rounded-full backdrop-blur-sm transition-all duration-300 ${
-                      isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
-                    }`}
-                  >
-                    <Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
-                  </button>
-                  <button
-                    aria-label="اشتراک‌گذاری"
-                    onClick={handleShare}
-                    className="p-3 rounded-full bg-white/90 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300"
-                  >
-                    <Share2 className="h-5 w-5" />
-                  </button>
-                </div>
-                
-                {/* Badges */}
-                <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
-                  {product.isNew && (
-                    <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0 px-4 py-1.5 text-sm">
-                      <Sparkles className="h-4 w-4 ml-1" />
-                      جدید
-                    </Badge>
-                  )}
-                  {product.discountPercentage && (
-                    <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 px-4 py-1.5 text-sm">
-                      {product.discountPercentage}% تخفیف
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              
-              {/* Info Section */}
-              <div className="lg:col-span-4 p-5 md:p-8 bg-white">
-                {/* Category & Brand */}
-                <div className="flex items-center gap-3 mb-4">
-                  <Link to={`/category/${product.category}`} className="text-xs sm:text-sm text-primary font-medium hover:underline">
-                    {categoryName}
-                  </Link>
-                  {product.brand && (
-                    <>
-                      <span className="text-gray-300">|</span>
-                      <span className="text-xs sm:text-sm text-gray-600">{product.brand}</span>
-                    </>
-                  )}
-                </div>
-                
-                {/* Product Name */}
-                <h1 className="text-lg sm:text-2xl font-semibold sm:font-bold text-gray-900 leading-relaxed mb-4">
-                  {product.name}
-                </h1>
-                
-                {/* Rating Summary */}
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star 
-                        key={star} 
-                        className={`h-4 w-4 sm:h-5 sm:w-5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
-                      />
-                    ))}
+            <div className="relative bg-white/90 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_-24px_rgba(15,23,42,0.28)] ring-1 ring-black/5 overflow-hidden border border-gray-200/80">
+              {/* Top accent line */}
+              <div className="h-1 w-full bg-gradient-to-l from-primary via-secondary to-accent" />
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-gray-200/80">
+                {/* Image Section */}
+                <div className="lg:col-span-5 relative p-4 md:p-5 bg-gradient-to-b from-gray-50/80 to-white">
+
+                  <ProductImageSection product={product} />
+
+                  {/* Floating Actions */}
+                  <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+                    <button
+                      aria-label="افزودن به علاقه‌مندی"
+                      onClick={handleToggleWishlist}
+                      className={`p-2.5 rounded-full shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-all duration-300 hover:scale-110 ${
+                        isLiked ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-red-50 hover:text-red-500'
+                      }`}
+                    >
+                      <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
+                    </button>
+                    <button
+                      aria-label="اشتراک‌گذاری"
+                      onClick={handleShare}
+                      className="p-2.5 rounded-full bg-white/90 shadow-md ring-1 ring-black/5 backdrop-blur-sm text-gray-600 hover:bg-blue-50 hover:text-blue-500 transition-all duration-300 hover:scale-110"
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <span className="text-base sm:text-lg font-semibold sm:font-bold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
-                  <span className="text-xs sm:text-sm text-gray-500">({reviews.length} دیدگاه)</span>
+
+                  {/* Badges */}
+                  <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
+                    {product.isNew && (
+                      <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0 px-3 py-1 text-[10px] sm:text-xs shadow-sm">
+                        <Sparkles className="h-3 w-3 ml-1" />
+                        جدید
+                      </Badge>
+                    )}
+                    {product.discountPercentage && (
+                      <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 px-3 py-1 text-[10px] sm:text-xs shadow-sm">
+                        {product.discountPercentage}% تخفیف
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-                
-                {/* Key Features (from backend attributes) */}
-                {keyFeatures.length > 0 && (
-                  <div className="space-y-3 mb-4 rounded-2xl border border-gray-200 bg-gray-50/70 shadow-sm p-4">
-                    <h3 className="text-sm sm:text-base font-medium sm:font-semibold text-gray-800 flex items-center gap-2">
-                      <Check className="h-5 w-5 text-green-500" />
-                      ویژگی‌های کلیدی
-                    </h3>
-                    <div className="grid grid-cols-1 gap-2">
-                      {keyFeatures.map(([key, value]) => (
-                        <div key={key} className="flex items-start gap-2 text-xs sm:text-sm">
-                          <div className="w-2 h-2 bg-primary rounded-full mt-1.5 shrink-0"></div>
-                          <span className="text-gray-400">{key}:</span>
-                          <span className="font-normal sm:font-medium text-gray-800">{String(value)}</span>
-                        </div>
+
+                {/* Info Section */}
+                <div className="lg:col-span-4 p-5 md:p-6 bg-white">
+                  {/* Category & Brand */}
+                  <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    <Link
+                      to={`/category/${product.category}`}
+                      className="text-[10px] sm:text-[11px] font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1 hover:bg-primary/15 transition-colors"
+                    >
+                      {categoryName}
+                    </Link>
+                    {product.brand && (
+                      <span className="text-[10px] sm:text-[11px] text-gray-600 bg-gray-100 rounded-full px-2.5 py-1">
+                        {product.brand}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Product Name */}
+                  <h1 className="text-base sm:text-lg font-semibold text-gray-900 leading-relaxed mb-3">
+                    {product.name}
+                  </h1>
+
+                  {/* Rating Summary */}
+                  <div className="flex items-center gap-2.5 mb-5 rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2 w-fit">
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star 
+                          key={star} 
+                          className={`h-3.5 w-3.5 ${star <= Math.round(averageRating || product.rating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200'}`} 
+                        />
                       ))}
                     </div>
+                    <span className="text-xs sm:text-sm font-semibold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
+                    <span className="text-[10px] sm:text-[11px] text-gray-500">({reviews.length} دیدگاه)</span>
                   </div>
-                )}
 
-                {/* Show all features & attributes */}
-                {totalSpecCount > 0 && (
-                  <div className="mb-6">
-                    <ProductFeaturesDialog product={product} count={totalSpecCount} />
-                  </div>
-                )}
+                  {/* Key Features (from backend attributes) */}
+                  {keyFeatures.length > 0 && (
+                    <div className="space-y-2.5 mb-3 rounded-2xl border border-gray-200 bg-gradient-to-b from-gray-50/80 to-white shadow-sm p-3.5">
+                      <h3 className="text-[11px] sm:text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                        <Check className="h-3.5 w-3.5 text-green-500" />
+                        ویژگی‌های کلیدی
+                      </h3>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {keyFeatures.map(([key, value]) => (
+                          <div key={key} className="flex items-start gap-2 text-[11px] sm:text-xs">
+                            <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5 shrink-0"></div>
+                            <span className="text-gray-400">{key}:</span>
+                            <span className="font-medium text-gray-800">{String(value)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                {/* Short description */}
-                {product.description && (
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-4">
-                    {product.description}
-                  </p>
-                )}
+                  {/* Jump to the specifications tab (no dialog) */}
+                  {totalSpecCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={goToSpecs}
+                      className="w-full mb-5 flex items-center justify-between rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md hover:bg-gray-50 transition px-3.5 py-2.5"
+                    >
+                      <span className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-gray-800">
+                        <ListChecks className="h-3.5 w-3.5 text-primary" />
+                        مشاهده همه ویژگی‌ها و مشخصات
+                      </span>
+                      <span className="flex items-center gap-1 text-[10px] sm:text-[11px] text-gray-500">
+                        {totalSpecCount} مورد
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </span>
+                    </button>
+                  )}
 
-              </div>
-              
-              {/* Purchase Box */}
-              <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/80 to-white p-4 md:p-6">
-                <ProductPurchaseBox product={product} />
+                  {/* Short description */}
+                  {product.description && (
+                    <p className="text-[11px] sm:text-xs text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-3.5">
+                      {product.description}
+                    </p>
+                  )}
+
+                </div>
+
+                {/* Purchase Box */}
+                <div className="lg:col-span-3 bg-gradient-to-br from-gray-100/70 to-white p-4 md:p-5">
+                  <ProductPurchaseBox product={product} />
+                </div>
               </div>
             </div>
           </div>
 
+
           {/* Trust Badges - Pinterest Style */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
-                <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-3">
+                <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ارسال سریع</h4>
-              <p className="text-xs sm:text-sm text-gray-500">تحویل در کمتر از 24 ساعت</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">ارسال سریع</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">تحویل در کمتر از 24 ساعت</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
-                <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mb-3">
+                <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">گارانتی اصالت</h4>
-              <p className="text-xs sm:text-sm text-gray-500">ضمانت اصل بودن کالا</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">گارانتی اصالت</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">ضمانت اصل بودن کالا</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
-                <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center mb-3">
+                <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">ضمانت بازگشت</h4>
-              <p className="text-xs sm:text-sm text-gray-500">7 روز ضمانت بازگشت</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">ضمانت بازگشت</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">7 روز ضمانت بازگشت</p>
             </div>
-            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
-                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-3">
+                <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-1">پشتیبانی 24/7</h4>
-              <p className="text-xs sm:text-sm text-gray-500">پاسخگویی شبانه‌روزی</p>
+              <h4 className="text-[11px] sm:text-xs font-semibold text-gray-800 mb-1">پشتیبانی 24/7</h4>
+              <p className="text-[10px] sm:text-[11px] text-gray-500">پاسخگویی شبانه‌روزی</p>
             </div>
           </div>
           
           {/* Product Details Tabs - Pinterest Card Style */}
-          <div className="bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
-            <Tabs defaultValue="description" className="w-full" dir='rtl'>
+          <div ref={tabsRef} className="scroll-mt-4 bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
-                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <BookOpen className="h-4 w-4" />
                   معرفی محصول
                 </TabsTrigger>
-                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="specs" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <ListChecks className="h-4 w-4" />
                   مشخصات فنی
                 </TabsTrigger>
-                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-6 py-2 sm:py-3 gap-2 text-xs sm:text-sm">
+                <TabsTrigger value="reviews" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <MessageCircle className="h-4 w-4" />
                   دیدگاه‌ها ({reviews.length})
                 </TabsTrigger>
@@ -356,7 +390,7 @@ const ProductDetails = () => {
               <TabsContent value="description" className="p-4 md:p-8">
                 <div className="space-y-6" dir="rtl">
                   {product.description ? (
-                    <p className="text-gray-700 leading-loose whitespace-pre-line text-sm sm:text-base">
+                    <p className="text-gray-700 leading-loose whitespace-pre-line text-xs sm:text-sm">
                       {product.description}
                     </p>
                   ) : (
@@ -365,13 +399,13 @@ const ProductDetails = () => {
 
                   {(product.features?.length ?? 0) > 0 && (
                     <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-4 sm:p-5">
-                      <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-800 mb-4 flex items-center gap-2">
+                      <h4 className="text-xs sm:text-sm font-bold text-gray-800 mb-4 flex items-center gap-2">
                         <Check className="h-5 w-5 text-green-500" />
                         ویژگی‌ها
                       </h4>
                       <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {product.features!.map((f, i) => (
-                          <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-gray-700">
+                          <li key={i} className="flex items-start gap-2 text-[11px] sm:text-xs text-gray-700">
                             <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                             {f}
                           </li>
@@ -395,7 +429,7 @@ const ProductDetails = () => {
                   {/* Rating Summary */}
                   <div className="lg:col-span-1">
                     <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 sm:p-6 text-center border border-blue-100">
-                      <div className="text-4xl sm:text-5xl font-black text-blue-600 mb-2">
+                      <div className="text-3xl sm:text-4xl font-black text-blue-600 mb-2">
                         {(averageRating || product.rating).toFixed(1)}
                       </div>
                       <div className="flex justify-center gap-1 mb-3">
@@ -446,8 +480,8 @@ const ProductDetails = () => {
                   <Gift className="h-6 w-6 text-pink-300" />
                   <span className="bg-white/20 px-3 py-1 rounded-full text-xs sm:text-sm">پیشنهاد ویژه</span>
                 </div>
-                <h3 className="text-2xl sm:text-3xl font-bold mb-3">فروش ویژه پایان فصل</h3>
-                <p className="text-sm sm:text-lg text-purple-100 mb-6">تا 50% تخفیف روی تمام محصولات</p>
+                <h3 className="text-xl sm:text-2xl font-bold mb-3">فروش ویژه پایان فصل</h3>
+                <p className="text-xs sm:text-sm text-purple-100 mb-6">تا 50% تخفیف روی تمام محصولات</p>
                 <Button className="bg-white text-purple-600 hover:bg-gray-100 font-bold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm">
                   مشاهده تخفیف‌ها
                 </Button>
@@ -458,13 +492,13 @@ const ProductDetails = () => {
             <div className="space-y-6">
               <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Zap className="h-8 w-8 mb-3" />
-                <h4 className="font-semibold sm:font-bold text-base sm:text-lg mb-1">ارسال رایگان</h4>
+                <h4 className="font-bold text-sm sm:text-base mb-1">ارسال رایگان</h4>
                 <p className="text-xs sm:text-sm text-emerald-100">خرید بالای 500 هزار تومان</p>
               </div>
               
               <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Star className="h-8 w-8 mb-3" />
-                <h4 className="font-semibold sm:font-bold text-base sm:text-lg mb-1">امتیاز و جایزه</h4>
+                <h4 className="font-bold text-sm sm:text-base mb-1">امتیاز و جایزه</h4>
                 <p className="text-xs sm:text-sm text-amber-100">با ثبت دیدگاه امتیاز بگیرید</p>
               </div>
             </div>
@@ -481,7 +515,7 @@ const ProductDetails = () => {
           {/* Related Products — fetched from /api/Product/products/search/category */}
           <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800">محصولات مشابه</h2>
+              <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
               <Link 
                 to={`/category/${product.category}`} 
                 className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
@@ -491,6 +525,7 @@ const ProductDetails = () => {
               </Link>
             </div>
             <ProductCarousel 
+              compact
               title="" 
               viewAllLink={`/category/${product.category}`}
               products={(

@@ -7,9 +7,11 @@ interface ProductImageGalleryProps {
   mainImage: string;
   productName: string;
   additionalImages?: string[];
+  /** Opens the fullscreen lightbox at the given image index */
+  onImageClick?: (index: number) => void;
 }
 
-const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: ProductImageGalleryProps) => {
+const ProductImageGallery = ({ mainImage, productName, additionalImages = [], onImageClick }: ProductImageGalleryProps) => {
   const [selectedImage, setSelectedImage] = useState(0);
 
   // Build a de-duplicated list of real images. Placeholders are dropped so a
@@ -27,8 +29,11 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: 
   }, [images]);
 
   return (
-    <div className="space-y-5">
-      <div className="aspect-square rounded-2xl overflow-hidden bg-card border border-border shadow-md ring-1 ring-black/5 hover:shadow-lg transition-shadow duration-300">
+    <div className="space-y-4">
+      <div
+        className="aspect-square rounded-2xl overflow-hidden bg-card border border-border shadow-md ring-1 ring-black/5 hover:shadow-lg transition-shadow duration-300 cursor-zoom-in"
+        onClick={() => onImageClick?.(Math.min(selectedImage, images.length - 1))}
+      >
         <img
           src={images[Math.min(selectedImage, images.length - 1)]}
           alt={productName}
@@ -39,6 +44,7 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [] }: 
           }}
         />
       </div>
+
 
       {images.length > 1 && (
         <Carousel className="w-full">
