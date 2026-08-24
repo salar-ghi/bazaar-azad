@@ -1,0 +1,116 @@
+import {
+  addBasketItem,
+  clearBasket as apiClearBasket,
+  fetchBasket,
+  removeBasketItem,
+  updateBasketItemQuantity,
+  type ApiBasket,
+  type ApiBasketItem,
+} from '@/lib/api';
+import { toImageSrc } from '@/lib/base64';
+import type { Product } from '@/types/product';
+
+const GUEST_BASKET_KEY = 'shophub-guest-basket-id';
+
+export interface BasketItem extends Product {
+  quantity: number;
+  basketItemId?: number;
+  unitPrice?: number;
+}
+
+export type BasketOwner = string | number | null | undefined;
+
+function getBrowserCryptoId() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function getGuestBasketId(): string {
+  if (typeof window === 'undefined') return 'guest-server-render';
+  const existing = window.localStorage.getItem(GUEST_BASKET_KEY);
+  if (existing) return existing;
+  const id = `guest-${getBrowserCryptoId()}`;
+  window.localStorage.setItem(GUEST_BASKET_KEY, id);
+  return id;
+}
+
+export function getBasketOwnerId(userId?: BasketOwner): string {
+  const normalized = userId == null ? '' : String(userId).trim();
+  return normalized || getGuestBasketId();
+}
+
+function pickProductImage(item: ApiBasketItem & Record<string, any>): string {
+  const product = item.product ?? {};
+  return toImageSrc(
+    item.imageBase64 ?? item.imageUrl ?? product.coverImage ?? product.imageBase64 ?? product.imageUrl ?? product.image,
+    item.mimeType ?? product.mimeType ?? 'image/png',
+  );
+}
+
+export function mapApiBasketItem(item: ApiBasketItem & Record<string, any>): BasketItem {
+  const product = item.product ?? {};
+  const unitPrice = Number(item.unitPrice ?? item.price ?? product.discountPrice ?? product.price ?? 0);
+  const price = Number(product.price ?? item.price ?? item.unitPrice ?? unitPrice);
+
+  return {
+    id: Number(item.productId ?? product.id),
+    basketItemId: item.id == null ? undefined : Number(item.id),
+    name: String(item.productName ?? item.name ?? product.name ?? ''),
+    price,
+    discountPrice: product.discountPrice ?? (unitPrice && unitPrice !== price ? unitPrice : undefined),
+    image: pickProductImage(item),
+    rating: Number(product.rating ?? 0),
+    reviewCount: product.reviewCount,
+    category: String(product.category ?? product.categoryName ?? item.category ?? ''),
+    categoryId: product.categoryId,
+    isFavorite: product.isFavorite,
+    isNew: product.isNew,
+    badge: product.badge,
+    description: product.description,
+    features: product.features,
+    specifications: product.specifications,
+    brand: product.brand ?? product.brandName,
+    supplierName: product.supplierName,
+    stockQuantity: product.stockQuantity ?? product.stock?.quantity,
+    availability: product.availability,
+    quantity: Number(item.quantity ?? 0),
+    unitPrice,
+  };
+}
+
+export function mapApiBasket(basket: ApiBasket): BasketItem[] {
+  return (basket.items ?? []).map((item) => mapApiBasketItem(item)).filter((item) => item.id > 0 && item.quantity > 0);
+}
+
+export async function loadBasket(owner: BasketOwner, signal?: AbortSignal): Promise<BasketItem[]> {
+  const basket = await fetchBasket(getBasketOwnerId(owner), signal);
+  return mapApiBasket(basket);
+}
+
+export async function addItemToBasket(owner: BasketOwner, product: Product, quantity = 1): Promise<BasketItem[]> {
+  const ownerId = getBasketOwnerId(owner);
+  await addBasketItem(ownerId, { productId: product.id, quantity });
+  return loadBasket(ownerId);
+}
+
+export async function setBasketItemQuantity(owner: BasketOwner, productId: number, quantity: number): Promise<BasketItem[]> {
+  const ownerId = getBasketOwnerId(owner);
+  if (quantity <= 0) {
+    await removeBasketItem(ownerId, productId);
+  } else {
+    await updateBasketItemQuantity(ownerId, { productId, quantity });
+  }
+  return loadBasket(ownerId);
+}
+
+export async function removeItemFromBasket(owner: BasketOwner, productId: number): Promise<BasketItem[]> {
+  const ownerId = getBasketOwnerId(owner);
+  await removeBasketItem(ownerId, productId);
+  return loadBasket(ownerId);
+}
+
+export async function clearServerBasket(owner: BasketOwner): Promise<void> {
+  await apiClearBasket(getBasketOwnerId(owner));
+}
