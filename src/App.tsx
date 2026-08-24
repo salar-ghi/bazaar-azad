@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -31,8 +32,22 @@ import MobilePage from "./pages/MobilePage";
 import LaptopPage from "./pages/LaptopPage";
 import WishlistFloatingButton from "./components/wishlist/WishlistFloatingButton";
 import WishlistPage from "./pages/WishlistPage";
+import { useBasketStore } from "./store/basketStore";
+import { useUserStore } from "./store/userStore";
 
 const queryClient = new QueryClient();
+
+const BasketBootstrap = () => {
+  const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
+  const userId = useUserStore((state) => state.user?.id);
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+
+  useEffect(() => {
+    void hydrateBasket(isAuthenticated ? userId : null);
+  }, [hydrateBasket, isAuthenticated, userId]);
+
+  return null;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -40,6 +55,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <BasketBootstrap />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/product/:id" element={<ProductDetails />} />

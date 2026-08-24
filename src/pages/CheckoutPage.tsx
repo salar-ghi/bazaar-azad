@@ -10,20 +10,24 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp } from 'lucide-react';
-import { featuredProducts } from '@/data/mock-data';import { toImageSrc } from '@/lib/base64';
+import { toImageSrc } from '@/lib/base64';
+import { useBasketStore } from '@/store/basketStore';
+import { useUserStore } from '@/store/userStore';
+import { submitOrder } from '@/lib/services/orderService';
+import { useToast } from '@/hooks/use-toast';
 
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [orderNote, setOrderNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('online');
   const [showSummary, setShowSummary] = useState(false);
   
-  const basketItems = featuredProducts.slice(0, 3).map(product => ({
-    ...product,
-    quantity: 1
-  }));
+  const basketItems = useBasketStore((state) => state.items);
+  const clearBasket = useBasketStore((state) => state.clearBasket);
+  const user = useUserStore((state) => state.user);
   
   const getTotalPrice = () => {
     return basketItems.reduce((total, item) => {
@@ -32,12 +36,39 @@ const CheckoutPage = () => {
     }, 0);
   };
   
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (step < 3) {
       setStep(step + 1);
-    } else {
+      return;
+    }
+
+    if (!user?.id || basketItems.length === 0) {
+      toast({ title: 'خطا', description: 'سبد خرید شما خالی است یا کاربر شناسایی نشد.', variant: 'destructive' });
+      return;
+    }
+
+    const form = new FormData(e.currentTarget);
+    const shippingAddress = [form.get('province'), form.get('city'), form.get('address'), form.get('postalCode')]
+      .filter(Boolean)
+      .join(' - ');
+
+    try {
+      await submitOrder({
+        userId: user.id,
+        items: basketItems,
+        shippingAddress,
+        paymentMethod,
+        totalPrice: getTotalPrice() + 35000,
+      });
+      await clearBasket();
       navigate('/order-complete');
+    } catch (error) {
+      toast({
+        title: 'خطا در ثبت سفارش',
+        description: error instanceof Error ? error.message : 'امکان ثبت سفارش وجود ندارد.',
+        variant: 'destructive',
+      });
     }
   };
   

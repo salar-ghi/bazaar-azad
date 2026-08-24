@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -8,10 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { format, parseISO } from 'date-fns';
-import { useUserStore } from '@/store/userStore';
+import { useUserStore, type UserOrder } from '@/store/userStore';
 import { Package, Eye, Calendar, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { toImageSrc } from '@/lib/base64';
+import { loadUserOrders } from '@/lib/services/orderService';
 import {
 
 
@@ -26,6 +27,25 @@ const OrdersPage = () => {
   const { user, isAuthenticated } = useUserStore();
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState('');
+  const [orders, setOrders] = useState<UserOrder[]>(user?.orders ?? []);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    const controller = new AbortController();
+    loadUserOrders(user.id, controller.signal)
+      .then((items) => {
+        setOrders(items);
+        setOrdersError(null);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setOrdersError(error instanceof Error ? error.message : 'خطا در دریافت سفارش‌ها');
+          setOrders(user.orders ?? []);
+        }
+      });
+    return () => controller.abort();
+  }, [isAuthenticated, user]);
   
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/orders" />;
@@ -39,7 +59,7 @@ const OrdersPage = () => {
     );
   }
   
-  const filteredOrders = user.orders
+  const filteredOrders = orders
     .filter(order => 
       statusFilter === "all" || order.status === statusFilter
     )
@@ -123,6 +143,12 @@ const OrdersPage = () => {
             </CardContent>
           </Card>
           
+          {ordersError && (
+            <div className="mb-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+              اتصال به سرویس سفارش برقرار نشد؛ سفارش‌های ذخیره‌شده محلی نمایش داده می‌شود.
+            </div>
+          )}
+
           {filteredOrders.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {filteredOrders.map((order) => (
