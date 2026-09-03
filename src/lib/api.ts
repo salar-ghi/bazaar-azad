@@ -16,6 +16,7 @@ export const API_BASE_URL = "https://localhost:5000/api";
 export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
 export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
+export const BASKET_API_BASE = `${API_BASE_URL}/Basket`;
 
 // ---------- Shared models ----------------------------------------------------
 
@@ -168,6 +169,43 @@ export interface CategoryApiResponse {
   categories?: ApiCategory[];
   products?: ApiProduct[];
   carousels?: ApiProductCarousel[];
+}
+
+
+// ---------- Basket models ----------------------------------------------------
+
+export interface ApiBasketItem {
+  id?: number;
+  productId: number;
+  productName?: string;
+  name?: string;
+  imageBase64?: string;
+  imageUrl?: string;
+  mimeType?: string;
+  quantity: number;
+  unitPrice?: number;
+  price?: number;
+  product?: ApiProduct & Record<string, any>;
+}
+
+export interface ApiBasket {
+  id: string;
+  userId?: string;
+  guestId?: string;
+  ownerName?: string;
+  status: string;
+  adminNotes?: string;
+  createdTime?: string;
+  modifiedTime?: string;
+  ageHours?: number;
+  items: ApiBasketItem[];
+  totalPrice: number;
+  totalItems: number;
+}
+
+export interface BasketItemQuantityRequest {
+  productId: number;
+  quantity: number;
 }
 
 // ---------- Order models -----------------------------------------------------
@@ -430,6 +468,61 @@ export function cancelOrder(id: number, signal?: AbortSignal) {
   return apiFetch<void>(
     `${ORDER_API_BASE}/orders/${id}`,
     { method: "DELETE" },
+    signal,
+  );
+}
+
+
+// ---------- Basket -----------------------------------------------------------
+
+export function fetchBasket(userId: number | string, signal?: AbortSignal) {
+  return apiFetch<ApiBasket>(
+    `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}`,
+    undefined,
+    signal,
+  );
+}
+
+export function addBasketItem(
+  userId: number | string,
+  item: BasketItemQuantityRequest,
+  signal?: AbortSignal,
+) {
+  return apiFetch<void>(
+    `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items`,
+    { method: 'POST', body: JSON.stringify(item) },
+    signal,
+  );
+}
+
+export function updateBasketItemQuantity(
+  userId: number | string,
+  item: BasketItemQuantityRequest,
+  signal?: AbortSignal,
+) {
+  return apiFetch<void>(
+    `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items`,
+    { method: 'PUT', body: JSON.stringify(item) },
+    signal,
+  );
+}
+
+export function removeBasketItem(
+  userId: number | string,
+  productId: number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<void>(
+    `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items/${productId}`,
+    { method: 'DELETE' },
+    signal,
+  );
+}
+
+export function clearBasket(userId: number | string, signal?: AbortSignal) {
+  return apiFetch<void>(
+    `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}`,
+    { method: 'DELETE' },
     signal,
   );
 }

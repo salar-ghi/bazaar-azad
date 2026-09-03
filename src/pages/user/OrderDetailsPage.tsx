@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -8,19 +8,31 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
-import { useUserStore } from '@/store/userStore';
-import { ArrowLeft, Package, Truck, Check, Clock, AlertTriangle, CalendarCheck } from 'lucide-react';import { toImageSrc } from '@/lib/base64';
+import { useUserStore, type UserOrder } from '@/store/userStore';
+import { ArrowLeft, Package, Truck, Check, Clock, AlertTriangle } from 'lucide-react';
+import { toImageSrc } from '@/lib/base64';
+import { loadOrder } from '@/lib/services/orderService';
 
 
 const OrderDetailsPage = () => {
   const { orderId } = useParams();
   const { user, isAuthenticated } = useUserStore();
+  const [remoteOrder, setRemoteOrder] = useState<UserOrder | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !orderId) return;
+    const controller = new AbortController();
+    loadOrder(orderId, controller.signal)
+      .then(setRemoteOrder)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [isAuthenticated, orderId]);
   
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/orders" />;
   }
 
-  const order = user?.orders.find(order => order.id === Number(orderId));
+  const order = remoteOrder ?? user?.orders.find(order => order.id === Number(orderId));
   
   if (!order) {
     return (

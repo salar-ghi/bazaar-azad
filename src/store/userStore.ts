@@ -58,6 +58,39 @@ interface UserStore {
   removeAddress: (addressId: number) => void;
 }
 
+
+function parseJwtPayload(token: string): Record<string, unknown> {
+  const [, payload] = token.split('.');
+  if (!payload || typeof window === 'undefined') return {};
+  const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+  return JSON.parse(window.atob(padded));
+}
+
+function buildUserFromToken(token: string, fallback: Partial<User>): User {
+  const claims = parseJwtPayload(token);
+  const id =
+    claims.sub ??
+    claims.nameid ??
+    claims.userId ??
+    claims.uid ??
+    claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+  const username =
+    claims.unique_name ??
+    claims.username ??
+    claims.name ??
+    fallback.username ??
+    fallback.phoneNumber ??
+    '';
+
+  return buildDefaultUser({
+    ...fallback,
+    id: id == null ? fallback.id : String(id),
+    username: String(username),
+    email: String(claims.email ?? fallback.email ?? ''),
+  });
+}
+
 function buildDefaultUser(overrides: Partial<User>): User {
   return {
     id: overrides.id ?? 0,
@@ -89,7 +122,7 @@ export const useUserStore = create<UserStore>()(
           }
           setAuthTokens(res.data.token, res.data.refreshToken);
           set({
-            user: buildDefaultUser({ phoneNumber, username: phoneNumber }),
+            user: buildUserFromToken(res.data.token, { phoneNumber, username: phoneNumber }),
             isAuthenticated: true,
             isLoading: false,
           });
@@ -108,7 +141,7 @@ export const useUserStore = create<UserStore>()(
           if (res?.data?.token) {
             setAuthTokens(res.data.token, res.data.refreshToken);
             set({
-              user: buildDefaultUser({ username, phoneNumber }),
+              user: buildUserFromToken(res.data.token, { username, phoneNumber }),
               isAuthenticated: true,
               isLoading: false,
             });
