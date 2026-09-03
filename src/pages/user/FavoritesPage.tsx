@@ -1,10 +1,11 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useUserStore } from '@/store/userStore';
-import { featuredProducts } from '@/data/mock-data';
+import { useWishlistStore } from '@/store/wishlistStore';
+import { useFavorites } from '@/hooks/useFavorites';
 import { Product } from '@/types/product';
 import { useToast } from '@/hooks/use-toast';
 import FavoriteHeader from '@/components/favorites/FavoriteHeader';
@@ -18,79 +19,59 @@ const FavoritesPage = () => {
   const [sortOrder, setSortOrder] = useState<'price-asc' | 'price-desc'>('price-asc');
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
   const [viewType, setViewType] = useState<'grid' | 'list'>('grid');
-  const [likedProducts, setLikedProducts] = useState<Product[]>([]);
-  
-  // Get liked products
-  useEffect(() => {
-    const liked = featuredProducts.filter(p => p.isFavorite);
-    setLikedProducts(liked);
-  }, []);
-  
+
+  const removeFromWishlist = useWishlistStore((state) => state.removeItem);
+  const { products: likedProducts, isLoading } = useFavorites();
+
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/favorites" />;
   }
-  
-  // Filter and sort products
+
   const displayedProducts = [...likedProducts]
     .filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => {
-      if (sortOrder === 'price-asc') {
-        return a.price - b.price;
-      } else {
-        return b.price - a.price;
-      }
-    });
-  
+    .sort((a, b) => (sortOrder === 'price-asc' ? a.price - b.price : b.price - a.price));
+
   const handleToggleFavorite = (product: Product) => {
-    // Update in the mock data
-    const index = featuredProducts.findIndex(p => p.id === product.id);
-    if (index !== -1) {
-      featuredProducts[index].isFavorite = !featuredProducts[index].isFavorite;
-    }
-    
-    // Update in the state
-    setLikedProducts(prev => prev.filter(p => p.id !== product.id));
-    
+    removeFromWishlist(product.id);
     toast({
-      title: "از علاقه‌مندی‌ها حذف شد",
+      title: 'از علاقه‌مندی‌ها حذف شد',
       description: product.name,
     });
   };
-  
+
   const handleToggleCompare = (productId: number) => {
     setSelectedProducts(prev => {
       if (prev.includes(productId)) {
         return prev.filter(id => id !== productId);
-      } else {
-        if (prev.length >= 4) {
-          toast({
-            title: "محدودیت مقایسه",
-            description: "حداکثر 4 محصول را می‌توانید همزمان مقایسه کنید.",
-            variant: "destructive",
-          });
-          return prev;
-        }
-        return [...prev, productId];
       }
+      if (prev.length >= 4) {
+        toast({
+          title: 'محدودیت مقایسه',
+          description: 'حداکثر 4 محصول را می‌توانید همزمان مقایسه کنید.',
+          variant: 'destructive',
+        });
+        return prev;
+      }
+      return [...prev, productId];
     });
   };
-  
-  const compareUrl = selectedProducts.length > 1 
-    ? `/compare?ids=${selectedProducts.join(',')}` 
+
+  const compareUrl = selectedProducts.length > 1
+    ? `/compare?ids=${selectedProducts.join(',')}`
     : '#';
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      
+
       <main className="flex-grow py-8 bg-gray-50">
         <div className="container mx-auto px-4">
-          <FavoriteHeader 
+          <FavoriteHeader
             viewType={viewType}
             onViewChange={setViewType}
           />
-          
-          <FavoriteFilters 
+
+          <FavoriteFilters
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
             sortOrder={sortOrder}
@@ -98,18 +79,22 @@ const FavoritesPage = () => {
             selectedProducts={selectedProducts}
             compareUrl={compareUrl}
           />
-          
-          <FavoriteProductList 
-            products={displayedProducts}
-            searchTerm={searchTerm}
-            handleToggleFavorite={handleToggleFavorite}
-            handleToggleCompare={handleToggleCompare}
-            selectedProducts={selectedProducts}
-            viewType={viewType}
-          />
+
+          {isLoading && likedProducts.length === 0 ? (
+            <div className="py-16 text-center text-sm text-gray-500">در حال دریافت اطلاعات...</div>
+          ) : (
+            <FavoriteProductList
+              products={displayedProducts}
+              searchTerm={searchTerm}
+              handleToggleFavorite={handleToggleFavorite}
+              handleToggleCompare={handleToggleCompare}
+              selectedProducts={selectedProducts}
+              viewType={viewType}
+            />
+          )}
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );
