@@ -184,7 +184,7 @@ const Navbar = () => {
               {/* User */}
               <DropdownMenu dir='rtl'>
                 <DropdownMenuTrigger asChild dir='rtl'>
-                  <Button variant="ghost" size="icon" className="relative">
+                  <Button variant="ghost" size="icon" className="relative hidden md:inline-flex">
                     <User className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
