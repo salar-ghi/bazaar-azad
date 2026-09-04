@@ -83,7 +83,7 @@ const CartDrawer = () => {
         ) : (
           <>
             <ScrollArea className="flex-1 py-4">
-              <div className="space-y-4">
+              <div dir="rtl"  className="space-y-4">
                 {items.map((item) => {
                   const isDiscount = item.discountPrice && item.discountPrice < item.price;
                   const itemPrice = item.discountPrice || item.price;
@@ -91,7 +91,7 @@ const CartDrawer = () => {
                   return (
                     <div 
                       key={item.id} 
-                      className="group flex gap-3 p-3 rounded-xl bg-gradient-to-br from-gray-50 to-white border border-gray-100 hover:shadow-md transition-all"
+                      className="group flex gap-2 p-2 rounded-xl bg-gradient-to-br from-gray-50 to-white border border-gray-100 hover:shadow-md transition-all"
                     >
                       <Link to={`/product/${item.id}`} className="shrink-0">
                         <SheetClose asChild>
@@ -106,7 +106,7 @@ const CartDrawer = () => {
                       <div className="flex-1 min-w-0">
                         <SheetClose asChild>
                           <Link to={`/product/${item.id}`}>
-                            <h4 className="text-sm font-bold text-gray-900 line-clamp-2 hover:text-primary transition-colors">
+                            <h4 className="text-sm font-semibold text-gray-900 line-clamp-2 hover:text-primary transition-colors">
                               {item.name}
                             </h4>
                           </Link>
@@ -164,7 +164,7 @@ const CartDrawer = () => {
             <SheetFooter className="border-t pt-4 flex-col gap-3">
               <div className="w-full flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-primary/5 to-secondary/5">
                 <span className="text-sm text-gray-600">جمع کل:</span>
-                <span className="text-xl font-black bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+                <span className="text-sm font-black bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
                   {totalPrice.toLocaleString()} تومان
                 </span>
               </div>

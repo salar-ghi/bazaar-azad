@@ -128,7 +128,7 @@ const Navbar = () => {
                     <User className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-36">
+                <DropdownMenuContent align="start" className="w-40">
                   {isAuthenticated ? (
                     <>
                       <div className="flex items-center justify-start gap-2 p-2">
