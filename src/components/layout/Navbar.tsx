@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import shopHubLogo from '@/assets/shophub-logo.png';
 import {
   Search,
   User,
-  Menu,
-  X,
   LogOut,
   Settings,
   UserCircle,
@@ -23,13 +21,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Drawer,
-  DrawerContent,
-  DrawerTrigger,
-  DrawerClose,
-} from '@/components/ui/drawer';
-import { useIsMobile } from '@/hooks/use-mobile';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -41,19 +32,6 @@ import CartDrawer from './CartDrawer';
 import CompareFloatingBar from './CompareFloatingBar';
 import MegaMenu from './MegaMenu';
 
-const mobileCategories = [
-  { title: 'کالای دیجیتال', url: '/category/electronics' },
-  { title: 'مد و پوشاک', url: '/category/fashion' },
-  { title: 'آرایشی و بهداشتی', url: '/category/beauty' },
-  { title: 'خانه و آشپزخانه', url: '/category/home' },
-  { title: 'ورزشی', url: '/category/sports' },
-  { title: 'عطر و ادکلن', url: '/category/perfume' },
-  { title: 'قهوه و کافی', url: '/category/coffee' },
-  { title: 'اسباب‌بازی', url: '/category/toys' },
-  { title: 'کتاب و لوازم التحریر', url: '/category/books' },
-  { title: 'سوپرمارکت', url: '/supermarket' },
-];
-
 const quickLinks = [
   { title: 'شگفت‌انگیزها', url: '/category/electronics', icon: Zap, color: 'text-rose-500' },
   { title: 'سوپرمارکت', url: '/supermarket', icon: Flame, color: 'text-emerald-600' },
@@ -63,8 +41,6 @@ const quickLinks = [
 ];
 
 const Navbar = () => {
-  const isMobile = useIsMobile();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { user, isAuthenticated, logout } = useUserStore();
 
   const handleLogout = () => logout();
