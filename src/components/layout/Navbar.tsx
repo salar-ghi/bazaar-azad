@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import shopHubLogo from '@/assets/shophub-logo.png';
 import {
   Search,
   User,
-  Menu,
-  X,
   LogOut,
   Settings,
   UserCircle,
@@ -23,13 +21,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Drawer,
-  DrawerContent,
-  DrawerTrigger,
-  DrawerClose,
-} from '@/components/ui/drawer';
-import { useIsMobile } from '@/hooks/use-mobile';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -41,19 +32,6 @@ import CartDrawer from './CartDrawer';
 import CompareFloatingBar from './CompareFloatingBar';
 import MegaMenu from './MegaMenu';
 
-const mobileCategories = [
-  { title: 'کالای دیجیتال', url: '/category/electronics' },
-  { title: 'مد و پوشاک', url: '/category/fashion' },
-  { title: 'آرایشی و بهداشتی', url: '/category/beauty' },
-  { title: 'خانه و آشپزخانه', url: '/category/home' },
-  { title: 'ورزشی', url: '/category/sports' },
-  { title: 'عطر و ادکلن', url: '/category/perfume' },
-  { title: 'قهوه و کافی', url: '/category/coffee' },
-  { title: 'اسباب‌بازی', url: '/category/toys' },
-  { title: 'کتاب و لوازم التحریر', url: '/category/books' },
-  { title: 'سوپرمارکت', url: '/supermarket' },
-];
-
 const quickLinks = [
   { title: 'شگفت‌انگیزها', url: '/category/electronics', icon: Zap, color: 'text-rose-500' },
   { title: 'سوپرمارکت', url: '/supermarket', icon: Flame, color: 'text-emerald-600' },
@@ -63,8 +41,6 @@ const quickLinks = [
 ];
 
 const Navbar = () => {
-  const isMobile = useIsMobile();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { user, isAuthenticated, logout } = useUserStore();
 
   const handleLogout = () => logout();
@@ -104,45 +80,9 @@ const Navbar = () => {
       <div className="bg-white/80 backdrop-blur-xl border-b border-white/60 shadow-[0_4px_30px_-10px_rgba(0,0,0,0.1)]">
         <div className="container mx-auto py-3">
           <div className="flex items-center gap-4">
-            {/* Mobile menu */}
-            {isMobile && (
-              <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-                <DrawerTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                    <Menu className="h-6 w-6" />
-                  </Button>
-                </DrawerTrigger>
-                <DrawerContent className="h-[85vh] flex flex-col">
-                  <div className="flex justify-between items-center p-4 border-b">
-                    <Link
-                      to="/"
-                      className="flex items-center gap-2"
-                      onClick={() => setIsDrawerOpen(false)}
-                    >
-                      <img src={shopHubLogo} alt="ShopHub" className="h-8 w-8 object-contain" />
-                      <span className="text-xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
-                    </Link>
-                    <DrawerClose asChild>
-                      <Button variant="ghost" size="icon">
-                        <X className="h-5 w-5" />
-                      </Button>
-                    </DrawerClose>
-                  </div>
-                  <div className="flex flex-col gap-1 p-4 overflow-y-auto">
-                    {mobileCategories.map(category => (
-                      <Link
-                        key={category.title}
-                        to={category.url}
-                        className="p-3 hover:bg-muted rounded-md transition-colors"
-                        onClick={() => setIsDrawerOpen(false)}
-                      >
-                        {category.title}
-                      </Link>
-                    ))}
-                  </div>
-                </DrawerContent>
-              </Drawer>
-            )}
+            {/* Mobile menu moved to the bottom navigation bar */}
+
+
 
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
@@ -184,7 +124,7 @@ const Navbar = () => {
               {/* User */}
               <DropdownMenu dir='rtl'>
                 <DropdownMenuTrigger asChild dir='rtl'>
-                  <Button variant="ghost" size="icon" className="relative">
+                  <Button variant="ghost" size="icon" className="relative hidden md:inline-flex">
                     <User className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>

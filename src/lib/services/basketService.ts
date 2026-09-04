@@ -42,7 +42,7 @@ export function getBasketOwnerId(userId?: BasketOwner): string {
 }
 
 function pickProductImage(item: ApiBasketItem & Record<string, any>): string {
-  const product = item.product ?? {};
+  const product = (item.product ?? {}) as Record<string, any>;
   return toImageSrc(
     item.imageBase64 ?? item.imageUrl ?? product.coverImage ?? product.imageBase64 ?? product.imageUrl ?? product.image,
     item.mimeType ?? product.mimeType ?? 'image/png',
@@ -50,7 +50,7 @@ function pickProductImage(item: ApiBasketItem & Record<string, any>): string {
 }
 
 export function mapApiBasketItem(item: ApiBasketItem & Record<string, any>): BasketItem {
-  const product = item.product ?? {};
+  const product = (item.product ?? {}) as Record<string, any>;
   const unitPrice = Number(item.unitPrice ?? item.price ?? product.discountPrice ?? product.price ?? 0);
   const price = Number(product.price ?? item.price ?? item.unitPrice ?? unitPrice);
 

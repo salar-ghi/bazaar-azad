@@ -31,6 +31,7 @@ import ElectronicsPage from "./pages/ElectronicsPage";
 import MobilePage from "./pages/MobilePage";
 import LaptopPage from "./pages/LaptopPage";
 import WishlistFloatingButton from "./components/wishlist/WishlistFloatingButton";
+import BottomNav from "./components/layout/BottomNav";
 import WishlistPage from "./pages/WishlistPage";
 import { useBasketStore } from "./store/basketStore";
 import { useUserStore } from "./store/userStore";
@@ -90,6 +91,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
         <WishlistFloatingButton />
+        <BottomNav />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
