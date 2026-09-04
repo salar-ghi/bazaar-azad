@@ -105,7 +105,7 @@ const Navbar = () => {
         <div className="container mx-auto py-3">
           <div className="flex items-center gap-4">
             {/* Mobile menu */}
-            {isMobile && (
+            {false && isMobile && (
               <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
                 <DrawerTrigger asChild>
                   <Button variant="ghost" size="icon">
