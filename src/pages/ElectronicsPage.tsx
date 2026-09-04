@@ -14,8 +14,8 @@ import { electronicsProducts, electronicsCategories } from '@/data/electronics-d
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/types/product';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useCategoryProducts } from '@/hooks/useCategoryProducts';
+import { filterProductsBySlug } from '@/lib/services/categoryService';
 
 const ElectronicsPage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -49,18 +49,20 @@ const ElectronicsPage = () => {
     Object.values(selectedSpecs).some(s => s.length > 0) ||
     priceRange[0] > minPrice || priceRange[1] < maxPrice;
 
-  const { data: apiData } = useCategoryData('electronics');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
-    [apiData],
-  );
+  const { data: apiData } = useCategoryProducts('electronics');
+  const apiProducts = apiData?.products?.length ? apiData.products : undefined;
 
   const filteredProducts = useMemo(() => {
     let filtered = apiProducts ?? electronicsProducts;
 
     // Category filter
     if (activeCategory !== 'all') {
-      filtered = filtered.filter(product => product.category === activeCategory);
+      const scoped = apiProducts
+        ? filterProductsBySlug(filtered, activeCategory)
+        : [];
+      filtered = scoped.length
+        ? scoped
+        : filtered.filter(product => product.category === activeCategory);
     }
 
     // Search filter
@@ -105,7 +107,7 @@ const ElectronicsPage = () => {
     }
 
     return filtered;
-  }, [activeCategory, searchTerm, sortBy, priceRange, selectedBrands, selectedSpecs]);
+  }, [apiProducts, activeCategory, searchTerm, sortBy, priceRange, selectedBrands, selectedSpecs]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">

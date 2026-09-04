@@ -1,0 +1,142 @@
+/**
+ * Category data service.
+ *
+ * Aggregates every source the backend exposes for a category page:
+ *   1. `/{Category}/Index`  — the per-category page payload (banner, products…)
+ *   2. `/products/search/category?categoryId=` — when a numeric backend id is known
+ *   3. `/products` — full catalog, filtered locally by category / brand keywords
+ *
+ * Everything is mapped through `mapApiProduct`, so all images (including
+ * base64 payloads) come back already converted to renderable `src` values.
+ */
+import {
+  fetchCategoryData,
+  fetchAllProducts,
+  searchProductsByCategory,
+  type ApiProduct,
+  type CategoryApiResponse,
+} from "@/lib/api";
+import { mapApiProduct } from "@/lib/category-mappers";
+import type { Product } from "@/types/product";
+
+export interface CategoryPageData {
+  products: Product[];
+  raw?: CategoryApiResponse;
+}
+
+/** Keywords used to recognise a category/sub-category in catalog fallbacks. */
+const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  electronics: [
+    "electronics",
+    "digital",
+    "دیجیتال",
+    "الکترونیک",
+    "mobile",
+    "موبایل",
+    "laptop",
+    "لپ",
+    "tablet",
+    "تبلت",
+    "headphone",
+    "هدفون",
+    "watch",
+    "ساعت",
+    "camera",
+    "دوربین",
+    "console",
+    "کنسول",
+  ],
+  digital: ["digital", "دیجیتال", "electronics", "الکترونیک"],
+  mobile: ["mobile", "موبایل", "گوشی", "phone", "smartphone"],
+  laptop: ["laptop", "لپ‌تاپ", "لپ تاپ", "notebook", "مک بوک", "macbook"],
+  tablet: ["tablet", "تبلت", "ipad", "آیپد"],
+  headphone: ["headphone", "هدفون", "ایرپاد", "airpod", "earbud", "هندزفری"],
+  watch: ["watch", "ساعت", "smartwatch", "مچ‌بند"],
+  camera: ["camera", "دوربین"],
+  console: ["console", "کنسول", "playstation", "xbox", "گیم"],
+};
+
+function matches(product: Product, keywords: string[]): boolean {
+  const haystack = [
+    product.category,
+    product.brand,
+    product.name,
+    product.description,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return keywords.some((k) => haystack.includes(k.toLowerCase()));
+}
+
+/** Filters a mapped product list down to a category/sub-category slug. */
+export function filterProductsBySlug(products: Product[], slug: string): Product[] {
+  if (!slug || slug === "all") return products;
+  const keywords = CATEGORY_KEYWORDS[slug] ?? [slug];
+  const filtered = products.filter((p) => matches(p, keywords));
+  return filtered.length ? filtered : [];
+}
+
+async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await p;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Loads all products for a category page, trying the dedicated category
+ * endpoint first and falling back to the full catalog filtered by slug.
+ */
+export async function fetchCategoryProducts(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<CategoryPageData> {
+  const raw = await safe(
+    fetchCategoryData(slug, signal),
+    undefined as unknown as CategoryApiResponse,
+  );
+
+  const fromCategory = (raw?.products ?? []).map((p: ApiProduct) =>
+    mapApiProduct(p),
+  );
+  if (fromCategory.length) return { products: fromCategory, raw };
+
+  // Carousels on the category payload may also hold products.
+  const fromCarousels = (raw?.carousels ?? []).flatMap((c) =>
+    (c.products ?? []).map((p) => mapApiProduct(p)),
+  );
+  if (fromCarousels.length) return { products: fromCarousels, raw };
+
+  const all = await safe(fetchAllProducts(signal), [] as ApiProduct[]);
+  const mapped = (all ?? []).map((p) => mapApiProduct(p));
+  const filtered = filterProductsBySlug(mapped, slug);
+  return { products: filtered.length ? filtered : mapped, raw };
+}
+
+/** Loads products of a backend category id (used for sub-categories). */
+export async function fetchProductsByCategoryId(
+  categoryId: number,
+  signal?: AbortSignal,
+): Promise<Product[]> {
+  const res = await safe(
+    searchProductsByCategory(categoryId, signal),
+    [] as ApiProduct[],
+  );
+  return (res ?? []).map((p) => mapApiProduct(p));
+}
+
+/** Loads a sub-category (e.g. `mobile` under `electronics`). */
+export async function fetchSubCategoryProducts(
+  parentSlug: string,
+  subSlug: string,
+  signal?: AbortSignal,
+): Promise<Product[]> {
+  const { products } = await fetchCategoryProducts(parentSlug, signal);
+  const scoped = filterProductsBySlug(products, subSlug);
+  if (scoped.length) return scoped;
+
+  const own = await fetchCategoryProducts(subSlug, signal);
+  return own.products;
+}

@@ -7,6 +7,7 @@ import { categorySeo } from '@/lib/seo-config';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
 import { electronicsProducts, laptopCategories } from '@/data/electronics-data';
+import { useSubCategoryProducts } from '@/hooks/useCategoryProducts';
 import { Input } from '@/components/ui/input';
 
 const LaptopPage = () => {
@@ -14,9 +15,12 @@ const LaptopPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('newest');
 
+  const { data: apiProducts } = useSubCategoryProducts('electronics', 'laptop');
+
   const laptopProducts = useMemo(() => {
+    if (apiProducts && apiProducts.length) return apiProducts;
     return electronicsProducts.filter(product => product.category === 'laptop');
-  }, []);
+  }, [apiProducts]);
 
   const filteredProducts = useMemo(() => {
     let filtered = laptopProducts;

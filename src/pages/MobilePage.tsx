@@ -8,15 +8,19 @@ import ElectronicsCategories from '@/components/electronics/ElectronicsCategorie
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
 import { electronicsProducts, mobileCategories } from '@/data/electronics-data';
 import { Input } from '@/components/ui/input';
+import { useSubCategoryProducts } from '@/hooks/useCategoryProducts';
 
 const MobilePage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('newest');
 
+  const { data: apiProducts } = useSubCategoryProducts('electronics', 'mobile');
+
   const mobileProducts = useMemo(() => {
+    if (apiProducts && apiProducts.length) return apiProducts;
     return electronicsProducts.filter(product => product.category === 'mobile');
-  }, []);
+  }, [apiProducts]);
 
   const filteredProducts = useMemo(() => {
     let filtered = mobileProducts;
