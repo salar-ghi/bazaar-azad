@@ -91,6 +91,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
         <WishlistFloatingButton />
+        <BottomNav />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
