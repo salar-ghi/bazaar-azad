@@ -99,6 +99,7 @@ const BasketPage = () => {
                             src={toImageSrc(item.image)}
                             alt={item.name}
                             loading="lazy"
+                            itemProp="image"
                             className="w-full h-full object-contain"
                           />
                         </div>
