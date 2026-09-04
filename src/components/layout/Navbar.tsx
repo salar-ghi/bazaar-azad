@@ -104,45 +104,9 @@ const Navbar = () => {
       <div className="bg-white/80 backdrop-blur-xl border-b border-white/60 shadow-[0_4px_30px_-10px_rgba(0,0,0,0.1)]">
         <div className="container mx-auto py-3">
           <div className="flex items-center gap-4">
-            {/* Mobile menu */}
-            {false && isMobile && (
-              <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-                <DrawerTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                    <Menu className="h-6 w-6" />
-                  </Button>
-                </DrawerTrigger>
-                <DrawerContent className="h-[85vh] flex flex-col">
-                  <div className="flex justify-between items-center p-4 border-b">
-                    <Link
-                      to="/"
-                      className="flex items-center gap-2"
-                      onClick={() => setIsDrawerOpen(false)}
-                    >
-                      <img src={shopHubLogo} alt="ShopHub" className="h-8 w-8 object-contain" />
-                      <span className="text-xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
-                    </Link>
-                    <DrawerClose asChild>
-                      <Button variant="ghost" size="icon">
-                        <X className="h-5 w-5" />
-                      </Button>
-                    </DrawerClose>
-                  </div>
-                  <div className="flex flex-col gap-1 p-4 overflow-y-auto">
-                    {mobileCategories.map(category => (
-                      <Link
-                        key={category.title}
-                        to={category.url}
-                        className="p-3 hover:bg-muted rounded-md transition-colors"
-                        onClick={() => setIsDrawerOpen(false)}
-                      >
-                        {category.title}
-                      </Link>
-                    ))}
-                  </div>
-                </DrawerContent>
-              </Drawer>
-            )}
+            {/* Mobile menu moved to the bottom navigation bar */}
+
+
 
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
