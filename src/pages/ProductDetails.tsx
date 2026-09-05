@@ -70,7 +70,7 @@ const ProductDetails = () => {
 
 
   // Fetch live product from backend; fall back to local mock if unavailable.
-  const { data: fullData } = useProductData(id);
+  const { data: fullData, isLoading } = useProductData(id);
   const mockProduct = allProducts.find(p => p.id === Number(id));
   const product = fullData?.product ?? mockProduct;
 
