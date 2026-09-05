@@ -14,8 +14,7 @@ import PerfumeScentJourney from '@/components/perfume/PerfumeScentJourney';
 import PerfumeCollections from '@/components/perfume/PerfumeCollections';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { perfumeProducts, perfumeBrands, perfumeTypes, perfumeGenders } from '@/data/perfume-data';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { usePerfumeProducts } from '@/hooks/useLifestyleProducts';
 import { Product } from '@/types/product';
 
 const productText = (product: Product) =>
