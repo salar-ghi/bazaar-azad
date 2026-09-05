@@ -54,6 +54,38 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   watch: ["watch", "ساعت", "smartwatch", "مچ‌بند"],
   camera: ["camera", "دوربین"],
   console: ["console", "کنسول", "playstation", "xbox", "گیم"],
+
+  // Perfume family
+  perfume: ["perfume", "عطر", "ادکلن", "ادو", "fragrance", "بو", "اسانس"],
+  women_perfume: ["زنانه", "women", "female"],
+  men_perfume: ["مردانه", "men", "male"],
+  unisex_perfume: ["یونی‌سکس", "یونیسکس", "unisex"],
+  eau_de_parfum: ["ادو پرفیوم", "eau de parfum", "edp"],
+  eau_de_toilette: ["ادو تویلت", "eau de toilette", "edt"],
+
+  // Sports family
+  sports: [
+    "sport",
+    "ورزش",
+    "fitness",
+    "فیتنس",
+    "بدنسازی",
+    "دویدن",
+    "running",
+    "yoga",
+    "یوگا",
+    "دوچرخه",
+    "bike",
+    "کوهنوردی",
+    "سلامت",
+    "health",
+  ],
+  fitness: ["fitness", "فیتنس", "بدنسازی", "دمبل", "هالتر", "وزنه"],
+  running: ["running", "دویدن", "کفش ورزشی", "پیاده‌روی", "دوی"],
+  yoga: ["yoga", "یوگا", "پیلاتس", "مت"],
+  cycling: ["bike", "دوچرخه", "cycling", "رکاب"],
+  outdoor: ["کوهنوردی", "outdoor", "کمپینگ", "طبیعت‌گردی", "چادر"],
+  supplements: ["مکمل", "پروتئین", "supplement", "ویتامین"],
 };
 
 function matches(product: Product, keywords: string[]): boolean {
