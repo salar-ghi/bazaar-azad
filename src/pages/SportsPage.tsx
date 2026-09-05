@@ -7,12 +7,12 @@ import SEO from '@/components/seo/SEO';
 import { categorySeo } from '@/lib/seo-config';
 import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useSportsProducts } from '@/hooks/useLifestyleProducts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
@@ -48,14 +48,15 @@ const SportsPage = () => {
   const [goal, setGoal] = useState('همه');
   const [place, setPlace] = useState('همه');
   const addToBasket = useBasketStore((state) => state.addItem);
+  const wishlistItems = useWishlistStore((state) => state.items);
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const { toast } = useToast();
 
-  const { data: apiData } = useCategoryData('sports');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
+  const { data: apiData } = useSportsProducts();
+  const sourceProducts = useMemo(
+    () => (apiData?.products?.length ? apiData.products : sportsProducts),
     [apiData],
   );
-  const sourceProducts = apiProducts ?? sportsProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
     const goalKeywords = fitnessGoals.find((g) => g.id === goal)?.keywords ?? [];
@@ -204,92 +205,91 @@ const SportsPage = () => {
               {filteredAndSortedProducts.length} کالا
             </span>
           </div>
-          {/* Products Grid - Pinterest Style */}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-            {filteredAndSortedProducts.map((product) => (
-              <Link 
-                key={product.id} 
-                to={`/product/${product.id}`}
-                className="group"
-              >
-                <div className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 border border-gray-100">
-                  <div className="relative aspect-square overflow-hidden">
-                    <img 
-                      src={toImageSrc(product.image)} 
+          {/* Products Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
+            {filteredAndSortedProducts.map((product) => {
+              const isDiscount = product.discountPrice && product.discountPrice < product.price;
+              return (
+                <Link
+                  key={product.id}
+                  to={`/product/${product.id}`}
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_1px_2px_rgba(15,23,42,0.06)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-cyan-200 hover:shadow-[0_18px_40px_-18px_rgba(8,145,178,0.45)]"
+                >
+                  <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 via-white to-cyan-50">
+                    <img
+                      src={toImageSrc(product.image)}
                       alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    
-                    {/* Badges */}
-                    <div className="absolute top-3 right-3 flex flex-col gap-2">
-                      {product.isNew && (
-                        <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0 px-3 py-1">
-                          جدید
-                        </Badge>
+
+                    <div className="absolute top-2 right-2 flex flex-col items-end gap-1.5">
+                      {isDiscount && product.discountPercentage && (
+                        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+                          {product.discountPercentage}٪
+                        </span>
                       )}
-                      {product.discountPercentage && (
-                        <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white border-0 px-3 py-1">
-                          {product.discountPercentage}%
-                        </Badge>
+                      {product.isNew && (
+                        <span className="rounded-full border border-cyan-200 bg-white/90 px-2 py-0.5 text-[10px] font-bold text-cyan-700">
+                          جدید
+                        </span>
                       )}
                     </div>
-                    
-                    {/* Favorite Button */}
-                    <button className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-red-50 hover:scale-110">
-                      <Heart className="h-5 w-5 text-gray-600 hover:text-red-500" />
+
+                    <button
+                      type="button"
+                      aria-label="افزودن به علاقه‌مندی‌ها"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(product); }}
+                      className="absolute top-2 left-2 rounded-full border border-slate-100 bg-white/85 p-1.5 shadow-sm backdrop-blur transition hover:scale-105"
+                    >
+                      <Heart className={`h-3.5 w-3.5 transition-colors ${wishlistItems?.some((i) => i.id === product.id) ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
                     </button>
-                    
-                    {/* Quick Add Overlay */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500">
-                      <Button 
+
+                    <div className="absolute inset-x-2 bottom-2 translate-y-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      <Button
                         onClick={(e) => handleAddToBasket(product, e)}
-                        className="w-full bg-white text-gray-900 hover:bg-cyan-500 hover:text-white transition-colors font-medium"
+                        size="sm"
+                        className="h-8 w-full rounded-xl bg-slate-900/90 text-[11px] font-bold text-white backdrop-blur hover:bg-slate-900"
                       >
-                        <ShoppingCart className="h-4 w-4 ml-2" />
+                        <ShoppingCart className="ml-1.5 h-3.5 w-3.5" />
                         افزودن به سبد
                       </Button>
                     </div>
                   </div>
-                  
-                  <div className="p-4">
-                    {/* Brand */}
-                    <span className="text-xs text-cyan-600 font-medium">{product.brand}</span>
-                    
-                    {/* Name */}
-                    <h3 className="font-semibold text-gray-800 mt-1 line-clamp-2 text-sm leading-relaxed">
+
+                  <div className="flex flex-1 flex-col gap-1.5 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-bold uppercase tracking-wide text-cyan-700/80">
+                        {product.brand || 'اورجینال'}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-600">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        {product.rating}
+                      </span>
+                    </div>
+
+                    <h3 className="line-clamp-2 text-right text-[12px] font-semibold leading-5 text-slate-900 md:text-[13px]">
                       {product.name}
                     </h3>
-                    
-                    {/* Rating */}
-                    <div className="flex items-center gap-1 mt-2">
-                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                      <span className="text-sm font-medium text-gray-700">{product.rating}</span>
-                    </div>
-                    
-                    {/* Price */}
-                    <div className="mt-3 flex items-end justify-between">
-                      <div>
-                        {product.discountPrice ? (
-                          <>
-                            <span className="text-xs text-gray-400 line-through block">
-                              {product.price.toLocaleString()}
-                            </span>
-                            <span className="text-lg font-bold text-cyan-600">
-                              {product.discountPrice.toLocaleString()}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-lg font-bold text-gray-800">
+
+                    <div className="mt-auto flex items-end justify-between border-t border-slate-100 pt-2">
+                      <div className="text-right">
+                        {isDiscount && (
+                          <span className="block text-[10px] text-slate-400 line-through">
                             {product.price.toLocaleString()}
                           </span>
                         )}
-                        <span className="text-xs text-gray-500 mr-1">تومان</span>
+                        <span className="text-[13px] font-extrabold text-slate-900 md:text-sm">
+                          {(product.discountPrice || product.price).toLocaleString()}
+                          <span className="mr-1 text-[10px] font-medium text-slate-500">تومان</span>
+                        </span>
                       </div>
+                      <span className="text-[10px] font-semibold text-emerald-600">موجود</span>
                     </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Promo Banner */}
