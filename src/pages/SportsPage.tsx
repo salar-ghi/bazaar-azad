@@ -7,8 +7,7 @@ import SEO from '@/components/seo/SEO';
 import { categorySeo } from '@/lib/seo-config';
 import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useSportsProducts } from '@/hooks/useLifestyleProducts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -50,12 +49,11 @@ const SportsPage = () => {
   const addToBasket = useBasketStore((state) => state.addItem);
   const { toast } = useToast();
 
-  const { data: apiData } = useCategoryData('sports');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
+  const { data: apiData } = useSportsProducts();
+  const sourceProducts = useMemo(
+    () => (apiData?.products?.length ? apiData.products : sportsProducts),
     [apiData],
   );
-  const sourceProducts = apiProducts ?? sportsProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
     const goalKeywords = fitnessGoals.find((g) => g.id === goal)?.keywords ?? [];

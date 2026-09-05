@@ -33,12 +33,11 @@ const PerfumePage = () => {
   const [season, setSeason] = useState('همه');
   const [size, setSize] = useState('همه حجم‌ها');
 
-  const { data: apiData } = useCategoryData('perfume');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
+  const { data: apiData } = usePerfumeProducts();
+  const sourceProducts = useMemo(
+    () => (apiData?.products?.length ? apiData.products : perfumeProducts),
     [apiData],
   );
-  const sourceProducts = apiProducts ?? perfumeProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
     const familyKeywords = scentFamilies.find((f) => f.id === scentFamily)?.keywords ?? [];
