@@ -47,6 +47,8 @@ const SportsPage = () => {
   const [goal, setGoal] = useState('همه');
   const [place, setPlace] = useState('همه');
   const addToBasket = useBasketStore((state) => state.addItem);
+  const wishlistItems = useWishlistStore((state) => state.items);
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const { toast } = useToast();
 
   const { data: apiData } = useSportsProducts();
