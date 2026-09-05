@@ -20,6 +20,7 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
+import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
 
 
 import ProductRecommendations from '@/components/product/ProductRecommendations';
@@ -69,7 +70,7 @@ const ProductDetails = () => {
 
 
   // Fetch live product from backend; fall back to local mock if unavailable.
-  const { data: fullData } = useProductData(id);
+  const { data: fullData, isLoading } = useProductData(id);
   const mockProduct = allProducts.find(p => p.id === Number(id));
   const product = fullData?.product ?? mockProduct;
 
@@ -93,6 +94,19 @@ const ProductDetails = () => {
       addToHistory(product);
     }
   }, [product, addToHistory]);
+
+  // Full-page skeleton while the product detail endpoint is resolving
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
+        <Navbar />
+        <main className="flex-grow">
+          <ProductDetailsSkeleton />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
   
   if (!product) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
