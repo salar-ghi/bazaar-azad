@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
+import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
