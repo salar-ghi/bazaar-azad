@@ -20,6 +20,7 @@ import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
+import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
 
 
 import ProductRecommendations from '@/components/product/ProductRecommendations';
