@@ -94,6 +94,19 @@ const ProductDetails = () => {
       addToHistory(product);
     }
   }, [product, addToHistory]);
+
+  // Full-page skeleton while the product detail endpoint is resolving
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
+        <Navbar />
+        <main className="flex-grow">
+          <ProductDetailsSkeleton />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
   
   if (!product) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
