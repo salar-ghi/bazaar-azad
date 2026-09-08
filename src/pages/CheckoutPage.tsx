@@ -1,6 +1,8 @@
-
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
@@ -9,83 +11,215 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import { submitOrder } from '@/lib/services/orderService';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
+const persianDigits = (value: string) =>
+  value.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+
+const checkoutSchema = z.object({
+  recipient: z.enum(['self', 'other']),
+  firstName: z
+    .string()
+    .trim()
+    .min(2, 'نام باید حداقل ۲ حرف باشد.')
+    .max(50, 'نام نباید بیشتر از ۵۰ حرف باشد.'),
+  lastName: z
+    .string()
+    .trim()
+    .min(2, 'نام خانوادگی باید حداقل ۲ حرف باشد.')
+    .max(50, 'نام خانوادگی نباید بیشتر از ۵۰ حرف باشد.'),
+  phone: z
+    .string()
+    .trim()
+    .transform(persianDigits)
+    .refine((v) => /^09\d{9}$/.test(v), 'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.'),
+  email: z
+    .string()
+    .trim()
+    .max(255, 'ایمیل نباید بیشتر از ۲۵۵ کاراکتر باشد.')
+    .refine((v) => v === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), 'ایمیل وارد شده معتبر نیست.')
+    .optional()
+    .or(z.literal('')),
+  province: z
+    .string()
+    .trim()
+    .min(2, 'نام استان را وارد کنید.')
+    .max(50, 'نام استان نباید بیشتر از ۵۰ حرف باشد.'),
+  city: z
+    .string()
+    .trim()
+    .min(2, 'نام شهر را وارد کنید.')
+    .max(50, 'نام شهر نباید بیشتر از ۵۰ حرف باشد.'),
+  postalCode: z
+    .string()
+    .trim()
+    .transform(persianDigits)
+    .refine((v) => /^\d{10}$/.test(v), 'کد پستی باید دقیقاً ۱۰ رقم باشد.'),
+  address: z
+    .string()
+    .trim()
+    .min(10, 'آدرس باید حداقل ۱۰ حرف باشد.')
+    .max(300, 'آدرس نباید بیشتر از ۳۰۰ حرف باشد.'),
+  orderNote: z.string().trim().max(500, 'توضیحات نباید بیشتر از ۵۰۰ حرف باشد.').optional().or(z.literal('')),
+});
+
+type CheckoutValues = z.infer<typeof checkoutSchema>;
+
+const SHIPPING_OPTIONS = [
+  { id: 'express', title: 'پست پیشتاز', desc: 'تحویل بین ۲ تا ۴ روز کاری', price: 35000 },
+  { id: 'standard', title: 'پست سفارشی', desc: 'تحویل بین ۳ تا ۵ روز کاری', price: 20000 },
+];
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [step, setStep] = useState(1);
-  const [orderNote, setOrderNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('online');
+  const [shippingMethod, setShippingMethod] = useState('express');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-  
+  const [submitting, setSubmitting] = useState(false);
+
   const basketItems = useBasketStore((state) => state.items);
   const clearBasket = useBasketStore((state) => state.clearBasket);
   const user = useUserStore((state) => state.user);
-  
-  const getTotalPrice = () => {
-    return basketItems.reduce((total, item) => {
-      const price = item.discountPrice || item.price;
-      return total + (price * item.quantity);
-    }, 0);
+
+  const form = useForm<CheckoutValues>({
+    resolver: zodResolver(checkoutSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      recipient: 'self',
+      firstName: user?.firstName || user?.username || '',
+      lastName: user?.lastName || '',
+      phone: user?.phoneNumber || user?.phone || '',
+      email: '',
+      province: '',
+      city: '',
+      postalCode: '',
+      address: '',
+      orderNote: '',
+    },
+  });
+
+  const recipient = form.watch('recipient');
+
+  const shippingCost = useMemo(
+    () => SHIPPING_OPTIONS.find((o) => o.id === shippingMethod)?.price ?? 0,
+    [shippingMethod],
+  );
+
+  const getTotalPrice = () =>
+    basketItems.reduce((total, item) => total + (item.discountPrice || item.price) * item.quantity, 0);
+
+  const selectRecipient = (value: 'self' | 'other') => {
+    form.setValue('recipient', value);
+    if (value === 'self') {
+      form.setValue('firstName', user?.firstName || user?.username || '');
+      form.setValue('lastName', user?.lastName || '');
+      form.setValue('phone', user?.phoneNumber || user?.phone || '');
+    } else {
+      form.setValue('firstName', '');
+      form.setValue('lastName', '');
+      form.setValue('phone', '');
+    }
   };
-  
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (step < 3) {
-      setStep(step + 1);
+
+  const goNext = async () => {
+    if (step === 1) {
+      const ok = await form.trigger([
+        'firstName',
+        'lastName',
+        'phone',
+        'email',
+        'province',
+        'city',
+        'postalCode',
+        'address',
+      ]);
+      if (!ok) {
+        toast.error('لطفاً خطاهای فرم را برطرف کنید', {
+          description: 'برخی از فیلدهای اطلاعات ارسال کامل یا معتبر نیستند.',
+        });
+        return;
+      }
+    }
+    setStep((s) => Math.min(3, s + 1));
+  };
+
+  const onSubmit = async (values: CheckoutValues) => {
+    if (!acceptTerms) {
+      toast.error('پذیرش شرایط و قوانین الزامی است');
+      return;
+    }
+    if (!user?.id) {
+      toast.error('برای ثبت سفارش ابتدا وارد حساب کاربری شوید');
+      navigate('/auth/login');
+      return;
+    }
+    if (basketItems.length === 0) {
+      toast.error('سبد خرید شما خالی است');
       return;
     }
 
-    if (!user?.id || basketItems.length === 0) {
-      toast({ title: 'خطا', description: 'سبد خرید شما خالی است یا کاربر شناسایی نشد.', variant: 'destructive' });
-      return;
-    }
-
-    const form = new FormData(e.currentTarget);
-    const shippingAddress = [form.get('province'), form.get('city'), form.get('address'), form.get('postalCode')]
+    const shippingAddress = [
+      `گیرنده: ${values.firstName} ${values.lastName}`,
+      `تلفن: ${values.phone}`,
+      `استان ${values.province}`,
+      `شهر ${values.city}`,
+      values.address,
+      `کد پستی: ${values.postalCode}`,
+    ]
       .filter(Boolean)
-      .join(' - ');
+      .join('، ')
+      .slice(0, 500);
 
+    setSubmitting(true);
     try {
       await submitOrder({
         userId: user.id,
         items: basketItems,
         shippingAddress,
         paymentMethod,
-        totalPrice: getTotalPrice() + 35000,
+        totalPrice: getTotalPrice() + shippingCost,
       });
       await clearBasket();
+      toast.success('سفارش شما با موفقیت ثبت شد');
       navigate('/order-complete');
     } catch (error) {
-      toast({
-        title: 'خطا در ثبت سفارش',
+      toast.error('خطا در ثبت سفارش', {
         description: error instanceof Error ? error.message : 'امکان ثبت سفارش وجود ندارد.',
-        variant: 'destructive',
       });
+    } finally {
+      setSubmitting(false);
     }
   };
-  
+
   const getStepTitle = (currentStep: number) => {
-    switch(currentStep) {
-      case 1: return 'اطلاعات ارسال';
+    switch (currentStep) {
+      case 1: return 'اطلاعات گیرنده';
       case 2: return 'روش ارسال';
       case 3: return 'روش پرداخت';
       default: return '';
     }
   };
-  
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col" dir="rtl">
       <SEO title={pageSeo['checkout'].title} description={pageSeo['checkout'].description} path={pageSeo['checkout'].path} noindex />
       <Navbar />
-      
+
       <main className="flex-grow py-8 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="flex items-center mb-8">
@@ -97,18 +231,16 @@ const CheckoutPage = () => {
             </Button>
             <h1 className="text-2xl font-bold mx-auto">تکمیل اطلاعات</h1>
           </div>
-          
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Checkout Form */}
             <div className="lg:col-span-2">
               <Card className="overflow-hidden mb-6">
-                {/* Steps */}
                 <div className="bg-muted p-4 border-b">
                   <div className="flex justify-between">
                     {[1, 2, 3].map((s) => (
-                      <div 
-                        key={s} 
-                        className={`flex flex-col items-center ${s < step ? 'text-success' : s === step ? 'text-primary' : 'text-gray-400'}`}
+                      <div
+                        key={s}
+                        className={`flex flex-col items-center ${s < step ? 'text-green-600' : s === step ? 'text-primary' : 'text-gray-400'}`}
                       >
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-1 text-white ${s < step ? 'bg-green-500' : s === step ? 'bg-primary' : 'bg-gray-300'}`}>
                           {s < step ? <Check className="h-4 w-4" /> : s}
@@ -118,214 +250,299 @@ const CheckoutPage = () => {
                     ))}
                   </div>
                   <div className="mt-2 relative">
-                    <div className="absolute top-1/2 left-0 right-0 h-1 bg-gray-300 -translate-y-1/2"></div>
-                    <div 
-                      className="absolute top-1/2 left-0 h-1 bg-primary -translate-y-1/2 transition-all"
+                    <div className="absolute top-1/2 left-0 right-0 h-1 bg-gray-300 -translate-y-1/2" />
+                    <div
+                      className="absolute top-1/2 right-0 h-1 bg-primary -translate-y-1/2 transition-all"
                       style={{ width: `${((step - 1) / 2) * 100}%` }}
-                    ></div>
+                    />
                   </div>
                 </div>
-                
-                {/* Form Content */}
+
                 <div className="p-6">
-                  <form onSubmit={handleSubmit}>
-                    {/* Step 1: Shipping Information */}
-                    {step === 1 && (
-                      <div className="space-y-4">
-                        <h2 className="text-lg font-bold flex items-center gap-2 mb-4">
-                          <MapPin className="h-5 w-5 text-primary" />
-                          اطلاعات ارسال
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <label htmlFor="firstName" className="block text-sm font-medium mb-1">نام</label>
-                            <Input id="firstName" required />
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                      {step === 1 && (
+                        <div className="space-y-5">
+                          <h2 className="text-lg font-bold flex items-center gap-2">
+                            <MapPin className="h-5 w-5 text-primary" />
+                            گیرنده سفارش کیست؟
+                          </h2>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button
+                              type="button"
+                              onClick={() => selectRecipient('self')}
+                              className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'self' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
+                            >
+                              <User className="h-5 w-5 text-primary" />
+                              <span>
+                                <span className="block text-sm font-bold">خودم</span>
+                                <span className="block text-xs text-gray-500">اطلاعات حساب کاربری من</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => selectRecipient('other')}
+                              className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'other' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
+                            >
+                              <UserPlus className="h-5 w-5 text-primary" />
+                              <span>
+                                <span className="block text-sm font-bold">شخص دیگر</span>
+                                <span className="block text-xs text-gray-500">اطلاعات گیرنده را وارد می‌کنم</span>
+                              </span>
+                            </button>
                           </div>
-                          
-                          <div>
-                            <label htmlFor="lastName" className="block text-sm font-medium mb-1">نام خانوادگی</label>
-                            <Input id="lastName" required />
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="firstName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>نام گیرنده</FormLabel>
+                                  <FormControl>
+                                    <Input maxLength={50} placeholder="نام" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="lastName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>نام خانوادگی گیرنده</FormLabel>
+                                  <FormControl>
+                                    <Input maxLength={50} placeholder="نام خانوادگی" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
                           </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="phone"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>شماره موبایل</FormLabel>
+                                  <FormControl>
+                                    <Input inputMode="numeric" maxLength={11} placeholder="09xxxxxxxxx" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>ایمیل (اختیاری)</FormLabel>
+                                  <FormControl>
+                                    <Input type="email" maxLength={255} placeholder="example@mail.com" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="province"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>استان</FormLabel>
+                                  <FormControl>
+                                    <Input maxLength={50} placeholder="استان" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="city"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>شهر</FormLabel>
+                                  <FormControl>
+                                    <Input maxLength={50} placeholder="شهر" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="postalCode"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>کد پستی</FormLabel>
+                                  <FormControl>
+                                    <Input inputMode="numeric" maxLength={10} placeholder="۱۰ رقم" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <FormField
+                            control={form.control}
+                            name="address"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>آدرس کامل</FormLabel>
+                                <FormControl>
+                                  <Textarea maxLength={300} className="min-h-[100px]" placeholder="خیابان، کوچه، پلاک، واحد" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                         </div>
-                        
+                      )}
+
+                      {step === 2 && (
                         <div>
-                          <label htmlFor="phone" className="block text-sm font-medium mb-1">شماره موبایل</label>
-                          <Input id="phone" type="tel" required />
-                        </div>
-                        
-                        <div>
-                          <label htmlFor="email" className="block text-sm font-medium mb-1">ایمیل (اختیاری)</label>
-                          <Input id="email" type="email" />
-                        </div>
-                        
-                        <div>
-                          <label htmlFor="address" className="block text-sm font-medium mb-1">آدرس</label>
-                          <Textarea id="address" className="min-h-[100px]" required />
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <div>
-                            <label htmlFor="province" className="block text-sm font-medium mb-1">استان</label>
-                            <Input id="province" required />
-                          </div>
-                          
-                          <div>
-                            <label htmlFor="city" className="block text-sm font-medium mb-1">شهر</label>
-                            <Input id="city" required />
-                          </div>
-                          
-                          <div>
-                            <label htmlFor="postalCode" className="block text-sm font-medium mb-1">کد پستی</label>
-                            <Input id="postalCode" required />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Step 2: Shipping Method */}
-                    {step === 2 && (
-                      <div>
-                        <h2 className="text-lg font-bold flex items-center gap-2 mb-6">
-                          <Package className="h-5 w-5 text-primary" />
-                          روش ارسال
-                        </h2>
-                        
-                        <div className="space-y-4">
-                          <div className="border rounded-lg p-4 cursor-pointer bg-primary/5">
-                            <div className="flex items-center">
-                              <input 
-                                type="radio" 
-                                id="express" 
-                                name="shipping" 
-                                className="ml-2" 
-                                defaultChecked 
-                              />
-                              <label htmlFor="express" className="flex-grow cursor-pointer">
-                                <span className="font-medium">پست پیشتاز</span>
-                                <p className="text-sm text-gray-500 mt-1">تحویل بین ۲ تا ۴ روز کاری</p>
-                              </label>
-                              <span className="font-bold whitespace-nowrap">۳۵,۰۰۰ تومان</span>
-                            </div>
-                          </div>
-                          
-                          <div className="border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
-                            <div className="flex items-center">
-                              <input 
-                                type="radio" 
-                                id="standard" 
-                                name="shipping" 
-                                className="ml-2"
-                              />
-                              <label htmlFor="standard" className="flex-grow cursor-pointer">
-                                <span className="font-medium">پست سفارشی</span>
-                                <p className="text-sm text-gray-500 mt-1">تحویل بین ۳ تا ۵ روز کاری</p>
-                              </label>
-                              <span className="font-bold whitespace-nowrap">۲۰,۰۰۰ تومان</span>
-                            </div>
-                          </div>
-                          
-                          <div>
-                            <label htmlFor="orderNote" className="block text-sm font-medium mb-2">
-                              توضیحات سفارش (اختیاری)
-                            </label>
-                            <Textarea
-                              id="orderNote"
-                              placeholder="هر توضیح اضافی برای سفارش خود را اینجا بنویسید..."
-                              value={orderNote}
-                              onChange={(e) => setOrderNote(e.target.value)}
-                              className="min-h-[100px]"
+                          <h2 className="text-lg font-bold flex items-center gap-2 mb-6">
+                            <Package className="h-5 w-5 text-primary" />
+                            روش ارسال
+                          </h2>
+
+                          <div className="space-y-4">
+                            {SHIPPING_OPTIONS.map((option) => (
+                              <div
+                                key={option.id}
+                                onClick={() => setShippingMethod(option.id)}
+                                className={`border rounded-lg p-4 cursor-pointer transition ${shippingMethod === option.id ? 'bg-primary/5 border-primary' : 'hover:bg-gray-50'}`}
+                              >
+                                <div className="flex items-center">
+                                  <input
+                                    type="radio"
+                                    name="shipping"
+                                    className="ml-2"
+                                    checked={shippingMethod === option.id}
+                                    onChange={() => setShippingMethod(option.id)}
+                                  />
+                                  <label className="flex-grow cursor-pointer">
+                                    <span className="font-medium">{option.title}</span>
+                                    <p className="text-sm text-gray-500 mt-1">{option.desc}</p>
+                                  </label>
+                                  <span className="font-bold whitespace-nowrap">
+                                    {option.price.toLocaleString()} تومان
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+
+                            <FormField
+                              control={form.control}
+                              name="orderNote"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>توضیحات سفارش (اختیاری)</FormLabel>
+                                  <FormControl>
+                                    <Textarea
+                                      maxLength={500}
+                                      placeholder="هر توضیح اضافی برای سفارش خود را اینجا بنویسید..."
+                                      className="min-h-[100px]"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
                             />
                           </div>
                         </div>
-                      </div>
-                    )}
-                    
-                    {/* Step 3: Payment Method */}
-                    {step === 3 && (
-                      <div>
-                        <h2 className="text-lg font-bold flex items-center gap-2 mb-6">
-                          <CreditCard className="h-5 w-5 text-primary" />
-                          روش پرداخت
-                        </h2>
-                        
-                        <div className="space-y-4">
-                          <div 
-                            className={`border rounded-lg p-4 cursor-pointer ${paymentMethod === 'online' ? 'bg-primary/5' : 'hover:bg-gray-50'}`}
-                            onClick={() => setPaymentMethod('online')}
-                          >
-                            <div className="flex items-center">
-                              <input 
-                                type="radio" 
-                                id="online" 
-                                name="payment" 
-                                className="ml-2"
-                                checked={paymentMethod === 'online'}
-                                onChange={() => setPaymentMethod('online')}
+                      )}
+
+                      {step === 3 && (
+                        <div>
+                          <h2 className="text-lg font-bold flex items-center gap-2 mb-6">
+                            <CreditCard className="h-5 w-5 text-primary" />
+                            روش پرداخت
+                          </h2>
+
+                          <div className="space-y-4">
+                            {[
+                              { id: 'online', title: 'پرداخت آنلاین', desc: 'پرداخت از طریق درگاه بانکی' },
+                              { id: 'cash', title: 'پرداخت در محل', desc: 'پرداخت هنگام دریافت سفارش' },
+                            ].map((option) => (
+                              <div
+                                key={option.id}
+                                className={`border rounded-lg p-4 cursor-pointer transition ${paymentMethod === option.id ? 'bg-primary/5 border-primary' : 'hover:bg-gray-50'}`}
+                                onClick={() => setPaymentMethod(option.id)}
+                              >
+                                <div className="flex items-center">
+                                  <input
+                                    type="radio"
+                                    name="payment"
+                                    className="ml-2"
+                                    checked={paymentMethod === option.id}
+                                    onChange={() => setPaymentMethod(option.id)}
+                                  />
+                                  <label className="flex-grow cursor-pointer">
+                                    <span className="font-medium">{option.title}</span>
+                                    <p className="text-sm text-gray-500 mt-1">{option.desc}</p>
+                                  </label>
+                                </div>
+                              </div>
+                            ))}
+
+                            <div className="mt-8 text-sm text-gray-500 flex items-start gap-2">
+                              <input
+                                type="checkbox"
+                                id="terms"
+                                className="mt-1"
+                                checked={acceptTerms}
+                                onChange={(e) => setAcceptTerms(e.target.checked)}
                               />
-                              <label htmlFor="online" className="flex-grow cursor-pointer">
-                                <span className="font-medium">پرداخت آنلاین</span>
-                                <p className="text-sm text-gray-500 mt-1">پرداخت از طریق درگاه بانکی</p>
+                              <label htmlFor="terms">
+                                با ثبت سفارش، <a href="#" className="text-primary hover:underline">شرایط و قوانین</a> استفاده از سرویس‌های سایت را می‌پذیرم.
                               </label>
                             </div>
-                          </div>
-                          
-                          <div 
-                            className={`border rounded-lg p-4 cursor-pointer ${paymentMethod === 'cash' ? 'bg-primary/5' : 'hover:bg-gray-50'}`}
-                            onClick={() => setPaymentMethod('cash')}
-                          >
-                            <div className="flex items-center">
-                              <input 
-                                type="radio" 
-                                id="cash" 
-                                name="payment" 
-                                className="ml-2"
-                                checked={paymentMethod === 'cash'}
-                                onChange={() => setPaymentMethod('cash')}
-                              />
-                              <label htmlFor="cash" className="flex-grow cursor-pointer">
-                                <span className="font-medium">پرداخت در محل</span>
-                                <p className="text-sm text-gray-500 mt-1">پرداخت هنگام دریافت سفارش</p>
-                              </label>
-                            </div>
-                          </div>
-                          
-                          <div className="mt-8 text-sm text-gray-500 flex items-start gap-2">
-                            <input type="checkbox" id="terms" className="mt-1" required />
-                            <label htmlFor="terms">
-                              با ثبت سفارش، <a href="#" className="text-primary hover:underline">شرایط و قوانین</a> استفاده از سرویس‌های سایت را می‌پذیرم.
-                            </label>
                           </div>
                         </div>
-                      </div>
-                    )}
-                    
-                    <div className="flex justify-between mt-8">
-                      {step > 1 && (
-                        <Button 
-                          type="button" 
-                          variant="outline"
-                          onClick={() => setStep(step - 1)}
-                        >
-                          مرحله قبل
-                        </Button>
                       )}
-                      
-                      <Button type="submit">
-                        {step < 3 ? 'مرحله بعد' : 'ثبت سفارش'}
-                      </Button>
-                    </div>
-                  </form>
+
+                      <div className="flex justify-between mt-8">
+                        {step > 1 ? (
+                          <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>
+                            مرحله قبل
+                          </Button>
+                        ) : <span />}
+
+                        {step < 3 ? (
+                          <Button type="button" onClick={goNext}>
+                            مرحله بعد
+                          </Button>
+                        ) : (
+                          <Button type="submit" disabled={submitting}>
+                            {submitting ? 'در حال ثبت...' : 'ثبت سفارش'}
+                          </Button>
+                        )}
+                      </div>
+                    </form>
+                  </Form>
                 </div>
               </Card>
             </div>
-            
+
             {/* Order Summary */}
             <div className="lg:col-span-1">
               <Card className="p-6 sticky top-24">
                 <div className="flex justify-between items-center mb-6">
                   <h2 className="text-lg font-bold">خلاصه سفارش</h2>
-                  <button 
+                  <button
+                    type="button"
                     className="text-sm text-gray-500 flex items-center gap-1 lg:hidden"
                     onClick={() => setShowSummary(!showSummary)}
                   >
@@ -342,24 +559,17 @@ const CheckoutPage = () => {
                     )}
                   </button>
                 </div>
-                
+
                 <div className={`space-y-4 ${!showSummary && 'hidden lg:block'}`}>
-                  {/* Items list */}
                   <div className="space-y-3">
                     {basketItems.map((item) => (
                       <div key={item.id} className="flex gap-3">
                         <div className="w-16 h-16 rounded-md border overflow-hidden flex-shrink-0">
-                          <img 
-                            src={toImageSrc(item.image)} 
-                            alt={item.name} 
-                            className="w-full h-full object-contain" 
-                          />
+                          <img src={toImageSrc(item.image)} alt={item.name} className="w-full h-full object-contain" />
                         </div>
                         <div className="flex-grow">
                           <div className="text-sm font-medium">{item.name}</div>
-                          <div className="text-xs text-gray-500 mt-1">
-                            تعداد: {item.quantity}
-                          </div>
+                          <div className="text-xs text-gray-500 mt-1">تعداد: {item.quantity}</div>
                           <div className="text-sm font-bold mt-1">
                             {item.discountPrice ? (
                               <>
@@ -376,24 +586,23 @@ const CheckoutPage = () => {
                       </div>
                     ))}
                   </div>
-                  
+
                   <hr />
-                  
-                  {/* Price details */}
+
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
                       <span>جمع سبد خرید ({basketItems.length} کالا):</span>
                       <span>{getTotalPrice().toLocaleString()} تومان</span>
                     </div>
-                    
+
                     <div className="flex justify-between text-sm">
                       <span>هزینه ارسال:</span>
-                      <span>۳۵,۰۰۰ تومان</span>
+                      <span>{shippingCost.toLocaleString()} تومان</span>
                     </div>
-                    
+
                     <div className="flex justify-between font-bold mt-4 pt-3 border-t">
                       <span>مبلغ قابل پرداخت:</span>
-                      <span>{(getTotalPrice() + 35000).toLocaleString()} تومان</span>
+                      <span>{(getTotalPrice() + shippingCost).toLocaleString()} تومان</span>
                     </div>
                   </div>
                 </div>
@@ -402,7 +611,7 @@ const CheckoutPage = () => {
           </div>
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );
