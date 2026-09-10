@@ -15,7 +15,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       closeButton
       richColors
       expand
-      duration={6000}
+      duration={2500}
       visibleToasts={3}
       toastOptions={{
         classNames: {
