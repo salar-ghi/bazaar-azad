@@ -20,7 +20,7 @@ function toast({ title, description, variant, duration, action }: ToastOptions) 
   const message = (title ?? description ?? "") as string
   const opts = {
     description: title ? (description as string | undefined) : undefined,
-    duration: duration ?? 6000,
+    duration: duration ?? 2500,
     action,
     closeButton: true,
   }
