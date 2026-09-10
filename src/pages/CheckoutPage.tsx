@@ -138,7 +138,7 @@ const CheckoutPage = () => {
 
   const goNext = async () => {
     if (step === 1) {
-      const ok = await form.trigger([
+      const stepFields = [
         'firstName',
         'lastName',
         'phone',
@@ -147,10 +147,13 @@ const CheckoutPage = () => {
         'city',
         'postalCode',
         'address',
-      ]);
+      ] as const;
+      const ok = await form.trigger([...stepFields]);
       if (!ok) {
+        const firstInvalid = stepFields.find((f) => form.getFieldState(f).invalid);
+        if (firstInvalid) form.setFocus(firstInvalid);
         toast.error('لطفاً خطاهای فرم را برطرف کنید', {
-          description: 'برخی از فیلدهای اطلاعات ارسال کامل یا معتبر نیستند.',
+          description: 'فیلدهای قرمز را کامل و صحیح پر کنید.',
         });
         return;
       }
@@ -299,7 +302,7 @@ const CheckoutPage = () => {
                               name="firstName"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>نام گیرنده</FormLabel>
+                                  <FormLabel>نام گیرنده <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input maxLength={50} placeholder="نام" {...field} />
                                   </FormControl>
@@ -312,7 +315,7 @@ const CheckoutPage = () => {
                               name="lastName"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>نام خانوادگی گیرنده</FormLabel>
+                                  <FormLabel>نام خانوادگی گیرنده <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input maxLength={50} placeholder="نام خانوادگی" {...field} />
                                   </FormControl>
@@ -328,7 +331,7 @@ const CheckoutPage = () => {
                               name="phone"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>شماره موبایل</FormLabel>
+                                  <FormLabel>شماره موبایل <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input inputMode="numeric" maxLength={11} placeholder="09xxxxxxxxx" {...field} />
                                   </FormControl>
@@ -357,7 +360,7 @@ const CheckoutPage = () => {
                               name="province"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>استان</FormLabel>
+                                  <FormLabel>استان <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input maxLength={50} placeholder="استان" {...field} />
                                   </FormControl>
@@ -370,7 +373,7 @@ const CheckoutPage = () => {
                               name="city"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>شهر</FormLabel>
+                                  <FormLabel>شهر <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input maxLength={50} placeholder="شهر" {...field} />
                                   </FormControl>
@@ -383,7 +386,7 @@ const CheckoutPage = () => {
                               name="postalCode"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>کد پستی</FormLabel>
+                                  <FormLabel>کد پستی <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
                                     <Input inputMode="numeric" maxLength={10} placeholder="۱۰ رقم" {...field} />
                                   </FormControl>
@@ -398,7 +401,7 @@ const CheckoutPage = () => {
                             name="address"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>آدرس کامل</FormLabel>
+                                <FormLabel>آدرس کامل <span className="text-destructive">*</span></FormLabel>
                                 <FormControl>
                                   <Textarea maxLength={300} className="min-h-[100px]" placeholder="خیابان، کوچه، پلاک، واحد" {...field} />
                                 </FormControl>
