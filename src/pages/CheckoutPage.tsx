@@ -138,7 +138,7 @@ const CheckoutPage = () => {
 
   const goNext = async () => {
     if (step === 1) {
-      const ok = await form.trigger([
+      const stepFields = [
         'firstName',
         'lastName',
         'phone',
@@ -147,10 +147,13 @@ const CheckoutPage = () => {
         'city',
         'postalCode',
         'address',
-      ]);
+      ] as const;
+      const ok = await form.trigger([...stepFields]);
       if (!ok) {
+        const firstInvalid = stepFields.find((f) => form.getFieldState(f).invalid);
+        if (firstInvalid) form.setFocus(firstInvalid);
         toast.error('لطفاً خطاهای فرم را برطرف کنید', {
-          description: 'برخی از فیلدهای اطلاعات ارسال کامل یا معتبر نیستند.',
+          description: 'فیلدهای قرمز را کامل و صحیح پر کنید.',
         });
         return;
       }
