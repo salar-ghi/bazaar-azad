@@ -101,7 +101,7 @@ const CheckoutPage = () => {
     mode: 'onBlur',
     defaultValues: {
       recipient: 'self',
-      firstName: user?.firstName || user?.username || '',
+      firstName: user?.name || user?.username || '',
       lastName: user?.lastName || '',
       phone: user?.phoneNumber || user?.phone || '',
       email: '',
@@ -126,7 +126,7 @@ const CheckoutPage = () => {
   const selectRecipient = (value: 'self' | 'other') => {
     form.setValue('recipient', value);
     if (value === 'self') {
-      form.setValue('firstName', user?.firstName || user?.username || '');
+      form.setValue('firstName', user?.name || user?.username || '');
       form.setValue('lastName', user?.lastName || '');
       form.setValue('phone', user?.phoneNumber || user?.phone || '');
     } else {
