@@ -101,7 +101,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
 
         {/* Badges */}
         <div className="absolute top-2 right-2 flex flex-col gap-1">
-          {product.isNew && (
+          {showNewBadge && (
             <span className="inline-flex items-center bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[8px] sm:text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider">
               جدید
             </span>
