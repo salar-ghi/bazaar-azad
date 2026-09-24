@@ -23,6 +23,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
   const isWishlisted = wishlistItems.some((i) => i.id === product.id) || product.isFavorite;
+  const showNewBadge = isNewProduct(product);
 
   const goToProduct = () => navigate(`/product/${product.id}`);
 
