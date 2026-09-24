@@ -17,6 +17,8 @@ export interface Product {
   categoryId?: number;
   isFavorite?: boolean;
   isNew?: boolean;
+  /** Creation date from backend (ISO string) — drives the "new" badge */
+  createdAt?: string;
   badge?: string;
   description?: string;
   /** Highlighted bullet features shown on the product page */
