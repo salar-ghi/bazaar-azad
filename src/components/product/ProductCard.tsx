@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Star, ShoppingCart, GitCompare, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { cn } from '@/lib/utils';
+import { cn, isNewProduct } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
 import { useWishlistStore } from '@/store/wishlistStore';
