@@ -340,19 +340,19 @@ const MegaMenu: React.FC = () => {
       <button
         type="button"
         className={cn(
-          'flex items-center gap-2 px-4 h-11 rounded-xl font-medium text-sm transition-all',
-          'bg-white/70 backdrop-blur-md border border-white/60 shadow-sm hover:shadow-md hover:bg-white',
-          open && 'bg-white shadow-md text-primary'
+          'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors',
+          'text-foreground/85 hover:bg-muted hover:text-primary',
+          open && 'bg-muted text-primary'
         )}
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-4 w-4" />
         <span>دسته‌بندی کالاها</span>
       </button>
 
       {/* Mega panel */}
       <div
         className={cn(
-          'absolute right-0 top-full pt-3 z-50 transition-all duration-200',
+          'absolute right-0 top-full pt-1.5 z-50 transition-all duration-200',
           open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'
         )}
         style={{ width: 'min(960px, 90vw)' }}
