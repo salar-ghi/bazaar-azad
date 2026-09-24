@@ -99,6 +99,7 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     categoryId: (p as any).categoryId,
     isFavorite: p.isFavorite,
     isNew: p.isNew,
+    createdAt: (p as any).createdAt ?? (p as any).createdDate ?? (p as any).creationDate,
     badge: p.badge,
     description: p.description,
     features: p.features,

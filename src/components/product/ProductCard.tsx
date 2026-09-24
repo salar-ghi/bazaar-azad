@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Star, ShoppingCart, GitCompare, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { cn } from '@/lib/utils';
+import { cn, isNewProduct } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
 import { useWishlistStore } from '@/store/wishlistStore';
@@ -23,6 +23,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
   const isWishlisted = wishlistItems.some((i) => i.id === product.id) || product.isFavorite;
+  const showNewBadge = isNewProduct(product);
 
   const goToProduct = () => navigate(`/product/${product.id}`);
 
@@ -100,7 +101,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
 
         {/* Badges */}
         <div className="absolute top-2 right-2 flex flex-col gap-1">
-          {product.isNew && (
+          {showNewBadge && (
             <span className="inline-flex items-center bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[8px] sm:text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider">
               جدید
             </span>
