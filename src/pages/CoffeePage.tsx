@@ -13,8 +13,7 @@ import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import CoffeeAromaSection from '@/components/coffee/CoffeeAromaSection';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { coffeeProducts, coffeeTypes, coffeeBrands, coffeeEquipment } from '@/data/coffee-data';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useCoffeeProducts } from '@/hooks/useCoffeeProducts';
 import { Product } from '@/types/product';
 
 const productText = (product: Product) =>
