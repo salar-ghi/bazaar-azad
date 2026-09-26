@@ -31,12 +31,9 @@ const CoffeePage = () => {
   const [origin, setOrigin] = useState('همه');
   const [brew, setBrew] = useState('همه');
 
-  const { data: apiData } = useCategoryData('coffee');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
-    [apiData],
-  );
-  const sourceProducts = apiProducts ?? coffeeProducts;
+  const { data: apiData } = useCoffeeProducts();
+  const apiProducts = apiData?.products;
+  const sourceProducts = apiProducts && apiProducts.length > 0 ? apiProducts : coffeeProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = sourceProducts.filter(product => {
