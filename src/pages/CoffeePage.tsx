@@ -13,8 +13,7 @@ import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import CoffeeAromaSection from '@/components/coffee/CoffeeAromaSection';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { coffeeProducts, coffeeTypes, coffeeBrands, coffeeEquipment } from '@/data/coffee-data';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useCoffeeProducts } from '@/hooks/useCoffeeProducts';
 import { Product } from '@/types/product';
 
 const productText = (product: Product) =>
@@ -32,12 +31,9 @@ const CoffeePage = () => {
   const [origin, setOrigin] = useState('همه');
   const [brew, setBrew] = useState('همه');
 
-  const { data: apiData } = useCategoryData('coffee');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
-    [apiData],
-  );
-  const sourceProducts = apiProducts ?? coffeeProducts;
+  const { data: apiData } = useCoffeeProducts();
+  const apiProducts = apiData?.products;
+  const sourceProducts = apiProducts && apiProducts.length > 0 ? apiProducts : coffeeProducts;
 
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = sourceProducts.filter(product => {
