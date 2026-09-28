@@ -36,4 +36,10 @@ export interface Product {
   model?: string;
   color?: string;
   specs?: Record<string, string | number | boolean>;
+  /** Global facet: express / fast delivery fulfillment */
+  isFastDelivery?: boolean;
+  /** Global facet: seller rating (0–5) */
+  sellerRating?: number;
+  /** Raw attribute values keyed by attribute key (for dynamic facets) */
+  attributes?: Record<string, string>;
 }
