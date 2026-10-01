@@ -48,14 +48,14 @@ const ElectronicsPage = () => {
     setSelectedSpecs({});
   };
 
-  const hasActiveFilters = facets.activeCount > 0 || selectedBrands.length > 0 || 
-    Object.values(selectedSpecs).some(s => s.length > 0) ||
-    priceRange[0] > minPrice || priceRange[1] < maxPrice;
-
   const { data: apiData } = useCategoryProducts('electronics');
   const apiProducts = apiData?.products?.length ? apiData.products : undefined;
 
   const facets = useFacetedFilters('electronics', apiProducts ?? electronicsProducts);
+  const hasActiveFilters = facets.activeCount > 0 || selectedBrands.length > 0 || 
+    Object.values(selectedSpecs).some(s => s.length > 0) ||
+    priceRange[0] > minPrice || priceRange[1] < maxPrice;
+
 
   const filteredProducts = useMemo(() => {
     let filtered = facets.filtered;
