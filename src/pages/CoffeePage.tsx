@@ -11,6 +11,8 @@ import CoffeeSecondaryBanner from '@/components/coffee/CoffeeSecondaryBanner';
 import CoffeePromoStrip from '@/components/coffee/CoffeePromoStrip';
 import CoffeeProductsList from '@/components/coffee/CoffeeProductsList';
 import CoffeeAromaSection from '@/components/coffee/CoffeeAromaSection';
+import FacetSidebar from '@/components/filters/FacetSidebar';
+import { useFacetedFilters } from '@/hooks/useFacetedFilters';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { coffeeProducts, coffeeTypes, coffeeBrands, coffeeEquipment } from '@/data/coffee-data';
 import { useCoffeeProducts } from '@/hooks/useCoffeeProducts';
@@ -34,9 +36,10 @@ const CoffeePage = () => {
   const { data: apiData } = useCoffeeProducts();
   const apiProducts = apiData?.products;
   const sourceProducts = apiProducts && apiProducts.length > 0 ? apiProducts : coffeeProducts;
+  const facets = useFacetedFilters('coffee', sourceProducts);
 
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = sourceProducts.filter(product => {
+    let filtered = facets.filtered.filter(product => {
       const haystack = productText(product);
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -67,9 +70,10 @@ const CoffeePage = () => {
     });
 
     return filtered;
-  }, [sourceProducts, searchTerm, selectedType, selectedBrand, selectedEquipment, sortOption, roast, origin, brew]);
+  }, [facets.filtered, searchTerm, selectedType, selectedBrand, selectedEquipment, sortOption, roast, origin, brew]);
 
   const resetAllFilters = () => {
+    facets.reset();
     setRoast('همه');
     setOrigin('همه');
     setBrew('همه');
@@ -85,7 +89,7 @@ const CoffeePage = () => {
     roast !== 'همه',
     origin !== 'همه',
     brew !== 'همه',
-  ].filter(Boolean).length;
+  ].filter(Boolean).length + facets.activeCount;
 
   // Split products into chunks for displaying with banners
   const productsPerRow = 8;
@@ -96,10 +100,10 @@ const CoffeePage = () => {
 
   const sidebar = (
     <>
+      <FacetSidebar filters={facets} />
       <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
         <SidebarSort value={sortOption} onChange={setSortOption} />
         <SidebarSelect label="نوع قهوه" value={selectedType} onChange={setSelectedType} options={coffeeTypes} />
-        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={coffeeBrands} />
         <SidebarSelect label="تجهیزات" value={selectedEquipment} onChange={setSelectedEquipment} options={coffeeEquipment} />
       </SidebarBlock>
 

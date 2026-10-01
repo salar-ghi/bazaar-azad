@@ -8,6 +8,8 @@ import ElectronicsBanner from '@/components/electronics/ElectronicsBanner';
 import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
 import ElectronicsPromoStrip from '@/components/electronics/ElectronicsPromoStrip';
 import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
+import FacetSidebar from '@/components/filters/FacetSidebar';
+import { useFacetedFilters } from '@/hooks/useFacetedFilters';
 import ElectronicsAdvancedFilters from '@/components/electronics/ElectronicsAdvancedFilters';
 import ProductQuickViewModal from '@/components/product/ProductQuickViewModal';
 import { electronicsProducts, electronicsCategories } from '@/data/electronics-data';
@@ -40,20 +42,23 @@ const ElectronicsPage = () => {
   };
 
   const handleClearFilters = () => {
+    facets.reset();
     setPriceRange([minPrice, maxPrice]);
     setSelectedBrands([]);
     setSelectedSpecs({});
   };
 
-  const hasActiveFilters = selectedBrands.length > 0 || 
-    Object.values(selectedSpecs).some(s => s.length > 0) ||
-    priceRange[0] > minPrice || priceRange[1] < maxPrice;
-
   const { data: apiData } = useCategoryProducts('electronics');
   const apiProducts = apiData?.products?.length ? apiData.products : undefined;
 
+  const facets = useFacetedFilters('electronics', apiProducts ?? electronicsProducts);
+  const hasActiveFilters = facets.activeCount > 0 || selectedBrands.length > 0 || 
+    Object.values(selectedSpecs).some(s => s.length > 0) ||
+    priceRange[0] > minPrice || priceRange[1] < maxPrice;
+
+
   const filteredProducts = useMemo(() => {
-    let filtered = apiProducts ?? electronicsProducts;
+    let filtered = facets.filtered;
 
     // Category filter
     if (activeCategory !== 'all') {
@@ -107,7 +112,7 @@ const ElectronicsPage = () => {
     }
 
     return filtered;
-  }, [apiProducts, activeCategory, searchTerm, sortBy, priceRange, selectedBrands, selectedSpecs]);
+  }, [apiProducts, facets.filtered, activeCategory, searchTerm, sortBy, priceRange, selectedBrands, selectedSpecs]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
@@ -144,7 +149,7 @@ const ElectronicsPage = () => {
               فیلترها
               {hasActiveFilters && (
                 <span className="w-5 h-5 bg-cyan-500 text-white text-xs rounded-full flex items-center justify-center">
-                  {selectedBrands.length + Object.values(selectedSpecs).filter(s => s.length > 0).length}
+                  {facets.activeCount}
                 </span>
               )}
             </Button>
@@ -191,7 +196,10 @@ const ElectronicsPage = () => {
             selectedSpecs={selectedSpecs}
             onSpecChange={setSelectedSpecs}
             onClearFilters={handleClearFilters}
-          />
+            hasActive={hasActiveFilters}
+          >
+            <FacetSidebar filters={facets} className="border-0 bg-transparent shadow-none px-0" />
+          </ElectronicsAdvancedFilters>
 
           {/* Products Grid */}
           <div className="flex-1">

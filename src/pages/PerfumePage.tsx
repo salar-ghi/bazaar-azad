@@ -12,6 +12,8 @@ import PerfumePromoStrip from '@/components/perfume/PerfumePromoStrip';
 import PerfumeProductsList from '@/components/perfume/PerfumeProductsList';
 import PerfumeScentJourney from '@/components/perfume/PerfumeScentJourney';
 import PerfumeCollections from '@/components/perfume/PerfumeCollections';
+import FacetSidebar from '@/components/filters/FacetSidebar';
+import { useFacetedFilters } from '@/hooks/useFacetedFilters';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { perfumeProducts, perfumeBrands, perfumeTypes, perfumeGenders } from '@/data/perfume-data';
 import { usePerfumeProducts } from '@/hooks/useLifestyleProducts';
@@ -38,11 +40,12 @@ const PerfumePage = () => {
     () => (apiData?.products?.length ? apiData.products : perfumeProducts),
     [apiData],
   );
+  const facets = useFacetedFilters('perfume', sourceProducts);
 
   const filteredAndSortedProducts = useMemo(() => {
     const familyKeywords = scentFamilies.find((f) => f.id === scentFamily)?.keywords ?? [];
 
-    let filtered = sourceProducts.filter(product => {
+    let filtered = facets.filtered.filter(product => {
       const haystack = productText(product);
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -78,9 +81,10 @@ const PerfumePage = () => {
     });
 
     return filtered;
-  }, [sourceProducts, searchTerm, selectedBrand, selectedType, selectedGender, sortOption, scentFamily, occasion, season, size]);
+  }, [facets.filtered, searchTerm, selectedBrand, selectedType, selectedGender, sortOption, scentFamily, occasion, season, size]);
 
   const resetAllFilters = () => {
+    facets.reset();
     setScentFamily('همه');
     setOccasion('همه');
     setSeason('همه');
@@ -98,7 +102,7 @@ const PerfumePage = () => {
     occasion !== 'همه',
     season !== 'همه',
     size !== 'همه حجم‌ها',
-  ].filter(Boolean).length;
+  ].filter(Boolean).length + facets.activeCount;
 
   // Split products into chunks for displaying with banners
   const productsPerRow = 8;
@@ -109,10 +113,10 @@ const PerfumePage = () => {
 
   const sidebar = (
     <>
+      <FacetSidebar filters={facets} />
       <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
         <SidebarSort value={sortOption} onChange={setSortOption} />
         <SidebarSelect label="جنسیت" value={selectedGender} onChange={setSelectedGender} options={perfumeGenders} />
-        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={perfumeBrands} />
         <SidebarSelect label="نوع عطر" value={selectedType} onChange={setSelectedType} options={perfumeTypes} />
       </SidebarBlock>
 

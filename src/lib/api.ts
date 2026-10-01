@@ -526,3 +526,24 @@ export function clearBasket(userId: number | string, signal?: AbortSignal) {
     signal,
   );
 }
+
+// ---------- Category attribute metadata (dynamic facets) --------------------
+
+/**
+ * `GET /api/Category/{slug}/attributes` — per-category filter metadata.
+ * Accepts either a bare array or `{ attributes: [...] }`.
+ */
+export async function fetchCategoryAttributes(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<import("./filters/types").CategoryAttributeDefinition[]> {
+  const raw = await apiFetch<unknown>(
+    `${API_BASE_URL}/Category/${encodeURIComponent(slug)}/attributes`,
+    undefined,
+    signal,
+  );
+  const list = Array.isArray(raw)
+    ? raw
+    : ((raw as { attributes?: unknown[] })?.attributes ?? []);
+  return list as import("./filters/types").CategoryAttributeDefinition[];
+}
