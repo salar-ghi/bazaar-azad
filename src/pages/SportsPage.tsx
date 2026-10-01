@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import SportsGoalFilters, { fitnessGoals } from '@/components/sports/SportsGoalFilters';
 import SportsWellnessSection from '@/components/sports/SportsWellnessSection';
+import FacetSidebar from '@/components/filters/FacetSidebar';
+import { useFacetedFilters } from '@/hooks/useFacetedFilters';
 import CategoryShell, { SidebarBlock, SidebarSelect, SidebarSort } from '@/components/category/CategoryShell';
 import { 
 
@@ -57,11 +59,12 @@ const SportsPage = () => {
     () => (apiData?.products?.length ? apiData.products : sportsProducts),
     [apiData],
   );
+  const facets = useFacetedFilters('sports', sourceProducts);
 
   const filteredAndSortedProducts = useMemo(() => {
     const goalKeywords = fitnessGoals.find((g) => g.id === goal)?.keywords ?? [];
 
-    let filtered = sourceProducts.filter(product => {
+    let filtered = facets.filtered.filter(product => {
       const haystack = [product.name, product.description, ...Object.values(product.specs ?? {})]
         .join(' ')
         .toLowerCase();
@@ -94,7 +97,7 @@ const SportsPage = () => {
     });
 
     return filtered;
-  }, [searchTerm, selectedBrand, selectedType, sortOption, sourceProducts, goal, place]);
+  }, [searchTerm, selectedBrand, selectedType, sortOption, facets.filtered, goal, place]);
 
   const handleAddToBasket = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -106,6 +109,7 @@ const SportsPage = () => {
   };
 
   const resetAllFilters = () => {
+    facets.reset();
     setGoal('همه');
     setPlace('همه');
     setSelectedType('همه ورزش‌ها');
@@ -117,14 +121,14 @@ const SportsPage = () => {
     place !== 'همه',
     selectedType !== 'همه ورزش‌ها',
     selectedBrand !== 'همه برندها',
-  ].filter(Boolean).length;
+  ].filter(Boolean).length + facets.activeCount;
 
   const sidebar = (
     <>
+      <FacetSidebar filters={facets} />
       <SidebarBlock title="مرتب‌سازی و دسته‌بندی">
         <SidebarSort value={sortOption} onChange={setSortOption} />
         <SidebarSelect label="نوع ورزش" value={selectedType} onChange={setSelectedType} options={sportTypes} />
-        <SidebarSelect label="برند" value={selectedBrand} onChange={setSelectedBrand} options={sportBrands} />
       </SidebarBlock>
 
       <SportsGoalFilters
