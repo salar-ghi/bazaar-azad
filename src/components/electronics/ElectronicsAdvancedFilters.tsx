@@ -24,6 +24,9 @@ interface ElectronicsAdvancedFiltersProps {
   selectedSpecs: Record<string, string[]>;
   onSpecChange: (specs: Record<string, string[]>) => void;
   onClearFilters: () => void;
+  /** When provided, replaces the built-in filter sections (metadata-driven facets). */
+  children?: React.ReactNode;
+  hasActive?: boolean;
 }
 
 const brandOptions = [
@@ -98,6 +101,8 @@ const ElectronicsAdvancedFilters = ({
   selectedSpecs,
   onSpecChange,
   onClearFilters,
+  children,
+  hasActive,
 }: ElectronicsAdvancedFiltersProps) => {
   const [expandedSections, setExpandedSections] = React.useState<string[]>(['brands', 'price']);
 
@@ -170,6 +175,7 @@ const ElectronicsAdvancedFilters = ({
 
           {/* Filters Content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-6">
+            {children ?? (<>
             {/* Price Range */}
             <Collapsible
               open={expandedSections.includes('price')}
@@ -292,11 +298,12 @@ const ElectronicsAdvancedFilters = ({
                 </CollapsibleContent>
               </Collapsible>
             ))}
+            </>)}
           </div>
 
           {/* Footer */}
           <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            {hasActiveFilters && (
+            {(hasActive ?? hasActiveFilters) && (
               <Button
                 onClick={onClearFilters}
                 variant="outline"
