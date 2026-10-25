@@ -1,0 +1,19 @@
+services:
+  bazar-azad:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: bazar-azad:latest
+    container_name: bazar-azad
+    restart: unless-stopped
+
+    expose:
+      - "80"
+
+    networks:
+      - shophub-network
+
+networks:
+  shophub-network:
+    external: true
