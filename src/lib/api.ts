@@ -1,18 +1,5 @@
-/**
- * API client for the backend at https://localhost:5000/api.
- *
- * Endpoint conventions come from `ProductController` (`/api/Product/...`),
- * per-category controllers (`/api/<Category>/Index`), and the Order
- * controller (`/api/Order/...`).
- *
- * The backend uses a self-signed cert on localhost:5000 — the user must
- * accept it once by visiting https://localhost:5000 in the browser.
- *
- * Image fields may arrive as raw base64, base64 with a data URI prefix,
- * or regular URLs. Callers normalize them via `toImageSrc` in `@/lib/base64`.
- */
-
-export const API_BASE_URL = "https://localhost:5000/api";
+// export const API_BASE_URL = "https://localhost:5000/api";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
 export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
