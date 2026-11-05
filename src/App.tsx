@@ -19,14 +19,14 @@ import OrdersPage from "./pages/user/OrdersPage";
 import OrderDetailsPage from "./pages/user/OrderDetailsPage";
 import FavoritesPage from "./pages/user/FavoritesPage";
 import ProductsComparePage from "./pages/ProductsComparePage";
-import SupermarketPage from "./pages/SupermarketPage";
-import VegetablesPage from "./pages/VegetablesPage";
+// import SupermarketPage from "./pages/SupermarketPage";
+// import VegetablesPage from "./pages/VegetablesPage";
 import PerfumePage from "./pages/PerfumePage";
 import BeautyPage from "./pages/BeautyPage";
 import CoffeePage from "./pages/CoffeePage";
 import SportsPage from "./pages/SportsPage";
-import BooksPage from "./pages/BooksPage";
-import ToysPage from "./pages/ToysPage";
+// import BooksPage from "./pages/BooksPage";
+// import ToysPage from "./pages/ToysPage";
 import ElectronicsPage from "./pages/ElectronicsPage";
 import MobilePage from "./pages/MobilePage";
 import LaptopPage from "./pages/LaptopPage";
@@ -61,13 +61,13 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/product/:id" element={<ProductDetails />} />
           <Route path="/category/:category" element={<CategoryPage />} />
-          <Route path="/category/vegetables" element={<VegetablesPage />} />
+          {/* <Route path="/category/vegetables" element={<VegetablesPage />} /> */}
           <Route path="/category/perfume" element={<PerfumePage />} />
           <Route path="/category/beauty" element={<BeautyPage />} />
           <Route path="/category/coffee" element={<CoffeePage />} />
           <Route path="/category/sports" element={<SportsPage />} />
-          <Route path="/category/books" element={<BooksPage />} />
-          <Route path="/category/toys" element={<ToysPage />} />
+          {/* <Route path="/category/books" element={<BooksPage />} /> */}
+          {/* <Route path="/category/toys" element={<ToysPage />} /> */}
           <Route path="/category/electronics" element={<ElectronicsPage />} />
           <Route path="/category/mobile" element={<MobilePage />} />
           <Route path="/category/laptop" element={<LaptopPage />} />
@@ -75,7 +75,7 @@ const App = () => (
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-complete" element={<OrderCompletePage />} />
           <Route path="/compare" element={<ProductsComparePage />} />
-          <Route path="/supermarket" element={<SupermarketPage />} />
+          {/* <Route path="/supermarket" element={<SupermarketPage />} /> */}
           <Route path="/wishlist" element={<WishlistPage />} />
           
           {/* Authentication Routes */}

@@ -140,7 +140,7 @@ const Index = () => {
         </section>
 
         {/* Supermarket CTA */}
-        <section className="mb-8">
+        {/* <section className="mb-8">
           <div className="container mx-auto px-4">
             <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl p-6 md:p-10 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="text-center md:text-right space-y-3 md:w-2/3">
@@ -164,7 +164,7 @@ const Index = () => {
               </div>
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* Categories */}
         {isLoading ? (
