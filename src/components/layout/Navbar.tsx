@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import shopHubLogo from '@/assets/shophub-logo.png';
+import bazarazadLogo from '@/assets/bazarazad.png';
 import {
   Search,
   User,
@@ -50,14 +50,14 @@ const Navbar = () => {
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
               <img
-                src={shopHubLogo}
-                alt="ShopHub"
+                src={bazarazadLogo}
+                alt="BazarAzad"
                 width={32}
                 height={32}
                 className="h-8 w-8 object-contain drop-shadow-sm"
               />
               <span className="hidden text-lg font-extrabold tracking-normal text-primary sm:block">
-                ShopHub
+                BazarAzad
               </span>
             </Link>
 

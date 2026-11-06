@@ -56,7 +56,7 @@ const CategoryPage = () => {
     preset?.title ?? `${categoryName} | خرید آنلاین با ضمانت اصالت`;
   const seoDescription =
     preset?.description ??
-    `خرید آنلاین ${products.length}+ محصول ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه ShopHub.`;
+    `خرید آنلاین ${products.length}+ محصول ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه BazarAzad.`;
   const seoKeywords = buildListingKeywords(products, [
     String(categoryName),
     'خرید آنلاین',

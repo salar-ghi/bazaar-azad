@@ -5,4 +5,4 @@ Disallow: /checkout
 Disallow: /order-complete
 Disallow: /auth/
 
-Sitemap: https://bazaar-azad.lovable.app/sitemap.xml
+Sitemap: https://bazarazad.shop/sitemap.xml

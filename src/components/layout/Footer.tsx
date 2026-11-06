@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, Truck, Info, Settings } from 'lucide-react';
-import shopHubLogo from '@/assets/shophub-logo.png';
+import bazarAzadLogo from '@/assets/bazarazad.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -36,11 +36,11 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <img src={shopHubLogo} alt="ShopHub" className="h-10 w-10 object-contain" />
-              <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</h3>
+              <img src={bazarAzadLogo} alt="BazarAzad" className="h-10 w-10 object-contain" />
+              <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">BazarAzad</h3>
             </div>
             <p className="text-gray-600 text-sm leading-relaxed">
-              ShopHub، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
+              BazarAzad، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
             </p>
           </div>
           
@@ -104,7 +104,7 @@ const Footer = () => {
       {/* Copyright */}
       <div className="bg-gray-200 py-4">
         <div className="container mx-auto text-center text-sm text-gray-600">
-          <p>© ۱۴۰۴ ShopHub. تمامی حقوق محفوظ است.</p>
+          <p>© ۱۴۰۴ BazarAzad. تمامی حقوق محفوظ است.</p>
         </div>
       </div>
     </footer>
