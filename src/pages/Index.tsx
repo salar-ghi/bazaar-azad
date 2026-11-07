@@ -87,7 +87,7 @@ const Index = () => {
   }, [carousels]);
 
   const dynamicKeywords = useMemo(() => {
-    const base = ['فروشگاه اینترنتی', 'خرید آنلاین', 'تخفیف', 'BazarAzad'];
+    const base = ['فروشگاه اینترنتی', 'خرید آنلاین', 'تخفیف', 'bazarAzad'];
     const names = seoProducts.slice(0, 12).map((p) => p.name).filter(Boolean);
     return Array.from(new Set([...base, ...names]));
   }, [seoProducts]);
@@ -95,19 +95,19 @@ const Index = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SEO
-        title="BazarAzad | فروشگاه آنلاین کالای دیجیتال، مد، خانه و سوپرمارکت"
-        description="BazarAzad فروشگاه آنلاین با هزاران محصول اصل؛ موبایل، لپ‌تاپ، لوازم دیجیتال، آرایشی، ورزشی، کتاب و سوپرمارکت با تحویل سریع، تخفیف ویژه و ضمانت اصالت کالا."
+        title="bazarAzad | خرید آنلاین موبایل، کالای دیجیتال، عطر و قهوه"
+        description="خرید آنلاین موبایل، لپ‌تاپ، کالای دیجیتال، عطر و ادکلن، قهوه، لوازم آرایشی و تجهیزات ورزشی در bazarAzad؛ مشاهده قیمت، مشخصات و مقایسه محصولات."
         path="/"
         keywords={dynamicKeywords}
         jsonLd={[
           {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
-            name: 'BazarAzad',
-            url: 'https://bazarazad.shop/',
+            name: 'bazarAzad',
+            url: 'https://bazaar-azad.lovable.app/',
             inLanguage: 'fa-IR',
           },
-          buildItemListJsonLd('محصولات منتخب BazarAzad', seoProducts),
+          buildItemListJsonLd('محصولات منتخب bazarAzad', seoProducts),
         ]}
       />
 

@@ -6,7 +6,7 @@ export default defineTool({
   name: "search_products",
   title: "Search products",
   description:
-    "Search the ShopHub catalog by keyword, category, and/or brand. Returns matching products with price, rating, and category.",
+    "Search the bazarAzad catalog by keyword, category, and/or brand. Returns matching products with price, rating, and category.",
   inputSchema: {
     query: z.string().optional().describe("Keyword to match in product name or brand"),
     category: z.string().optional().describe("Filter by category slug (e.g. electronics, coffee)"),

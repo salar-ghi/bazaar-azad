@@ -40,7 +40,7 @@ export function buildProductDescription(product: Product): string {
       : '';
   const short = product.description
     ? product.description.replace(/\s+/g, ' ').slice(0, 90).trim()
-    : `خرید ${product.name} با ضمانت اصالت و ارسال سریع در ShopHub.`;
+    : `خرید ${product.name} با ضمانت اصالت و ارسال سریع در bazarAzad.`;
   const base = `${short} ${brand}دسته ${cat}. ${priceLine}${rating}`.trim();
   return base.slice(0, 160);
 }
@@ -86,7 +86,7 @@ export function buildProductJsonLd(product: Product) {
     mpn: product.model || String(product.id),
     brand: product.brand
       ? { '@type': 'Brand', name: product.brand }
-      : { '@type': 'Brand', name: 'ShopHub' },
+      : { '@type': 'Brand', name: 'bazarAzad' },
     aggregateRating:
       product.rating && product.rating > 0
         ? {
@@ -104,7 +104,7 @@ export function buildProductJsonLd(product: Product) {
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
       url: `${SITE_URL}/product/${product.id}`,
-      seller: { '@type': 'Organization', name: 'ShopHub' },
+      seller: { '@type': 'Organization', name: 'bazarAzad' },
     },
   };
 }

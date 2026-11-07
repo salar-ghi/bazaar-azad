@@ -12,8 +12,8 @@ services:
       - "80"
 
     networks:
-      - shophub-network
+      - bazarAzad-network
 
 networks:
-  shophub-network:
+  bazarAzad-network:
     external: true

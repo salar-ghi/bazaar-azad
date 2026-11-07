@@ -6,7 +6,7 @@ export default defineTool({
   name: "get_product",
   title: "Get product details",
   description:
-    "Fetch full details for one ShopHub product by its numeric id, including price, brand, category, rating, and specifications.",
+    "Fetch full details for one bazarAzad product by its numeric id, including price, brand, category, rating, and specifications.",
   inputSchema: {
     id: z.number().int().describe("Product id"),
   },

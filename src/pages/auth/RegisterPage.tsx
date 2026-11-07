@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import SEO from '@/components/seo/SEO';
+import { pageSeo } from '@/lib/seo-config';
 import bazarAzadLogo from '@/assets/bazarazad.png';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -87,11 +89,12 @@ const RegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
+      <SEO {...pageSeo.register} noindex />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex flex-col items-center">
-            <img src={bazarAzadLogo} alt="ShopHub" className="h-16 w-16 mx-auto mb-2 object-contain drop-shadow-md" />
-            <span className="text-2xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
+            <img src={bazarAzadLogo} alt="bazarAzad" className="h-16 w-16 mx-auto mb-2 object-contain drop-shadow-md" />
+            <span className="text-2xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">bazarAzad</span>
           </Link>
         </div>
 

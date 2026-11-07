@@ -123,7 +123,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         <CardContent className="p-4">
           <div className="flex justify-between items-center">
             <div className="text-sm text-gray-500">فروشنده:</div>
-            <div className="font-medium">ShopHub</div>
+            <div className="font-medium">bazarAzad</div>
           </div>
           <div className="flex justify-between items-center mt-3">
             <div className="text-sm text-gray-500">گارانتی:</div>

@@ -51,13 +51,13 @@ const Navbar = () => {
             <Link to="/" className="flex items-center gap-2 shrink-0">
               <img
                 src={bazarazadLogo}
-                alt="BazarAzad"
+                alt="bazarAzad"
                 width={32}
                 height={32}
                 className="h-8 w-8 object-contain drop-shadow-sm"
               />
               <span className="hidden text-lg font-extrabold tracking-normal text-primary sm:block">
-                BazarAzad
+                bazarAzad
               </span>
             </Link>
 

@@ -65,7 +65,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               فروشنده
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-medium">{product.supplierName || 'ShopHub'}</span>
+              <span className="font-medium">{product.supplierName || 'bazarAzad'}</span>
               <Badge variant="secondary" className="text-[10px] md:text-xs">رسمی</Badge>
             </div>
           </div>
