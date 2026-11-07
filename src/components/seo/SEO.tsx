@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
 const SITE_URL = 'https://bazaar-azad.lovable.app';
-const SITE_NAME = 'ShopHub';
+const SITE_NAME = 'bazarAzad';
 
 interface SEOProps {
   title: string;
@@ -32,7 +32,7 @@ const SEO: React.FC<SEOProps> = ({
 }) => {
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
   const url = `${SITE_URL}${path}`;
-  const ogImage = image || `${SITE_URL}/opengraph-image.png`;
+  const ogImage = image?.startsWith('https://') ? image : undefined;
   const ogType = type === 'product' ? 'product' : type;
 
   const schemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
@@ -53,14 +53,14 @@ const SEO: React.FC<SEOProps> = ({
       <meta property="og:type" content={ogType} />
       <meta property="og:url" content={url} />
       <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:image" content={ogImage} />
+      {ogImage && <meta property="og:image" content={ogImage} />}
       <meta property="og:locale" content="fa_IR" />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={ogImage} />
+      {ogImage && <meta name="twitter:image" content={ogImage} />}
 
       {schemas.map((schema, i) => (
         <script key={i} type="application/ld+json">

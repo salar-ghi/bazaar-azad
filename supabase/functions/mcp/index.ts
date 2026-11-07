@@ -2055,7 +2055,7 @@ var allProducts = [
 var search_products_default = defineTool({
   name: "search_products",
   title: "Search products",
-  description: "Search the ShopHub catalog by keyword, category, and/or brand. Returns matching products with price, rating, and category.",
+  description: "Search the bazarAzad catalog by keyword, category, and/or brand. Returns matching products with price, rating, and category.",
   inputSchema: {
     query: z.string().optional().describe("Keyword to match in product name or brand"),
     category: z.string().optional().describe("Filter by category slug (e.g. electronics, coffee)"),
@@ -2095,7 +2095,7 @@ import { z as z2 } from "npm:zod@^4.4.3";
 var get_product_default = defineTool2({
   name: "get_product",
   title: "Get product details",
-  description: "Fetch full details for one ShopHub product by its numeric id, including price, brand, category, rating, and specifications.",
+  description: "Fetch full details for one bazarAzad product by its numeric id, including price, brand, category, rating, and specifications.",
   inputSchema: {
     id: z2.number().int().describe("Product id")
   },
@@ -2120,7 +2120,7 @@ import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
 var list_categories_default = defineTool3({
   name: "list_categories",
   title: "List categories",
-  description: "List all product categories currently available in the ShopHub catalog, with product counts.",
+  description: "List all product categories currently available in the bazarAzad catalog, with product counts.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: () => {
@@ -2138,10 +2138,10 @@ var list_categories_default = defineTool3({
 
 // src/lib/mcp/index.ts
 var mcp_default = defineMcp({
-  name: "shophub-mcp",
-  title: "ShopHub MCP",
+  name: "bazarAzad-mcp",
+  title: "bazarAzad MCP",
   version: "0.1.0",
-  instructions: "Tools for the ShopHub e-commerce catalog. Use `list_categories` to see categories, `search_products` to find items by keyword/brand/category, and `get_product` for full details on one product.",
+  instructions: "Tools for the bazarAzad e-commerce catalog. Use `list_categories` to see categories, `search_products` to find items by keyword/brand/category, and `get_product` for full details on one product.",
   tools: [search_products_default, get_product_default, list_categories_default]
 });
 

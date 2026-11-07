@@ -36,11 +36,11 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <img src={bazarAzadLogo} alt="BazarAzad" className="h-10 w-10 object-contain" />
-              <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">BazarAzad</h3>
+              <img src={bazarAzadLogo} alt="bazarAzad" className="h-10 w-10 object-contain" />
+              <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">bazarAzad</h3>
             </div>
             <p className="text-gray-600 text-sm leading-relaxed">
-              BazarAzad، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
+              bazarAzad، فروشگاه آنلاین با بیش از هزاران محصول متنوع و باکیفیت، همراه شما در خریدی آسان، مطمئن و لذت‌بخش.
             </p>
           </div>
           
@@ -104,7 +104,7 @@ const Footer = () => {
       {/* Copyright */}
       <div className="bg-gray-200 py-4">
         <div className="container mx-auto text-center text-sm text-gray-600">
-          <p>© ۱۴۰۴ BazarAzad. تمامی حقوق محفوظ است.</p>
+          <p>© ۱۴۰۴ bazarAzad. تمامی حقوق محفوظ است.</p>
         </div>
       </div>
     </footer>

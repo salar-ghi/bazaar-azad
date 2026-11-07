@@ -1,3 +1,4 @@
+import { migrateBrandedStorageKey } from '@/lib/branded-storage';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
@@ -106,6 +107,8 @@ function buildDefaultUser(overrides: Partial<User>): User {
   };
 }
 
+migrateBrandedStorageKey('bazarAzad-user', typeof window === 'undefined' ? undefined : window.localStorage);
+
 export const useUserStore = create<UserStore>()(
   persist(
     (set) => ({
@@ -205,7 +208,7 @@ export const useUserStore = create<UserStore>()(
       },
     }),
     {
-      name: 'shophub-user',
+      name: 'bazarAzad-user',
       partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated }),
     },
   ),

@@ -1,3 +1,4 @@
+import { migrateBrandedStorageKey } from '@/lib/branded-storage';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Product } from '@/types/product';
@@ -30,6 +31,8 @@ function currentUserId() {
   const { user, isAuthenticated } = useUserStore.getState();
   return isAuthenticated ? user?.id : null;
 }
+
+migrateBrandedStorageKey('bazarAzad-basket-cache', typeof window === 'undefined' ? undefined : window.localStorage);
 
 export const useBasketStore = create<BasketStore>()(
   persist(
@@ -132,7 +135,7 @@ export const useBasketStore = create<BasketStore>()(
       getItemsCount: () => get().items.reduce((count, item) => count + item.quantity, 0),
     }),
     {
-      name: 'shophub-basket-cache',
+      name: 'bazarAzad-basket-cache',
       partialize: (state) => ({ items: state.items, ownerId: state.ownerId }),
     },
   ),

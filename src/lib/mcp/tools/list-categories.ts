@@ -6,7 +6,7 @@ export default defineTool({
   name: "list_categories",
   title: "List categories",
   description:
-    "List all product categories currently available in the ShopHub catalog, with product counts.",
+    "List all product categories currently available in the bazarAzad catalog, with product counts.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: () => {

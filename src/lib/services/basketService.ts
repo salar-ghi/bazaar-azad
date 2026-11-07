@@ -1,3 +1,4 @@
+import { migrateBrandedStorageKey } from '@/lib/branded-storage';
 import {
   addBasketItem,
   clearBasket as apiClearBasket,
@@ -10,7 +11,7 @@ import {
 import { toImageSrc } from '@/lib/base64';
 import type { Product } from '@/types/product';
 
-const GUEST_BASKET_KEY = 'shophub-guest-basket-id';
+const GUEST_BASKET_KEY = 'bazarAzad-guest-basket-id';
 
 export interface BasketItem extends Product {
   quantity: number;
@@ -29,6 +30,7 @@ function getBrowserCryptoId() {
 
 export function getGuestBasketId(): string {
   if (typeof window === 'undefined') return 'guest-server-render';
+  migrateBrandedStorageKey(GUEST_BASKET_KEY, window.localStorage);
   const existing = window.localStorage.getItem(GUEST_BASKET_KEY);
   if (existing) return existing;
   const id = `guest-${getBrowserCryptoId()}`;

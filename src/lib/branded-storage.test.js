@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { migrateBrandedStorageKey } from './branded-storage';
 
-function storageWith(values: Record<string, string>): Storage {
+function storageWith(values) {
   const entries = new Map(Object.entries(values));
   return {
     get length() { return entries.size; },

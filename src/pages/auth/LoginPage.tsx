@@ -65,8 +65,8 @@ const LoginPage: React.FC = () => {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex flex-col items-center">
-            <img src={bazarAzadLogo} alt="ShopHub" className="h-16 w-16 mx-auto mb-2 object-contain drop-shadow-md" />
-            <span className="text-2xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">ShopHub</span>
+            <img src={bazarAzadLogo} alt="bazarAzad" className="h-16 w-16 mx-auto mb-2 object-contain drop-shadow-md" />
+            <span className="text-2xl font-extrabold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">bazarAzad</span>
           </Link>
         </div>
 
