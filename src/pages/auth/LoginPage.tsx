@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import SEO from '@/components/seo/SEO';
+import { pageSeo } from '@/lib/seo-config';
 import bazarAzadLogo from '@/assets/bazarazad.png';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -62,6 +64,7 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
+      <SEO {...pageSeo.login} noindex />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex flex-col items-center">
