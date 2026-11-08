@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { UserAddress } from '@/store/userStore';
+import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
 
 const addressSchema = z.object({
   fullName: z.string().min(2, 'نام باید حداقل ۲ کاراکتر باشد.'),
@@ -55,6 +56,23 @@ const AddressForm: React.FC<AddressFormProps> = ({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <div className="bg-primary/5 p-3 rounded-xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground text-right">
+            می‌توانید موقعیت خود را روی نقشه انتخاب کنید تا شهر، استان و آدرس دقیق به‌طور خودکار درج شوند:
+          </span>
+          <div className="w-full sm:w-auto shrink-0">
+            <OpenStreetMapPicker
+              triggerButtonText="انتخاب از نقشه Map"
+              onAddressSelect={(data: PinnedAddressData) => {
+                if (data.addressText) form.setValue('address', data.addressText, { shouldValidate: true });
+                if (data.city) form.setValue('city', data.city, { shouldValidate: true });
+                if (data.province) form.setValue('state', data.province, { shouldValidate: true });
+                if (data.postalCode) form.setValue('zipCode', data.postalCode, { shouldValidate: true });
+              }}
+            />
+          </div>
+        </div>
+
         <FormField
           control={form.control}
           name="fullName"

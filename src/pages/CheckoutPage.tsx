@@ -20,6 +20,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
+import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
@@ -294,6 +295,29 @@ const CheckoutPage = () => {
                                 <span className="block text-xs text-gray-500">اطلاعات گیرنده را وارد می‌کنم</span>
                               </span>
                             </button>
+                          </div>
+
+                          <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div className="text-right">
+                              <span className="font-semibold text-sm text-gray-800 flex items-center gap-1.5">
+                                <MapPin className="w-4 h-4 text-primary" />
+                                ثبت آدرس با نقشه آنلاین
+                              </span>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                با مشخص کردن موقعیت روی نقشه، استان، شهر، کدپستی و آدرس متنی به صورت هوشمند پر می‌شوند.
+                              </p>
+                            </div>
+                            <div className="w-full sm:w-auto shrink-0">
+                              <OpenStreetMapPicker
+                                onAddressSelect={(data: PinnedAddressData) => {
+                                  if (data.addressText) form.setValue('address', data.addressText, { shouldValidate: true });
+                                  if (data.city) form.setValue('city', data.city, { shouldValidate: true });
+                                  if (data.province) form.setValue('province', data.province, { shouldValidate: true });
+                                  if (data.postalCode) form.setValue('postalCode', persianDigits(data.postalCode), { shouldValidate: true });
+                                  toast.success('آدرس از روی نقشه با موفقیت درج شد. در صورت تمایل می‌توانید آن را ویرایش کنید.');
+                                }}
+                              />
+                            </div>
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

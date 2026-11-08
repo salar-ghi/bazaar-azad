@@ -5,7 +5,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
 import { categorySeo } from '@/lib/seo-config';
-import { sportsProducts, sportTypes, sportBrands } from '@/data/sports-data';
+import { sportTypes, sportBrands } from '@/data/sports-data';
 import { Product } from '@/types/product';
 import { useSportsProducts } from '@/hooks/useLifestyleProducts';
 import { Button } from '@/components/ui/button';
@@ -54,9 +54,9 @@ const SportsPage = () => {
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const { toast } = useToast();
 
-  const { data: apiData } = useSportsProducts();
+  const { data: apiData, isLoading } = useSportsProducts();
   const sourceProducts = useMemo(
-    () => (apiData?.products?.length ? apiData.products : sportsProducts),
+    () => (apiData?.products?.length ? apiData.products : []),
     [apiData],
   );
   const facets = useFacetedFilters('sports', sourceProducts);
@@ -210,6 +210,21 @@ const SportsPage = () => {
             </span>
           </div>
           {/* Products Grid */}
+          {isLoading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5 mb-8">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="p-4 border rounded-2xl bg-white space-y-3">
+                  <div className="h-44 bg-gray-200 animate-pulse rounded-xl" />
+                  <div className="h-4 bg-gray-200 animate-pulse rounded w-3/4" />
+                  <div className="h-4 bg-gray-200 animate-pulse rounded w-1/2" />
+                </div>
+              ))}
+            </div>
+          ) : filteredAndSortedProducts.length === 0 ? (
+            <div className="rounded-2xl border border-blue-100 bg-white/70 p-8 text-center text-sm font-semibold text-gray-600 mb-8">
+              در حال حاضر محصول ورزشی ثبت نشده است یا در انتظار درج اطلاعات توسط ادمین است.
+            </div>
+          ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
             {filteredAndSortedProducts.map((product) => {
               const isDiscount = product.discountPrice && product.discountPrice < product.price;
@@ -295,6 +310,7 @@ const SportsPage = () => {
               );
             })}
           </div>
+          )}
 
           {/* Promo Banner */}
           <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-2xl p-8 mb-8 text-white relative overflow-hidden">

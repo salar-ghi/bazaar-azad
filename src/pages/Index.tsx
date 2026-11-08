@@ -15,12 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import {
-  featuredProducts,
-  discountedProducts,
-  homeProducts,
-  newArrivals,
-} from '@/data/mock-data';
 import { useHomeData } from '@/hooks/useHomeData';
 import { toImageSrc } from '@/lib/base64';
 import { mapApiProduct } from '@/lib/category-mappers';
@@ -82,7 +76,7 @@ const Index = () => {
   const seoProducts = useMemo(() => {
     const list = carousels?.length
       ? carousels.flatMap((c) => c.products)
-      : [...discountedProducts, ...newArrivals, ...featuredProducts, ...homeProducts];
+      : [];
     return list.slice(0, 30);
   }, [carousels]);
 
@@ -120,9 +114,7 @@ const Index = () => {
             <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
-                ارتباط با سرور بک‌اند برقرار نشد. در حال نمایش داده‌های پیش‌فرض. مطمئن شوید
-                <code className="mx-1 rounded bg-amber-100 px-1">https://localhost:5000</code>
-                در دسترس و گواهی آن در مرورگر تأیید شده باشد.
+                ارتباط با سرور بک‌اند برقرار نشد یا داده‌ای در سرور ثبت نشده است. سیستم در وضعیت انتظار برای دریافت اطلاعات از سمت مدیریت قرار دارد.
               </span>
             </div>
           </div>
@@ -206,37 +198,20 @@ const Index = () => {
             </section>
           ))
         ) : (
-          <>
-            <section className="py-8">
-              <ProductCarousel
-                title="پیشنهادات ویژه"
-                viewAllLink="/offers"
-                products={discountedProducts}
-                variant="special"
-              />
-            </section>
-            <section className="py-8">
-              <ProductCarousel
-                title="جدیدترین محصولات"
-                viewAllLink="/new-arrivals"
-                products={newArrivals}
-              />
-            </section>
-            <section className="py-8">
-              <ProductCarousel
-                title="محصولات الکترونیکی"
-                viewAllLink="/category/electronics"
-                products={featuredProducts}
-              />
-            </section>
-            <section className="py-8">
-              <ProductCarousel
-                title="خانه و آشپزخانه"
-                viewAllLink="/category/home"
-                products={homeProducts}
-              />
-            </section>
-          </>
+          <div className="container mx-auto px-4 my-10 space-y-8">
+            <div className="space-y-4">
+              <Skeleton className="h-7 w-44" />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex flex-col space-y-3 p-4 border rounded-xl bg-white shadow-sm">
+                    <Skeleton className="h-44 w-full rounded-lg" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Newsletter */}
