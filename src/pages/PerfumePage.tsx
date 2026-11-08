@@ -35,9 +35,9 @@ const PerfumePage = () => {
   const [season, setSeason] = useState('همه');
   const [size, setSize] = useState('همه حجم‌ها');
 
-  const { data: apiData } = usePerfumeProducts();
+  const { data: apiData, isLoading } = usePerfumeProducts();
   const sourceProducts = useMemo(
-    () => (apiData?.products?.length ? apiData.products : perfumeProducts),
+    () => (apiData?.products?.length ? apiData.products : []),
     [apiData],
   );
   const facets = useFacetedFilters('perfume', sourceProducts);
@@ -181,11 +181,21 @@ const PerfumePage = () => {
                 </div>
               ))}
 
-              {productChunks.length <= 1 && (
+              {isLoading ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="p-4 border rounded-xl bg-white space-y-3">
+                      <div className="h-44 bg-gray-200 animate-pulse rounded-lg" />
+                      <div className="h-4 bg-gray-200 animate-pulse rounded w-3/4" />
+                      <div className="h-4 bg-gray-200 animate-pulse rounded w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              ) : productChunks.length <= 1 && (
                 <>
                   {productChunks.length === 0 && (
                     <p className="rounded-2xl border border-purple-100 bg-white/70 p-8 text-center text-sm font-semibold text-purple-900/70">
-                      کالایی با این فیلترها پیدا نشد. فیلترها را تغییر دهید.
+                      در حال حاضر کالایی در این بخش موجود نیست یا در انتظار ثبت توسط ادمین است.
                     </p>
                   )}
                   {productChunks.length === 0 && <PerfumeBanner />}
