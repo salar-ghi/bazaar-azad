@@ -19,7 +19,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
+import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus, Plus, Minus, Trash2 } from 'lucide-react';
 import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
@@ -94,27 +94,60 @@ const CheckoutPage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const basketItems = useBasketStore((state) => state.items);
+  const updateQuantity = useBasketStore((state) => state.updateQuantity);
+  const removeItem = useBasketStore((state) => state.removeItem);
   const clearBasket = useBasketStore((state) => state.clearBasket);
   const user = useUserStore((state) => state.user);
+  const addSavedAddress = useUserStore((state) => state.addAddress);
+
+  const savedAddresses = user?.addresses ?? [];
+  const defaultSavedAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+
+  const [addressMode, setAddressMode] = useState<'saved' | 'new'>(
+    savedAddresses.length > 0 ? 'saved' : 'new'
+  );
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
+    defaultSavedAddress?.id ?? null
+  );
+  const [saveToAddresses, setSaveToAddresses] = useState(false);
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
     mode: 'onBlur',
     defaultValues: {
       recipient: 'self',
-      firstName: user?.name || user?.username || '',
-      lastName: user?.lastName || '',
+      firstName: defaultSavedAddress?.fullName
+        ? defaultSavedAddress.fullName.split(' ')[0]
+        : user?.name || user?.username || '',
+      lastName: defaultSavedAddress?.fullName
+        ? defaultSavedAddress.fullName.split(' ').slice(1).join(' ')
+        : user?.lastName || '',
       phone: user?.phoneNumber || user?.phone || '',
-      email: '',
-      province: '',
-      city: '',
-      postalCode: '',
-      address: '',
+      email: user?.email || '',
+      province: defaultSavedAddress?.state || '',
+      city: defaultSavedAddress?.city || '',
+      postalCode: defaultSavedAddress?.zipCode ? persianDigits(defaultSavedAddress.zipCode) : '',
+      address: defaultSavedAddress?.address || '',
       orderNote: '',
     },
   });
 
   const recipient = form.watch('recipient');
+
+  const handleSelectSavedAddress = (addr: (typeof savedAddresses)[0]) => {
+    setSelectedAddressId(addr.id);
+    const parts = addr.fullName ? addr.fullName.trim().split(' ') : [];
+    const fName = parts[0] || user?.name || user?.username || '';
+    const lName = parts.slice(1).join(' ') || user?.lastName || '';
+
+    form.setValue('firstName', fName, { shouldValidate: true });
+    form.setValue('lastName', lName, { shouldValidate: true });
+    form.setValue('province', addr.state || '', { shouldValidate: true });
+    form.setValue('city', addr.city || '', { shouldValidate: true });
+    form.setValue('postalCode', addr.zipCode ? persianDigits(addr.zipCode) : '', { shouldValidate: true });
+    form.setValue('address', addr.address || '', { shouldValidate: true });
+    toast.success('آدرس انتخاب شد');
+  };
 
   const shippingCost = useMemo(
     () => SHIPPING_OPTIONS.find((o) => o.id === shippingMethod)?.price ?? 0,
@@ -188,6 +221,17 @@ const CheckoutPage = () => {
       .filter(Boolean)
       .join('، ')
       .slice(0, 500);
+
+    if (saveToAddresses && addressMode === 'new') {
+      addSavedAddress({
+        fullName: `${values.firstName} ${values.lastName}`.trim(),
+        address: values.address,
+        city: values.city,
+        state: values.province,
+        zipCode: values.postalCode,
+        isDefault: savedAddresses.length === 0,
+      });
+    }
 
     setSubmitting(true);
     try {
@@ -266,57 +310,122 @@ const CheckoutPage = () => {
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)}>
                       {step === 1 && (
-                        <div className="space-y-5">
-                          <h2 className="text-lg font-bold flex items-center gap-2">
-                            <MapPin className="h-5 w-5 text-primary" />
-                            گیرنده سفارش کیست؟
-                          </h2>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button
-                              type="button"
-                              onClick={() => selectRecipient('self')}
-                              className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'self' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
-                            >
-                              <User className="h-5 w-5 text-primary" />
-                              <span>
-                                <span className="block text-sm font-bold">خودم</span>
-                                <span className="block text-xs text-gray-500">اطلاعات حساب کاربری من</span>
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => selectRecipient('other')}
-                              className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'other' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
-                            >
-                              <UserPlus className="h-5 w-5 text-primary" />
-                              <span>
-                                <span className="block text-sm font-bold">شخص دیگر</span>
-                                <span className="block text-xs text-gray-500">اطلاعات گیرنده را وارد می‌کنم</span>
-                              </span>
-                            </button>
-                          </div>
-
-                          <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <div className="text-right">
-                              <span className="font-semibold text-sm text-gray-800 flex items-center gap-1.5">
-                                <MapPin className="w-4 h-4 text-primary" />
-                                ثبت آدرس با نقشه آنلاین
-                              </span>
-                              <p className="text-xs text-muted-foreground mt-0.5">
-                                با مشخص کردن موقعیت روی نقشه، استان، شهر، کدپستی و آدرس متنی به صورت هوشمند پر می‌شوند.
-                              </p>
-                            </div>
-                            <div className="w-full sm:w-auto shrink-0">
-                              <OpenStreetMapPicker
-                                onAddressSelect={(data: PinnedAddressData) => {
-                                  if (data.addressText) form.setValue('address', data.addressText, { shouldValidate: true });
-                                  if (data.city) form.setValue('city', data.city, { shouldValidate: true });
-                                  if (data.province) form.setValue('province', data.province, { shouldValidate: true });
-                                  if (data.postalCode) form.setValue('postalCode', persianDigits(data.postalCode), { shouldValidate: true });
-                                  toast.success('آدرس از روی نقشه با موفقیت درج شد. در صورت تمایل می‌توانید آن را ویرایش کنید.');
+                        <div className="space-y-6">
+                          {/* Saved Addresses vs New Address Tabs */}
+                          {savedAddresses.length > 0 && (
+                            <div className="flex border-b pb-4 gap-2">
+                              <Button
+                                type="button"
+                                variant={addressMode === 'saved' ? 'default' : 'outline'}
+                                onClick={() => setAddressMode('saved')}
+                                className="rounded-xl text-xs sm:text-sm font-semibold"
+                              >
+                                انتخاب از آدرس‌های من ({savedAddresses.length})
+                              </Button>
+                              <Button
+                                type="button"
+                                variant={addressMode === 'new' ? 'default' : 'outline'}
+                                onClick={() => {
+                                  setAddressMode('new');
+                                  setSelectedAddressId(null);
                                 }}
-                              />
+                                className="rounded-xl text-xs sm:text-sm font-semibold"
+                              >
+                                افزودن یا ورود آدرس جدید
+                              </Button>
+                            </div>
+                          )}
+
+                          {addressMode === 'saved' && savedAddresses.length > 0 && (
+                            <div className="space-y-3">
+                              <h3 className="text-sm font-bold text-gray-700">یک آدرس را برای تحویل انتخاب کنید:</h3>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {savedAddresses.map((addr) => {
+                                  const isSelected = selectedAddressId === addr.id;
+                                  return (
+                                    <div
+                                      key={addr.id}
+                                      onClick={() => handleSelectSavedAddress(addr)}
+                                      className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                                        isSelected
+                                          ? 'border-primary bg-primary/5 ring-1 ring-primary shadow-sm'
+                                          : 'hover:border-gray-400 bg-white'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between mb-1.5">
+                                        <span className="font-bold text-sm text-gray-900">{addr.fullName}</span>
+                                        {addr.isDefault && (
+                                          <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
+                                            پیش‌فرض
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
+                                        {addr.state}، {addr.city}، {addr.address}
+                                      </p>
+                                      <div className="mt-2 text-[11px] text-gray-400 flex items-center gap-1">
+                                        <span>کدپستی:</span>
+                                        <span>{addr.zipCode}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="pt-2 border-t space-y-5">
+                            <h2 className="text-lg font-bold flex items-center gap-2">
+                              <MapPin className="h-5 w-5 text-primary" />
+                              گیرنده سفارش کیست؟
+                            </h2>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <button
+                                type="button"
+                                onClick={() => selectRecipient('self')}
+                                className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'self' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
+                              >
+                                <User className="h-5 w-5 text-primary" />
+                                <span>
+                                  <span className="block text-sm font-bold">خودم</span>
+                                  <span className="block text-xs text-gray-500">اطلاعات حساب کاربری من</span>
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => selectRecipient('other')}
+                                className={`flex items-center gap-3 rounded-xl border p-4 text-right transition ${recipient === 'other' ? 'border-primary bg-primary/5 shadow-sm' : 'hover:bg-gray-50'}`}
+                              >
+                                <UserPlus className="h-5 w-5 text-primary" />
+                                <span>
+                                  <span className="block text-sm font-bold">شخص دیگر</span>
+                                  <span className="block text-xs text-gray-500">اطلاعات گیرنده را وارد می‌کنم</span>
+                                </span>
+                              </button>
+                            </div>
+
+                            <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+                              <div className="text-right">
+                                <span className="font-semibold text-sm text-gray-800 flex items-center gap-1.5">
+                                  <MapPin className="w-4 h-4 text-primary" />
+                                  ثبت آدرس با نقشه آنلاین
+                                </span>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  با مشخص کردن موقعیت روی نقشه، استان، شهر، کدپستی و آدرس متنی به صورت هوشمند پر می‌شوند.
+                                </p>
+                              </div>
+                              <div className="w-full sm:w-auto shrink-0">
+                                <OpenStreetMapPicker
+                                  onAddressSelect={(data: PinnedAddressData) => {
+                                    if (data.addressText) form.setValue('address', data.addressText, { shouldValidate: true });
+                                    if (data.city) form.setValue('city', data.city, { shouldValidate: true });
+                                    if (data.province) form.setValue('province', data.province, { shouldValidate: true });
+                                    if (data.postalCode) form.setValue('postalCode', persianDigits(data.postalCode), { shouldValidate: true });
+                                    toast.success('آدرس از روی نقشه با موفقیت درج شد. در صورت تمایل می‌توانید آن را ویرایش کنید.');
+                                  }}
+                                />
+                              </div>
                             </div>
                           </div>
 
@@ -433,6 +542,21 @@ const CheckoutPage = () => {
                               </FormItem>
                             )}
                           />
+
+                          {addressMode === 'new' && (
+                            <div className="flex items-center gap-2 pt-2">
+                              <input
+                                type="checkbox"
+                                id="saveAddressCheckbox"
+                                checked={saveToAddresses}
+                                onChange={(e) => setSaveToAddresses(e.target.checked)}
+                                className="rounded border-gray-300 text-primary focus:ring-primary"
+                              />
+                              <label htmlFor="saveAddressCheckbox" className="text-xs text-gray-700 cursor-pointer select-none">
+                                ذخیره این آدرس در حساب کاربری من برای خریدهای آینده
+                              </label>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -589,29 +713,63 @@ const CheckoutPage = () => {
 
                 <div className={`space-y-4 ${!showSummary && 'hidden lg:block'}`}>
                   <div className="space-y-3">
-                    {basketItems.map((item) => (
-                      <div key={item.id} className="flex gap-3">
-                        <div className="w-16 h-16 rounded-md border overflow-hidden flex-shrink-0">
-                          <img src={toImageSrc(item.image)} alt={item.name} className="w-full h-full object-contain" />
-                        </div>
-                        <div className="flex-grow">
-                          <div className="text-sm font-medium">{item.name}</div>
-                          <div className="text-xs text-gray-500 mt-1">تعداد: {item.quantity}</div>
-                          <div className="text-sm font-bold mt-1">
-                            {item.discountPrice ? (
-                              <>
-                                <span className="line-through text-xs text-gray-400 ml-2">
-                                  {item.price.toLocaleString()}
-                                </span>
-                                <span>{item.discountPrice.toLocaleString()} تومان</span>
-                              </>
-                            ) : (
-                              <span>{item.price.toLocaleString()} تومان</span>
-                            )}
+                    {basketItems.length === 0 ? (
+                      <div className="text-center py-6 text-sm text-gray-500">
+                        <p>سبد خرید شما خالی است</p>
+                        <Button variant="link" asChild className="mt-2 text-primary">
+                          <Link to="/">مشاهده محصولات</Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      basketItems.map((item) => (
+                        <div key={item.id} className="flex gap-3 items-center border-b pb-3 last:border-b-0">
+                          <div className="w-14 h-14 rounded-md border overflow-hidden flex-shrink-0 bg-white">
+                            <img src={toImageSrc(item.image)} alt={item.name} className="w-full h-full object-contain" />
+                          </div>
+                          <div className="flex-grow min-w-0">
+                            <div className="text-xs font-semibold text-gray-800 truncate">{item.name}</div>
+                            <div className="text-xs font-bold mt-1 text-gray-900">
+                              {item.discountPrice ? (
+                                <>
+                                  <span className="line-through text-[11px] text-gray-400 ml-1">
+                                    {item.price.toLocaleString()}
+                                  </span>
+                                  <span>{item.discountPrice.toLocaleString()} تومان</span>
+                                </>
+                              ) : (
+                                <span>{item.price.toLocaleString()} تومان</span>
+                              )}
+                            </div>
+                            {/* Quantity Controls in Checkout */}
+                            <div className="flex items-center gap-1.5 mt-2">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"
+                                title="افزایش تعداد"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                              <span className="text-xs font-bold w-5 text-center">{item.quantity}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (item.quantity > 1) {
+                                    updateQuantity(item.id, item.quantity - 1);
+                                  } else {
+                                    removeItem(item.id);
+                                  }
+                                }}
+                                className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"
+                                title={item.quantity > 1 ? 'کاهش تعداد' : 'حذف محصول'}
+                              >
+                                {item.quantity > 1 ? <Minus className="w-3 h-3" /> : <Trash2 className="w-3 h-3 text-red-500" />}
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
 
                   <hr />

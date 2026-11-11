@@ -4,6 +4,7 @@ export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
 export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
 export const BASKET_API_BASE = `${API_BASE_URL}/Basket`;
+export const USER_API_BASE = `${API_BASE_URL}/User`;
 
 // ---------- Shared models ----------------------------------------------------
 
@@ -208,7 +209,7 @@ export interface ApiOrderItem {
 }
 
 export interface ApiOrder {
-  id: number;
+  id: number | string;
   userId?: number | string;
   orderDate: string;
   status: "pending" | "processing" | "shipped" | "delivered" | "cancelled" | string;
@@ -216,6 +217,18 @@ export interface ApiOrder {
   items: ApiOrderItem[];
   shippingAddress?: string;
   paymentMethod?: string;
+}
+
+export interface ApiUserAddress {
+  id?: number;
+  userId?: string;
+  fullName?: string;
+  street?: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country?: string;
+  isPrimary?: boolean;
 }
 
 export interface CreateOrderRequest {
@@ -424,9 +437,57 @@ export function fetchOrdersByUserId(
   userId: number | string,
   signal?: AbortSignal,
 ) {
+  // RetailEcommerce backend exposes [HttpGet("{userId}")] on OrderController
   return apiFetch<ApiOrder[]>(
-    `${ORDER_API_BASE}/orders/search/user?userId=${encodeURIComponent(String(userId))}`,
+    `${ORDER_API_BASE}/${encodeURIComponent(String(userId))}`,
     undefined,
+    signal,
+  );
+}
+
+// ---------- User Addresses ---------------------------------------------------
+
+export function fetchUserAddresses(
+  userId: string | number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiUserAddress[]>(
+    `${USER_API_BASE}/addresses/search/user?userId=${encodeURIComponent(String(userId))}`,
+    undefined,
+    signal,
+  );
+}
+
+export function addUserAddress(
+  address: ApiUserAddress,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiUserAddress>(
+    `${USER_API_BASE}/addresses`,
+    { method: "POST", body: JSON.stringify(address) },
+    signal,
+  );
+}
+
+export function updateUserAddress(
+  id: number,
+  address: ApiUserAddress,
+  signal?: AbortSignal,
+) {
+  return apiFetch<void>(
+    `${USER_API_BASE}/addresses/${id}`,
+    { method: "PUT", body: JSON.stringify(address) },
+    signal,
+  );
+}
+
+export function deleteUserAddress(
+  id: number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<void>(
+    `${USER_API_BASE}/addresses/${id}`,
+    { method: "DELETE" },
     signal,
   );
 }
