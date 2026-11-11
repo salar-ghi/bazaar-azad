@@ -126,20 +126,28 @@ export const OpenStreetMapPicker: React.FC<OpenStreetMapPickerProps> = ({
         const data = await response.json();
         const addr = data.address || {};
 
-        const province = addr.state || addr.province || '';
-        const city = addr.city || addr.town || addr.county || addr.suburb || '';
-        const road = addr.road || addr.street || addr.neighbourhood || '';
-        const postcode = addr.postcode || '';
+        // Clean and smart extraction of province and city
+        let province = (addr.state || addr.province || '').replace(/^استان\s+/i, '').trim();
+        let city = (addr.city || addr.town || addr.county || addr.district || addr.suburb || '').replace(/^شهرستان\s+|^شهر\s+/i, '').trim();
 
-        // Formulate friendly descriptive text
-        const displayParts = [
-          province,
-          city,
-          road,
+        if (!province && city) province = city;
+        if (!city && province) city = province;
+
+        const roadParts = [
+          addr.suburb || addr.neighbourhood || addr.quarter || '',
+          addr.road || addr.street || addr.avenue || '',
           addr.house_number ? `پلاک ${addr.house_number}` : ''
         ].filter(Boolean);
 
-        const fullText = data.display_name ? displayParts.join('، ') || data.display_name : '';
+        const roadText = roadParts.join('، ');
+        const displayParts = [
+          province && `استان ${province}`,
+          city && city !== province && `شهر ${city}`,
+          roadText
+        ].filter(Boolean);
+
+        const fullText = displayParts.length > 0 ? displayParts.join('، ') : (data.display_name || '');
+        const postcode = (addr.postcode || '').replace(/\D/g, '').slice(0, 10);
 
         setResolvedAddress({
           lat,
