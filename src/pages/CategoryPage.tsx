@@ -25,13 +25,13 @@ const CategoryPage = () => {
   // Map category to Persian name
   const categoryNameMap = {
     'electronics': 'کالای دیجیتال',
-    'fashion': 'مد و پوشاک',
-    'home': 'خانه و آشپزخانه',
+    //'fashion': 'مد و پوشاک',
+    //'home': 'خانه و آشپزخانه',
     'beauty': 'آرایشی و بهداشتی',
     'sports': 'ورزشی',
     'toys': 'اسباب‌بازی',
     'books': 'کتاب و لوازم التحریر',
-    'grocery': 'سوپرمارکت',
+    //'grocery': 'سوپرمارکت',
   };
   
   const categoryName = categoryNameMap[category as keyof typeof categoryNameMap] || category;
@@ -40,13 +40,13 @@ const CategoryPage = () => {
   const getBannerBackground = () => {
     switch(category) {
       case 'electronics': return 'bg-gradient-to-r from-blue-500/90 to-purple-500/90';
-      case 'fashion': return 'bg-gradient-to-r from-pink-500/90 to-red-500/90';
-      case 'home': return 'bg-gradient-to-r from-green-500/90 to-teal-500/90';
+      //case 'fashion': return 'bg-gradient-to-r from-pink-500/90 to-red-500/90';
+      //case 'home': return 'bg-gradient-to-r from-green-500/90 to-teal-500/90';
       case 'beauty': return 'bg-gradient-to-r from-purple-500/90 to-pink-500/90';
       case 'sports': return 'bg-gradient-to-r from-blue-500/90 to-cyan-500/90';
       case 'toys': return 'bg-gradient-to-r from-yellow-500/90 to-orange-500/90';
       case 'books': return 'bg-gradient-to-r from-gray-700/90 to-gray-900/90';
-      case 'grocery': return 'bg-gradient-to-r from-green-600/90 to-yellow-500/90';
+      //case 'grocery': return 'bg-gradient-to-r from-green-600/90 to-yellow-500/90';
       default: return 'bg-gradient-to-r from-primary/90 to-secondary/90';
     }
   };
