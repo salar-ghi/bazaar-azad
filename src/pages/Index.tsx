@@ -89,7 +89,7 @@ const Index = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SEO
-        title="bazarAzad | خرید آنلاین موبایل، کالای دیجیتال، عطر و قهوه"
+        title="bazarAzad | خرید آنلاین"
         description="خرید آنلاین موبایل، لپ‌تاپ، کالای دیجیتال، عطر و ادکلن، قهوه، لوازم آرایشی و تجهیزات ورزشی در bazarAzad؛ مشاهده قیمت، مشخصات و مقایسه محصولات."
         path="/"
         keywords={dynamicKeywords}
@@ -98,7 +98,7 @@ const Index = () => {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
             name: 'bazarAzad',
-            url: 'https://bazaar-azad.lovable.app/',
+            url: 'https://bazarazad.shop/',
             inLanguage: 'fa-IR',
           },
           buildItemListJsonLd('محصولات منتخب bazarAzad', seoProducts),
