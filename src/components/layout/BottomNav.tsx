@@ -20,11 +20,11 @@ const categories = [
   { name: 'عطر و ادکلن', link: '/category/perfume' },
   { name: 'آرایشی و بهداشتی', link: '/category/beauty' },
   { name: 'قهوه و نوشیدنی', link: '/category/coffee' },
-  { name: 'ورزش و سلامت', link: '/category/sports' },
-  { name: 'سوپرمارکت', link: '/supermarket' },
-  { name: 'میوه و سبزیجات', link: '/category/vegetables' },
+  //{ name: 'ورزش و سلامت', link: '/category/sports' },
+  //{ name: 'سوپرمارکت', link: '/supermarket' },
+  //{ name: 'میوه و سبزیجات', link: '/category/vegetables' },
   { name: 'کتاب', link: '/category/books' },
-  { name: 'اسباب‌بازی', link: '/category/toys' },
+  //{ name: 'اسباب‌بازی', link: '/category/toys' },
 ];
 
 const itemBase =
