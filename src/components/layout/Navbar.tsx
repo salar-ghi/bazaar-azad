@@ -31,7 +31,7 @@ import MegaMenu from './MegaMenu';
 
 const quickLinks = [
   { title: 'شگفت‌انگیزها', url: '/category/electronics', icon: Zap, color: 'text-rose-500' },
-  { title: 'سوپرمارکت', url: '/supermarket', icon: Flame, color: 'text-emerald-600' },
+  //{ title: 'سوپرمارکت', url: '/supermarket', icon: Flame, color: 'text-emerald-600' },
   { title: 'پرفروش‌ترین‌ها', url: '/category/electronics', icon: Tag, color: 'text-amber-600' },
   { title: 'تازه‌ها', url: '/category/electronics', icon: Flame, color: 'text-sky-600' },
   { title: 'لیست علاقه‌مندی', url: '/wishlist', icon: Heart, color: 'text-pink-500' },
@@ -182,10 +182,7 @@ const Navbar = () => {
             >
               عطر و ادکلن
             </Link>
-            <Link
-              to="/category/books"
-              className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
-            >
+            <Link to="/category/perfume" className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary">
               کتاب
             </Link>
             <Link
