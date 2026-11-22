@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Sparkles, Heart, Star, ShoppingBag, Flame, Crown,
   Gift, Zap, Truck, Shield, Award, ArrowLeft, Tag,
@@ -16,7 +16,7 @@ import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useBasketStore } from '@/store/basketStore';
 import { Product } from '@/types/product';
-import { beautyCatalog, beautyBrands, beautySubCategories } from '@/data/beauty-data';
+import { beautyCatalog, beautyBrands, beautySubCategories, isSkincareProduct } from '@/data/beauty-data';
 
 // =================== Reusable Beauty Product Card ===================
 const BeautyProductCard: React.FC<{ product: Product; size?: 'sm' | 'md' | 'lg' }> = ({
@@ -311,12 +311,19 @@ const FlashDealBanner: React.FC = () => (
 // =================== Main Page ===================
 const BeautyPage: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<'all' | 'discount' | 'new'>('all');
+  const [searchParams] = useSearchParams();
+  // ?sub=skincare (home page "مراقبت پوست" tile) narrows the listing to skincare items.
+  const isSkincare = searchParams.get('sub') === 'skincare';
+  const baseProducts = useMemo(
+    () => (isSkincare ? beautyCatalog.filter(isSkincareProduct) : beautyCatalog),
+    [isSkincare],
+  );
 
   const filtered = useMemo(() => {
-    if (activeFilter === 'discount') return beautyCatalog.filter((p) => p.discountPrice);
-    if (activeFilter === 'new') return beautyCatalog.filter((p) => p.isNew);
-    return beautyCatalog;
-  }, [activeFilter]);
+    if (activeFilter === 'discount') return baseProducts.filter((p) => p.discountPrice);
+    if (activeFilter === 'new') return baseProducts.filter((p) => p.isNew);
+    return baseProducts;
+  }, [activeFilter, baseProducts]);
 
   const trending = useMemo(
     () => [...beautyCatalog].sort((a, b) => b.rating - a.rating).slice(0, 4),
@@ -337,7 +344,7 @@ const BeautyPage: React.FC = () => {
         <nav className="flex items-center gap-2 text-sm mb-4 text-gray-500">
           <Link to="/" className="hover:text-rose-500">خانه</Link>
           <ChevronLeft className="h-4 w-4 rotate-180" />
-          <span className="text-gray-800 font-semibold">آرایشی و بهداشتی</span>
+          <span className="text-gray-800 font-semibold">{isSkincare ? 'مراقبت پوست' : 'آرایشی و بهداشتی'}</span>
         </nav>
 
         {/* Hero */}
@@ -415,7 +422,7 @@ const BeautyPage: React.FC = () => {
           <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-rose-500" />
-              همه محصولات زیبایی
+              {isSkincare ? 'مراقبت پوست' : 'همه محصولات زیبایی'}
               <span className="text-sm font-normal text-gray-500">({filtered.length})</span>
             </h2>
             <div className="flex gap-2 bg-rose-50 p-1 rounded-full border border-rose-100">
