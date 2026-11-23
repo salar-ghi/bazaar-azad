@@ -59,7 +59,6 @@ const Footer = () => {
             <ul className="space-y-2">
               <li><Link to="/category/mobile" className="text-gray-600 hover:text-primary text-sm">موبایل و تبلت</Link></li>
               <li><Link to="/category/laptop" className="text-gray-600 hover:text-primary text-sm">لپ‌تاپ و کامپیوتر</Link></li>
-              <li><Link to="/category/clothing" className="text-gray-600 hover:text-primary text-sm">پوشاک</Link></li>
               <li><Link to="/category/cosmetics" className="text-gray-600 hover:text-primary text-sm">لوازم آرایشی</Link></li>
               <li><Link to="/category/appliances" className="text-gray-600 hover:text-primary text-sm">لوازم خانگی</Link></li>
             </ul>

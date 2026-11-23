@@ -30,62 +30,6 @@ const defaultCarouselItems: CarouselItem[] = [
     description: "آخرین فناوری‌ها با بهترین قیمت",
     link: "/electronics",
   },
-  {
-    id: 3,
-    imageUrl: "https://images.unsplash.com/photo-1550989460-0adf9ea622e2?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "مد و پوشاک",
-    description: "کالکشن جدید لباس‌های تابستانی",
-    link: "/fashion",
-  },
-  {
-    id: 4,
-    imageUrl: "https://images.unsplash.com/photo-1512069772995-ec65ed45afd6?q=80&w=1498&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "لوازم آشپزخانه",
-    description: "مدرن‌ترین لوازم آشپزخانه برای خانه‌ی شما",
-    link: "/kitchen",
-  },
-  {
-    id: 5,
-    imageUrl: "https://images.unsplash.com/photo-1645166575396-132ffe6f8945?q=80&w=1430&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "لوازم آرایشی و بهداشتی",
-    description: "بهترین برندهای آرایشی و بهداشتی",
-    link: "/beauty",
-  },
-  {
-    id: 6,
-    imageUrl: "https://images.unsplash.com/photo-1545231027-637d2f6210f8?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "لوازم ورزشی",
-    description: "تجهیزات ورزشی حرفه‌ای",
-    link: "/sports",
-  },
-  {
-    id: 7,
-    imageUrl: "https://images.unsplash.com/photo-1623000850345-956c0e803a5d?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "اسباب‌بازی و سرگرمی",
-    description: "برترین اسباب‌بازی‌ها برای تمامی سنین",
-    link: "/toys",
-  },
-  {
-    id: 8,
-    imageUrl: "https://images.unsplash.com/photo-1601195063590-32ee96518499?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "کتاب و لوازم التحریر",
-    description: "بهترین کتاب‌ها و لوازم التحریر",
-    link: "/books",
-  },
-  {
-    id: 9,
-    imageUrl: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "مواد غذایی",
-    description: "محصولات تازه و باکیفیت",
-    link: "/grocery",
-  },
-  {
-    id: 10,
-    imageUrl: "https://images.unsplash.com/photo-1573855619003-97b4799dcd8b?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "لوازم خانگی",
-    description: "بهترین لوازم خانگی",
-    link: "/home-appliances",
-  },
 ];
 
 const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
