@@ -257,3 +257,18 @@ export const beautySubCategories = [
   { name: 'ضد آفتاب', icon: '☀️', slug: 'sunscreen', color: 'from-yellow-100 to-amber-100', textColor: 'text-yellow-700' },
   { name: 'ست و گیفت', icon: '🎁', slug: 'gift-sets', color: 'from-fuchsia-100 to-purple-100', textColor: 'text-fuchsia-700' },
 ];
+
+// Products shown when the listing is opened with ?sub=skincare (home page "مراقبت پوست" tile).
+const SKINCARE_KEYWORDS = [
+  'سرم',
+  'کرم',
+  'ماسک',
+  'ضد آفتاب',
+  'آبرسان',
+  'مرطوب',
+  'تونر',
+  'پاک کن',
+];
+
+export const isSkincareProduct = (product: Product): boolean =>
+  SKINCARE_KEYWORDS.some((keyword) => product.name.includes(keyword));

@@ -1,15 +1,8 @@
-
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-interface CarouselItem {
-  id: number;
-  imageUrl: string;
-  title: string;
-  description?: string;
-  link: string;
-}
+import type { DisplayBanner } from '@/lib/home-banners';
+import BannerLink from './BannerLink';
 
 interface HeroCarouselProps {
   items?: CarouselItem[];
@@ -52,96 +45,55 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
   };
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    
-    if (isAutoPlaying) {
-      interval = setInterval(nextSlide, 5000);
-    }
-    
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
-  }, [isAutoPlaying]);
+    if (paused || items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setIndex((previous) => (previous + 1) % items.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [paused, items.length]);
 
-  const handleMouseEnter = () => {
-    setIsAutoPlaying(false);
-  };
-
-  const handleMouseLeave = () => {
-    setIsAutoPlaying(true);
-  };
+  const current = items[currentIndex];
+  if (!current) return null;
 
   return (
-    <div dir='ltr'
-      className="relative w-full h-[240px] md:h-[320px] lg:h-[400px] overflow-hidden rounded-lg shadow-md"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+    <div
+      role="region"
+      aria-label="بنرهای فروشگاه"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); move(1); }
+        if (event.key === 'ArrowRight') { event.preventDefault(); move(-1); }
+      }}
+      className="w-full"
     >
-      {/* Slides */}
-      <div className="relative w-full h-full">
-        {carouselItems.map((item, index) => (
-          <div
-            key={item.id}
-            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ease-in-out ${
-              index === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-            }`}
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center z-0"
-              style={{ backgroundImage: `url(${item.imageUrl})` }}
+      <BannerLink banner={current} eager />
+      {items.length > 1 && (
+        <div className="mt-2 flex h-8 items-center justify-center gap-2" dir="rtl">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(-1)} aria-label="بنر قبلی" title="بنر قبلی">
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          {items.map((item, slideIndex) => (
+            <Button
+              key={item.id}
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              aria-label={`بنر ${slideIndex + 1}`}
+              aria-current={slideIndex === currentIndex ? 'true' : undefined}
+              onClick={() => setIndex(slideIndex)}
             >
-              <div className="absolute inset-0 bg-gradient-to-l from-black/60 to-transparent"></div>
-            </div>
-            <div className="absolute inset-0 flex flex-col justify-center items-end p-8 md:p-16 z-20">
-              <div className="max-w-lg text-right">
-                <h2 className="text-2xl md:text-4xl font-bold text-white mb-3">{item.title}</h2>
-                {item.description && (
-                  <p className="text-sm md:text-base text-white mb-5">{item.description}</p>
-                )}
-                <Button>
-                  مشاهده محصولات
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Controls */}
-      <Button
-        onClick={prevSlide}
-        variant="outline"
-        size="icon"
-        className="absolute top-1/2 right-4 z-20 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full h-8 w-8 md:h-10 md:w-10"
-      >
-        <ChevronRight className="h-5 w-5" />
-      </Button>
-      <Button
-        onClick={nextSlide}
-        variant="outline"
-        size="icon"
-        className="absolute top-1/2 left-4 z-20 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full h-8 w-8 md:h-10 md:w-10"
-      >
-        <ChevronLeft className="h-5 w-5" />
-      </Button>
-
-      {/* Indicators */}
-      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
-        {carouselItems.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => goToSlide(index)}
-            className={`w-2 h-2 md:w-3 md:h-3 rounded-full transition-colors ${
-              index === currentIndex ? 'bg-white' : 'bg-white/50'
-            }`}
-            aria-label={`Go to slide ${index + 1}`}
-          ></button>
-        ))}
-      </div>
+              <span className={`h-2 w-2 rounded-full ${slideIndex === currentIndex ? 'bg-primary' : 'bg-muted-foreground/40'}`} />
+            </Button>
+          ))}
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(1)} aria-label="بنر بعدی" title="بنر بعدی">
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
-};
-
-export default HeroCarousel;
+}

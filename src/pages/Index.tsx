@@ -18,21 +18,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useHomeData } from '@/hooks/useHomeData';
 import { toImageSrc } from '@/lib/base64';
 import { mapApiProduct } from '@/lib/category-mappers';
+import { useBannerDevice } from '@/hooks/useBannerDevice';
+import { selectHomeBanners } from '@/lib/home-banners';
 
 const Index = () => {
-  const { data, isLoading, isError } = useHomeData();
+  const bannerDevice = useBannerDevice();
+  const { data, isLoading, isError } = useHomeData(bannerDevice);
 
   // Hero banners — convert base64 images to data URIs.
   const heroItems = useMemo(() => {
-    if (!data?.heroBanners?.length) return undefined;
-    return data.heroBanners.map((b, idx) => ({
-      id: typeof b.id === 'number' ? b.id : idx + 1,
-      title: b.title,
-      description: b.description,
-      link: b.link ?? '/',
-      imageUrl: toImageSrc(b.imageBase64 ?? b.imageUrl, b.mimeType ?? 'image/jpeg'),
-    }));
-  }, [data]);
+    return selectHomeBanners(data?.heroBanners, bannerDevice);
+  }, [data, bannerDevice]);
 
   // Categories
   const categoryItems = useMemo(() => {
@@ -48,17 +44,8 @@ const Index = () => {
 
   // Promo banners
   const bannerItems = useMemo(() => {
-    if (!data?.promoBanners?.length) return undefined;
-    return data.promoBanners.map((b) => ({
-      id: b.id,
-      title: b.title,
-      description: b.description,
-      link: b.link ?? '/',
-      imageUrl: toImageSrc(b.imageBase64 ?? b.imageUrl, b.mimeType ?? 'image/jpeg'),
-      position: b.position,
-      backgroundColor: b.backgroundColor,
-    }));
-  }, [data]);
+    return selectHomeBanners(data?.promoBanners, bannerDevice);
+  }, [data, bannerDevice]);
 
   // Product carousels
   const carousels = useMemo(() => {
@@ -121,15 +108,15 @@ const Index = () => {
         )}
 
         {/* Hero Carousel */}
-        <section className="mb-8">
+        {(isLoading || heroItems.length > 0) && <section className="mb-8">
           <div className="container mx-auto px-4">
             {isLoading ? (
-              <Skeleton className="h-[300px] md:h-[400px] lg:h-[500px] w-full rounded-lg" />
+              <Skeleton className="aspect-[2/1] md:aspect-[4/1] w-full rounded-lg" />
             ) : (
-              <HeroCarousel items={heroItems} />
+              <HeroCarousel key={bannerDevice} items={heroItems} />
             )}
           </div>
-        </section>
+        </section>}
 
         {/* Supermarket CTA */}
         {/* <section className="mb-8">
