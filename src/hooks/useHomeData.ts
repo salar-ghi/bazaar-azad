@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchHomeData, HomeApiResponse } from "@/lib/api";
-import type { BannerDevice } from '@/lib/home-banners';
 
 /**
  * Fetches all home page data (banners, categories, promos, product carousels)
@@ -10,10 +9,10 @@ import type { BannerDevice } from '@/lib/home-banners';
  * may block it the first time — the user needs to accept the cert by visiting
  * https://localhost:5000 once.
  */
-export function useHomeData(device?: BannerDevice) {
+export function useHomeData() {
   return useQuery<HomeApiResponse>({
-    queryKey: ["home-data", device ?? 'all'],
-    queryFn: ({ signal }) => fetchHomeData(signal, device),
+    queryKey: ["home-data"],
+    queryFn: ({ signal }) => fetchHomeData(signal),
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });

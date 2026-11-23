@@ -8,9 +8,7 @@ export const USER_API_BASE = `${API_BASE_URL}/User`;
 
 // ---------- Shared models ----------------------------------------------------
 
-import type { BannerDevice, ResponsiveBanner } from './home-banners';
-
-export interface ApiHeroBanner extends ResponsiveBanner {
+export interface ApiHeroBanner {
   id: number | string;
   title?: string;
   description?: string;
@@ -30,7 +28,7 @@ export interface ApiCategory {
   color?: string;
 }
 
-export interface ApiPromoBanner extends ResponsiveBanner {
+export interface ApiPromoBanner {
   id: number | string;
   title?: string;
   description?: string;
@@ -268,9 +266,8 @@ async function apiFetch<T>(
 
 // ---------- Home / Category --------------------------------------------------
 
-export function fetchHomeData(signal?: AbortSignal, device?: BannerDevice) {
-  const url = device ? `${HOME_API_URL}?device=${device}` : HOME_API_URL;
-  return apiFetch<HomeApiResponse>(url, undefined, signal);
+export function fetchHomeData(signal?: AbortSignal) {
+  return apiFetch<HomeApiResponse>(HOME_API_URL, undefined, signal);
 }
 
 export function fetchCategoryData(slug: string, signal?: AbortSignal) {
