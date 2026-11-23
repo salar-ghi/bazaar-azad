@@ -2,7 +2,20 @@
 
 The storefront requests `GET /api/Home/Index?device=desktop` at widths of 768px and above, and `?device=mobile` below 768px. Each device has its own cache; resizing selects/refetches the correct data. Servers may either return the matching device records or return paired artworks for client selection.
 
-## Preferred response: one banner campaign, two artworks
+## Verified admin contract: store-panel
+
+The public source at https://github.com/salar-ghi/store-panel already implements two required upload fields in `src/components/banners/BannerForm.tsx`:
+
+- `imageUrl`: desktop artwork (Base64 on create/update).
+- `mobileImageUrl`: mobile artwork (Base64 on create/update).
+- `name`: campaign name; `altText`: optional accessible image label.
+- `link`: shared destination (the current admin validates an absolute URL).
+
+Both artworks are included in a single request via `POST /api/Banner/banner` for creation or `PUT /api/Banner/{id}` for updates. No separate admin implementation is needed for paired fields. The storefront now explicitly accepts this model, including `name` as a label fallback. `Home/Index` must preserve `mobileImageUrl` alongside `imageUrl` in each returned banner. The numeric admin `size` describes layout (Small/Medium/Large/FullWidth/Custom), not the viewer's device; it must not be interpreted as a desktop/mobile tag.
+
+Repository inspection confirms the form and request payload, not a successful hosted upload or server persistence. This chat has not changed the external repository or saved admin records.
+
+## Additional supported response: explicit desktop/mobile fields
 
 Keep the existing home response (`heroBanners`, `promoBanners`, `categories`, `productCarousels`). Each banner accepts:
 
@@ -25,8 +38,6 @@ Only the artwork is displayed; title and altText are accessibility metadata, not
 
 Use `imageUrl` or `imageBase64` with `device: "desktop"` or `device: "mobile"`. The aliases `deviceType`, `tag`, or `tags: ["mobile"]` are also supported. An untagged legacy `imageUrl` / `imageBase64` remains shared on both devices. A desktop-only record is never substituted for a mobile record.
 
-## Admin upload integration — pending external admin source/API
+## Live integration verification — pending hosted admin access
 
-There is no admin panel or banner-write endpoint in this repository. The external ASP.NET admin should expose two image inputs in a single banner form: desktop artwork and mobile artwork, plus a shared destination link and accessibility title. Save both artworks under the same campaign ID and return the preferred response above from Home/Index. Suggested artwork ratios are 4:1 desktop and 2:1 mobile; the storefront preserves other ratios as well.
-
-The upload endpoint, authentication/authorization contract, storage, validation limits, and admin source must be supplied before implementing paired saves. No write endpoint has been invented or called, and no uploads are represented as saved.
+There is no admin panel hosted in this storefront repository. To verify persistence end-to-end, the running admin and API must be available with an authorized session; a source repository alone does not establish that the server stores both fields. Suggested artwork ratios are 4:1 desktop and 2:1 mobile; the storefront preserves the uploaded proportions, including square/portrait mobile artwork supported by store-panel.

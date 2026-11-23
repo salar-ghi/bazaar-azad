@@ -4,6 +4,8 @@
 - [x] Verify branding and metadata in the running app.
 
 # Responsive home banners
-- [ ] Render image-only, fully clickable hero and promotional banners.
-- [ ] Select and request desktop/mobile artwork; verify links and resizing.
-- [ ] Add paired uploads to the admin panel — blocked: no admin panel or upload API/source supplied.
+- [x] Render image-only, fully clickable hero and promotional banners.
+- [x] Select and request desktop/mobile artwork; verify links and resizing with sample responses.
+- [x] Align banner selection with the provided store-panel banner model.
+- [x] Inspect https://github.com/salar-ghi/store-panel — paired required uploads and single-request saves already exist; document the verified contract.
+- [ ] Verify a real paired upload and read-back — blocked: hosted admin/API and authorized session not provided; repository source alone cannot prove persistence.

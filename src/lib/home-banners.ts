@@ -12,6 +12,8 @@ export interface BannerImage {
 export interface ResponsiveBanner extends BannerImage {
   id: string | number;
   title?: string;
+  /** store-panel uses name for the campaign title and imageUrl for desktop artwork. */
+  name?: string;
   altText?: string;
   link?: string;
   desktopImage?: BannerImage;
@@ -64,7 +66,7 @@ export function selectHomeBanners(banners: ResponsiveBanner[] = [], device: Bann
     if (!source || !link) return [];
     return [{
       id: banner.id,
-      title: banner.altText || banner.title || 'بنر فروشگاه',
+      title: banner.altText || banner.title || banner.name || 'بنر فروشگاه',
       imageUrl: toImageSrc(source, image?.mimeType || mime || banner.mimeType || 'image/jpeg', ''),
       link,
     }].filter((item) => item.imageUrl);

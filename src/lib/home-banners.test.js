@@ -16,6 +16,23 @@ describe('device-specific home banners', () => {
   test('mobile selects mobile artwork, not desktop artwork', () => {
     expect(selectHomeBanners([paired], 'mobile')[0]?.imageUrl).toBe(paired.mobileImageUrl);
   });
+  test('store-panel imageUrl is desktop artwork and mobileImageUrl is mobile artwork', () => {
+    const record = {
+      id: 42,
+      name: 'عطر و ادکلن',
+      imageUrl: 'data:image/png;base64,ZGVza3RvcA==',
+      mobileImageUrl: 'data:image/webp;base64,bW9iaWxl',
+      link: 'https://bazaar-azad.lovable.app/category/perfume',
+      type: 1,
+      size: 4,
+    };
+    expect(selectHomeBanners([record], 'desktop')).toEqual([
+      { id: 42, title: record.name, imageUrl: record.imageUrl, link: record.link },
+    ]);
+    expect(selectHomeBanners([record], 'mobile')).toEqual([
+      { id: 42, title: record.name, imageUrl: record.mobileImageUrl, link: record.link },
+    ]);
+  });
   test('separate device-tagged records never cross devices', () => {
     const records = [
       { id: 1, device: 'desktop', imageUrl: paired.desktopImageUrl, link: paired.link },

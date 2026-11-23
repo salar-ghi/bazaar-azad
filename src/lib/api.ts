@@ -12,7 +12,7 @@ import type { BannerDevice, ResponsiveBanner } from './home-banners';
 
 export interface ApiHeroBanner extends ResponsiveBanner {
   id: number | string;
-  title: string;
+  title?: string;
   description?: string;
   link?: string;
   imageBase64?: string;
@@ -32,7 +32,7 @@ export interface ApiCategory {
 
 export interface ApiPromoBanner extends ResponsiveBanner {
   id: number | string;
-  title: string;
+  title?: string;
   description?: string;
   link?: string;
   imageBase64?: string;
