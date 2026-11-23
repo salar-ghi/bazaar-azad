@@ -96,7 +96,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
 
       {/* Controls */}
 
-      <div className="absolute bottom-3 right-6 z-20 flex items-center gap-2">
+      <div className="absolute bottom-3 right-6 z-20 hidden md:flex items-center gap-2">
         <Button
           onClick={prevSlide}
           variant="outline"
@@ -115,7 +115,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
           <ChevronRight className="h-5 w-5" />
         </Button>
       </div>
-      
+
       {/* Indicators */}
       <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
         {carouselItems.map((_, index) => (

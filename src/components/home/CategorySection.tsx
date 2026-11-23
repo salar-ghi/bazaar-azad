@@ -55,13 +55,13 @@ const categories: Category[] = [
     color: 'bg-teal-100 text-teal-600',
     link: '/category/beauty?sub=skincare',
   },
-  {
-    id: 'gifts',
-    name: 'هدایا و کادو',
-    icon: <Gift className="h-6 w-6" />,
-    color: 'bg-pink-100 text-pink-600',
-    link: '/category/gifts',
-  },
+  // {
+  //   id: 'gifts',
+  //   name: 'هدایا و کادو',
+  //   icon: <Gift className="h-6 w-6" />,
+  //   color: 'bg-pink-100 text-pink-600',
+  //   link: '/category/gifts',
+  // },
   {
     id: 'all',
     name: 'همه دسته‌بندی‌ها',

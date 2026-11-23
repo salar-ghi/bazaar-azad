@@ -78,7 +78,17 @@ const Navbar = () => {
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1">              
+
+              <div className="h-6 w-px bg-border mx-1 hidden sm:block" />
+              <CartDrawer />
+
+              <Link to="/user/favorites" className="hidden sm:block">
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <Heart className="h-4.5 w-4.5" />
+                </Button>
+              </Link>
+
               {/* User */}
               <DropdownMenu dir='rtl'>
                 <DropdownMenuTrigger asChild dir='rtl'>
@@ -133,16 +143,6 @@ const Navbar = () => {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Link to="/user/favorites" className="hidden sm:block">
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Heart className="h-4.5 w-4.5" />
-                </Button>
-              </Link>
-
-              <div className="h-6 w-px bg-border mx-1 hidden sm:block" />
-
-              <CartDrawer />
             </div>
           </div>
 
