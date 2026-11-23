@@ -77,41 +77,41 @@ const categories: Category[] = [
       url: '/category/electronics',
     },
   },
-  {
-    id: 'fashion',
-    title: 'مد و پوشاک',
-    url: '/category/fashion',
-    icon: Shirt,
-    accent: 'text-rose-600',
-    groups: [
-      {
-        title: 'پوشاک مردانه',
-        items: [
-          { label: 'پیراهن و تی‌شرت', url: '/category/fashion' },
-          { label: 'شلوار', url: '/category/fashion' },
-          { label: 'کاپشن و پالتو', url: '/category/fashion' },
-          { label: 'کفش مردانه', url: '/category/fashion' },
-        ],
-      },
-      {
-        title: 'پوشاک زنانه',
-        items: [
-          { label: 'مانتو', url: '/category/fashion' },
-          { label: 'شال و روسری', url: '/category/fashion' },
-          { label: 'کیف زنانه', url: '/category/fashion' },
-          { label: 'کفش زنانه', url: '/category/fashion' },
-        ],
-      },
-      {
-        title: 'بچه‌گانه',
-        items: [
-          { label: 'پوشاک نوزاد', url: '/category/fashion' },
-          { label: 'پوشاک پسرانه', url: '/category/fashion' },
-          { label: 'پوشاک دخترانه', url: '/category/fashion' },
-        ],
-      },
-    ],
-  },
+  // {
+  //   id: 'fashion',
+  //   title: 'مد و پوشاک',
+  //   url: '/category/fashion',
+  //   icon: Shirt,
+  //   accent: 'text-rose-600',
+  //   groups: [
+  //     {
+  //       title: 'پوشاک مردانه',
+  //       items: [
+  //         { label: 'پیراهن و تی‌شرت', url: '/category/fashion' },
+  //         { label: 'شلوار', url: '/category/fashion' },
+  //         { label: 'کاپشن و پالتو', url: '/category/fashion' },
+  //         { label: 'کفش مردانه', url: '/category/fashion' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'پوشاک زنانه',
+  //       items: [
+  //         { label: 'مانتو', url: '/category/fashion' },
+  //         { label: 'شال و روسری', url: '/category/fashion' },
+  //         { label: 'کیف زنانه', url: '/category/fashion' },
+  //         { label: 'کفش زنانه', url: '/category/fashion' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'بچه‌گانه',
+  //       items: [
+  //         { label: 'پوشاک نوزاد', url: '/category/fashion' },
+  //         { label: 'پوشاک پسرانه', url: '/category/fashion' },
+  //         { label: 'پوشاک دخترانه', url: '/category/fashion' },
+  //       ],
+  //     },
+  //   ],
+  // },
   {
     id: 'beauty',
     title: 'آرایشی و بهداشتی',
@@ -144,31 +144,31 @@ const categories: Category[] = [
       },
     ],
   },
-  {
-    id: 'home',
-    title: 'خانه و آشپزخانه',
-    url: '/category/home',
-    icon: Home,
-    accent: 'text-amber-600',
-    groups: [
-      {
-        title: 'لوازم آشپزخانه',
-        items: [
-          { label: 'ظروف پخت‌وپز', url: '/category/home' },
-          { label: 'سرویس غذاخوری', url: '/category/home' },
-          { label: 'چاقو و قاشق', url: '/category/home' },
-        ],
-      },
-      {
-        title: 'دکوراسیون',
-        items: [
-          { label: 'تابلو و آینه', url: '/category/home' },
-          { label: 'گلدان', url: '/category/home' },
-          { label: 'فرش و قالیچه', url: '/category/home' },
-        ],
-      },
-    ],
-  },
+  // {
+  //   id: 'home',
+  //   title: 'خانه و آشپزخانه',
+  //   url: '/category/home',
+  //   icon: Home,
+  //   accent: 'text-amber-600',
+  //   groups: [
+  //     {
+  //       title: 'لوازم آشپزخانه',
+  //       items: [
+  //         { label: 'ظروف پخت‌وپز', url: '/category/home' },
+  //         { label: 'سرویس غذاخوری', url: '/category/home' },
+  //         { label: 'چاقو و قاشق', url: '/category/home' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'دکوراسیون',
+  //       items: [
+  //         { label: 'تابلو و آینه', url: '/category/home' },
+  //         { label: 'گلدان', url: '/category/home' },
+  //         { label: 'فرش و قالیچه', url: '/category/home' },
+  //       ],
+  //     },
+  //   ],
+  // },
   {
     id: 'sports',
     title: 'ورزش و سفر',
@@ -242,88 +242,88 @@ const categories: Category[] = [
       },
     ],
   },
-  {
-    id: 'toys',
-    title: 'اسباب‌بازی',
-    url: '/category/toys',
-    icon: Gamepad2,
-    accent: 'text-orange-500',
-    groups: [
-      {
-        title: 'بر اساس سن',
-        items: [
-          { label: '۰ تا ۲ سال', url: '/category/toys' },
-          { label: '۳ تا ۶ سال', url: '/category/toys' },
-          { label: '۷ سال به بالا', url: '/category/toys' },
-        ],
-      },
-      {
-        title: 'دسته‌بندی',
-        items: [
-          { label: 'فکری و آموزشی', url: '/category/toys' },
-          { label: 'عروسک', url: '/category/toys' },
-          { label: 'ماشین کنترلی', url: '/category/toys' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'books',
-    title: 'کتاب و لوازم تحریر',
-    url: '/category/books',
-    icon: BookOpen,
-    accent: 'text-indigo-600',
-    groups: [
-      {
-        title: 'کتاب',
-        items: [
-          { label: 'رمان و داستان', url: '/category/books' },
-          { label: 'کودک و نوجوان', url: '/category/books' },
-          { label: 'روانشناسی', url: '/category/books' },
-        ],
-      },
-      {
-        title: 'لوازم تحریر',
-        items: [
-          { label: 'دفتر و کاغذ', url: '/category/books' },
-          { label: 'خودکار و مداد', url: '/category/books' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'grocery',
-    title: 'سوپرمارکت',
-    url: '/supermarket',
-    icon: ShoppingBasket,
-    accent: 'text-green-600',
-    hot: true,
-    groups: [
-      {
-        title: 'خواربار',
-        items: [
-          { label: 'برنج و حبوبات', url: '/supermarket' },
-          { label: 'روغن و سرکه', url: '/supermarket' },
-          { label: 'چاشنی و ادویه', url: '/supermarket' },
-        ],
-      },
-      {
-        title: 'لبنیات و پروتئین',
-        items: [
-          { label: 'لبنیات', url: '/supermarket' },
-          { label: 'گوشت و مرغ', url: '/supermarket' },
-          { label: 'صبحانه', url: '/supermarket' },
-        ],
-      },
-      {
-        title: 'میوه و سبزی',
-        items: [
-          { label: 'میوه', url: '/category/vegetables' },
-          { label: 'سبزی تازه', url: '/category/vegetables' },
-        ],
-      },
-    ],
-  },
+  // {
+  //   id: 'toys',
+  //   title: 'اسباب‌بازی',
+  //   url: '/category/toys',
+  //   icon: Gamepad2,
+  //   accent: 'text-orange-500',
+  //   groups: [
+  //     {
+  //       title: 'بر اساس سن',
+  //       items: [
+  //         { label: '۰ تا ۲ سال', url: '/category/toys' },
+  //         { label: '۳ تا ۶ سال', url: '/category/toys' },
+  //         { label: '۷ سال به بالا', url: '/category/toys' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'دسته‌بندی',
+  //       items: [
+  //         { label: 'فکری و آموزشی', url: '/category/toys' },
+  //         { label: 'عروسک', url: '/category/toys' },
+  //         { label: 'ماشین کنترلی', url: '/category/toys' },
+  //       ],
+  //     },
+  //   ],
+  // },
+  // {
+  //   id: 'books',
+  //   title: 'کتاب و لوازم تحریر',
+  //   url: '/category/books',
+  //   icon: BookOpen,
+  //   accent: 'text-indigo-600',
+  //   groups: [
+  //     {
+  //       title: 'کتاب',
+  //       items: [
+  //         { label: 'رمان و داستان', url: '/category/books' },
+  //         { label: 'کودک و نوجوان', url: '/category/books' },
+  //         { label: 'روانشناسی', url: '/category/books' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'لوازم تحریر',
+  //       items: [
+  //         { label: 'دفتر و کاغذ', url: '/category/books' },
+  //         { label: 'خودکار و مداد', url: '/category/books' },
+  //       ],
+  //     },
+  //   ],
+  // },
+  // {
+  //   id: 'grocery',
+  //   title: 'سوپرمارکت',
+  //   url: '/supermarket',
+  //   icon: ShoppingBasket,
+  //   accent: 'text-green-600',
+  //   hot: true,
+  //   groups: [
+  //     {
+  //       title: 'خواربار',
+  //       items: [
+  //         { label: 'برنج و حبوبات', url: '/supermarket' },
+  //         { label: 'روغن و سرکه', url: '/supermarket' },
+  //         { label: 'چاشنی و ادویه', url: '/supermarket' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'لبنیات و پروتئین',
+  //       items: [
+  //         { label: 'لبنیات', url: '/supermarket' },
+  //         { label: 'گوشت و مرغ', url: '/supermarket' },
+  //         { label: 'صبحانه', url: '/supermarket' },
+  //       ],
+  //     },
+  //     {
+  //       title: 'میوه و سبزی',
+  //       items: [
+  //         { label: 'میوه', url: '/category/vegetables' },
+  //         { label: 'سبزی تازه', url: '/category/vegetables' },
+  //       ],
+  //     },
+  //   ],
+  // },
 ];
 
 const MegaMenu: React.FC = () => {
