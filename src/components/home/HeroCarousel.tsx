@@ -82,51 +82,40 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
       {/* Slides */}
       <div className="relative w-full h-full">
         {carouselItems.map((item, index) => (
-          <div
-            key={item.id}
-            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ease-in-out ${
+          <div key={item.id}
+            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ease-in-out cursor-pointer ${
               index === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-            }`}
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center z-0"
-              style={{ backgroundImage: `url(${item.imageUrl})` }}
-            >
+            }`} >
+            <div className="absolute inset-0 bg-cover bg-center z-0"
+              style={{ backgroundImage: `url(${item.imageUrl})` }} >
               <div className="absolute inset-0 bg-gradient-to-l from-black/60 to-transparent"></div>
-            </div>
-            <div className="absolute inset-0 flex flex-col justify-center items-end p-8 md:p-16 z-20">
-              <div className="max-w-lg text-right">
-                <h2 className="text-2xl md:text-4xl font-bold text-white mb-3">{item.title}</h2>
-                {item.description && (
-                  <p className="text-sm md:text-base text-white mb-5">{item.description}</p>
-                )}
-                <Button>
-                  مشاهده محصولات
-                </Button>
-              </div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Controls */}
-      <Button
-        onClick={prevSlide}
-        variant="outline"
-        size="icon"
-        className="absolute top-1/2 right-4 z-20 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full h-8 w-8 md:h-10 md:w-10"
-      >
-        <ChevronRight className="h-5 w-5" />
-      </Button>
-      <Button
-        onClick={nextSlide}
-        variant="outline"
-        size="icon"
-        className="absolute top-1/2 left-4 z-20 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full h-8 w-8 md:h-10 md:w-10"
-      >
-        <ChevronLeft className="h-5 w-5" />
-      </Button>
 
+      <div className="absolute bottom-3 right-6 z-20 flex items-center gap-2">
+        <Button
+          onClick={prevSlide}
+          variant="outline"
+          size="icon"
+          className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+
+        <Button
+          onClick={nextSlide}
+          variant="outline"
+          size="icon"
+          className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </Button>
+      </div>
+      
       {/* Indicators */}
       <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
         {carouselItems.map((_, index) => (
