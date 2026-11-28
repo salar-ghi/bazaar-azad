@@ -114,16 +114,16 @@ const PerfumeProductsList: React.FC<PerfumeProductsListProps> = ({ products }) =
                 {product.name}
               </h3>
 
-              {(product.specs?.['جنسیت'] || product.specs?.['نوع عطر']) && (
+              {(product.specifications?.['جنسیت'] || product.specs?.['جنسیت'] || product.specifications?.['نوع عطر'] || product.specs?.['نوع عطر']) && (
                 <div className="flex flex-wrap gap-1">
-                  {product.specs?.['جنسیت'] && (
+                  {(product.specifications?.['جنسیت'] || product.specs?.['جنسیت']) && (
                     <span className="rounded-md bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
-                      {product.specs['جنسیت']}
+                      {product.specifications?.['جنسیت'] || product.specs?.['جنسیت']}
                     </span>
                   )}
-                  {product.specs?.['نوع عطر'] && (
+                  {(product.specifications?.['نوع عطر'] || product.specs?.['نوع عطر']) && (
                     <span className="rounded-md bg-pink-50 px-1.5 py-0.5 text-[10px] font-medium text-pink-700">
-                      {product.specs['نوع عطر']}
+                      {product.specifications?.['نوع عطر'] || product.specs?.['نوع عطر']}
                     </span>
                   )}
                 </div>

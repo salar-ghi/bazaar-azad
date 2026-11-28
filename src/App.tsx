@@ -1,12 +1,10 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import BottomNav from "./components/layout/BottomNav";
 import RouteFallback from "./components/common/RouteFallback";
 import { routeLoaders } from "./lib/route-prefetch";
+import { useBannerDevice } from "./hooks/useHomeData";
 import { useBasketStore } from "./store/basketStore";
 import { useUserStore } from "./store/userStore";
 import { useWishlistStore } from "./store/wishlistStore";
@@ -38,6 +36,7 @@ const WishlistPage = lazy(routeLoaders.wishlist);
 const WishlistFloatingButton = lazy(
   () => import("./components/wishlist/WishlistFloatingButton"),
 );
+const BottomNav = lazy(() => import("./components/layout/BottomNav"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,48 +73,56 @@ const WishlistFloatingGate = () => {
   );
 };
 
+/** Only load the mobile bottom bar (and its Sheet drawer) on mobile viewports (<768px). */
+const MobileBottomNavGate = () => {
+  const device = useBannerDevice();
+  if (device !== "mobile") return null;
+  return (
+    <Suspense fallback={null}>
+      <BottomNav />
+    </Suspense>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <BasketBootstrap />
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/product/:id" element={<ProductDetails />} />
-            <Route path="/category/:category" element={<CategoryPage />} />
-            <Route path="/category/perfume" element={<PerfumePage />} />
-            <Route path="/category/beauty" element={<BeautyPage />} />
-            <Route path="/category/coffee" element={<CoffeePage />} />
-            <Route path="/category/sports" element={<SportsPage />} />
-            <Route path="/category/electronics" element={<ElectronicsPage />} />
-            <Route path="/category/mobile" element={<MobilePage />} />
-            <Route path="/category/laptop" element={<LaptopPage />} />
-            <Route path="/basket" element={<BasketPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/order-complete" element={<OrderCompletePage />} />
-            <Route path="/compare" element={<ProductsComparePage />} />
-            <Route path="/wishlist" element={<WishlistPage />} />
+    <Sonner />
+    <BrowserRouter>
+      <BasketBootstrap />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/product/:id" element={<ProductDetails />} />
+          <Route path="/category/:category" element={<CategoryPage />} />
+          <Route path="/category/perfume" element={<PerfumePage />} />
+          <Route path="/category/beauty" element={<BeautyPage />} />
+          <Route path="/category/coffee" element={<CoffeePage />} />
+          <Route path="/category/sports" element={<SportsPage />} />
+          <Route path="/category/electronics" element={<ElectronicsPage />} />
+          <Route path="/category/mobile" element={<MobilePage />} />
+          <Route path="/category/laptop" element={<LaptopPage />} />
+          <Route path="/basket" element={<BasketPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/order-complete" element={<OrderCompletePage />} />
+          <Route path="/compare" element={<ProductsComparePage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
 
-            {/* Authentication Routes */}
-            <Route path="/auth/login" element={<LoginPage />} />
-            <Route path="/auth/register" element={<RegisterPage />} />
+          {/* Authentication Routes */}
+          <Route path="/auth/login" element={<LoginPage />} />
+          <Route path="/auth/register" element={<RegisterPage />} />
 
-            {/* User Profile Routes */}
-            <Route path="/user/profile" element={<ProfilePage />} />
-            <Route path="/user/orders" element={<OrdersPage />} />
-            <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
-            <Route path="/user/favorites" element={<FavoritesPage />} />
+          {/* User Profile Routes */}
+          <Route path="/user/profile" element={<ProfilePage />} />
+          <Route path="/user/orders" element={<OrdersPage />} />
+          <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
+          <Route path="/user/favorites" element={<FavoritesPage />} />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-        <WishlistFloatingGate />
-        <BottomNav />
-      </BrowserRouter>
-    </TooltipProvider>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+      <WishlistFloatingGate />
+      <MobileBottomNavGate />
+    </BrowserRouter>
   </QueryClientProvider>
 );
 

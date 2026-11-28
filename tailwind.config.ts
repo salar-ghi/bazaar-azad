@@ -4,10 +4,10 @@ import type { Config } from "tailwindcss";
 export default {
   darkMode: ["class"],
   content: [
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
+    "!./src/pages/{Supermarket,Vegetables,Books,Toys}Page.tsx",
+    "!./src/components/{supermarket,vegetables,books,toys}/**/*.{ts,tsx}",
+    "!./src/components/ui/{sidebar,calendar,chart,command,context-menu,drawer,menubar,navigation-menu,resizable,input-otp,accordion,hover-card,aspect-ratio,breadcrumb,pagination}.tsx",
   ],
   prefix: "",
   theme: {

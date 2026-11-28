@@ -91,26 +91,29 @@ export async function loadBasket(owner: BasketOwner, signal?: AbortSignal): Prom
   return mapApiBasket(basket);
 }
 
+function isApiBasketPayload(res: unknown): res is ApiBasket {
+  return Boolean(res && typeof res === 'object' && Array.isArray((res as ApiBasket).items));
+}
+
 export async function addItemToBasket(owner: BasketOwner, product: Product, quantity = 1): Promise<BasketItem[]> {
   const ownerId = getBasketOwnerId(owner);
-  await addBasketItem(ownerId, { productId: product.id, quantity });
-  return loadBasket(ownerId);
+  const res = await addBasketItem(ownerId, { productId: product.id, quantity });
+  return isApiBasketPayload(res) ? mapApiBasket(res) : loadBasket(ownerId);
 }
 
 export async function setBasketItemQuantity(owner: BasketOwner, productId: number, quantity: number): Promise<BasketItem[]> {
   const ownerId = getBasketOwnerId(owner);
-  if (quantity <= 0) {
-    await removeBasketItem(ownerId, productId);
-  } else {
-    await updateBasketItemQuantity(ownerId, { productId, quantity });
-  }
-  return loadBasket(ownerId);
+  const res =
+    quantity <= 0
+      ? await removeBasketItem(ownerId, productId)
+      : await updateBasketItemQuantity(ownerId, { productId, quantity });
+  return isApiBasketPayload(res) ? mapApiBasket(res) : loadBasket(ownerId);
 }
 
 export async function removeItemFromBasket(owner: BasketOwner, productId: number): Promise<BasketItem[]> {
   const ownerId = getBasketOwnerId(owner);
-  await removeBasketItem(ownerId, productId);
-  return loadBasket(ownerId);
+  const res = await removeBasketItem(ownerId, productId);
+  return isApiBasketPayload(res) ? mapApiBasket(res) : loadBasket(ownerId);
 }
 
 export async function clearServerBasket(owner: BasketOwner): Promise<void> {

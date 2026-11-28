@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-100 mt-16">
+    <footer className="bg-gray-100 mt-16 cv-auto">
       {/* Services */}
       <div className="container mx-auto py-8 border-b border-gray-200">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
-const SITE_URL = 'https://bazaar-azad.lovable.app';
+const SITE_URL = 'https://bazarazad.shop';
 const SITE_NAME = 'bazarAzad';
 
 interface SEOProps {

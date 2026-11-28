@@ -7,6 +7,7 @@ import { useWishlistStore } from '@/store/wishlistStore';
 import { useUserStore } from '@/store/userStore';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -18,13 +19,8 @@ const categories = [
   { name: 'لپ‌تاپ', link: '/category/laptop' },
   { name: 'کالای دیجیتال', link: '/category/electronics' },
   { name: 'عطر و ادکلن', link: '/category/perfume' },
+  { name: 'مراقبت پوست', link: '/category/beauty?sub=skincare' },
   { name: 'آرایشی و بهداشتی', link: '/category/beauty' },
-  { name: 'قهوه و نوشیدنی', link: '/category/coffee' },
-  //{ name: 'ورزش و سلامت', link: '/category/sports' },
-  //{ name: 'سوپرمارکت', link: '/supermarket' },
-  //{ name: 'میوه و سبزیجات', link: '/category/vegetables' },
-  { name: 'کتاب', link: '/category/books' },
-  //{ name: 'اسباب‌بازی', link: '/category/toys' },
 ];
 
 const itemBase =
@@ -74,13 +70,14 @@ const BottomNav = () => {
               </SheetHeader>
               <div className="grid grid-cols-2 gap-2 mt-4">
                 {categories.map((c) => (
-                  <Link
-                    key={c.link}
-                    to={c.link}
-                    className="rounded-xl border border-border/60 bg-muted/40 px-3 py-3 text-xs font-medium text-foreground hover:bg-muted transition-colors"
-                  >
-                    {c.name}
-                  </Link>
+                  <SheetClose asChild key={c.link}>
+                    <Link
+                      to={c.link}
+                      className="rounded-xl border border-border/60 bg-muted/40 px-3 py-3 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      {c.name}
+                    </Link>
+                  </SheetClose>
                 ))}
               </div>
             </SheetContent>

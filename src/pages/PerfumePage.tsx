@@ -19,8 +19,20 @@ import { perfumeProducts, perfumeBrands, perfumeTypes, perfumeGenders } from '@/
 import { usePerfumeProducts } from '@/hooks/useLifestyleProducts';
 import { Product } from '@/types/product';
 
+const productSpec = (product: Product, key: string): string | undefined => {
+  const val = product.specifications?.[key] ?? product.specs?.[key];
+  return val == null ? undefined : String(val);
+};
+
 const productText = (product: Product) =>
-  [product.name, product.description, ...Object.values(product.specs ?? {})].join(' ').toLowerCase();
+  [
+    product.name,
+    product.description,
+    ...Object.values(product.specifications ?? {}),
+    ...Object.values(product.specs ?? {}),
+  ]
+    .join(' ')
+    .toLowerCase();
 
 const PerfumePage = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -50,8 +62,8 @@ const PerfumePage = () => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesBrand = selectedBrand === 'همه برندها' || product.brand === selectedBrand;
-      const matchesType = selectedType === 'همه انواع' || product.specs?.['نوع عطر'] === selectedType;
-      const matchesGender = selectedGender === 'همه' || product.specs?.['جنسیت'] === selectedGender;
+      const matchesType = selectedType === 'همه انواع' || productSpec(product, 'نوع عطر') === selectedType;
+      const matchesGender = selectedGender === 'همه' || productSpec(product, 'جنسیت') === selectedGender;
       const matchesFamily =
         scentFamily === 'همه' ||
         haystack.includes(scentFamily.toLowerCase()) ||

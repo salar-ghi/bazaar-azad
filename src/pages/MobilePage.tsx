@@ -15,12 +15,13 @@ const MobilePage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('newest');
 
-  const { data: apiProducts } = useSubCategoryProducts('electronics', 'mobile');
+  const { data: apiProducts, isLoading } = useSubCategoryProducts('electronics', 'mobile');
 
   const mobileProducts = useMemo(() => {
+    if (isLoading) return [];
     if (apiProducts && apiProducts.length) return apiProducts;
     return electronicsProducts.filter(product => product.category === 'mobile');
-  }, [apiProducts]);
+  }, [apiProducts, isLoading]);
 
   const filteredProducts = useMemo(() => {
     let filtered = mobileProducts;
@@ -179,7 +180,19 @@ const MobilePage = () => {
         />
 
         {/* Products Grid */}
-        <ElectronicsProductGrid products={filteredProducts} />
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="p-4 border rounded-3xl bg-white dark:bg-slate-900 space-y-3">
+                <div className="aspect-square bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
+                <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-3/4" />
+                <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-1/2" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ElectronicsProductGrid products={filteredProducts} />
+        )}
       </main>
 
       <Footer />

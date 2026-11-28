@@ -6,7 +6,7 @@
  */
 import type { Product } from '@/types/product';
 
-const SITE_URL = 'https://bazaar-azad.lovable.app';
+const SITE_URL = 'https://bazarazad.shop';
 
 const CATEGORY_FA: Record<string, string> = {
   electronics: 'کالای دیجیتال',

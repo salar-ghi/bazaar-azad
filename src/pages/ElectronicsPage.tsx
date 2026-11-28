@@ -48,10 +48,10 @@ const ElectronicsPage = () => {
     setSelectedSpecs({});
   };
 
-  const { data: apiData } = useCategoryProducts('electronics');
+  const { data: apiData, isLoading } = useCategoryProducts('electronics');
   const apiProducts = apiData?.products?.length ? apiData.products : undefined;
 
-  const facets = useFacetedFilters('electronics', apiProducts ?? electronicsProducts);
+  const facets = useFacetedFilters('electronics', isLoading ? [] : (apiProducts ?? electronicsProducts));
   const hasActiveFilters = facets.activeCount > 0 || selectedBrands.length > 0 || 
     Object.values(selectedSpecs).some(s => s.length > 0) ||
     priceRange[0] > minPrice || priceRange[1] < maxPrice;
@@ -203,10 +203,22 @@ const ElectronicsPage = () => {
 
           {/* Products Grid */}
           <div className="flex-1">
-            <ElectronicsProductGrid 
-              products={filteredProducts} 
-              onQuickView={handleQuickView}
-            />
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="p-4 border rounded-3xl bg-white dark:bg-slate-900 space-y-3">
+                    <div className="aspect-square bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-3/4" />
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ElectronicsProductGrid 
+                products={filteredProducts} 
+                onQuickView={handleQuickView}
+              />
+            )}
           </div>
         </div>
       </main>

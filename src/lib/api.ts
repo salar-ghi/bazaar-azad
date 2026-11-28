@@ -578,7 +578,7 @@ export function addBasketItem(
   item: BasketItemQuantityRequest,
   signal?: AbortSignal,
 ) {
-  return apiFetch<void>(
+  return apiFetch<ApiBasket | void>(
     `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items`,
     { method: 'POST', body: JSON.stringify(item) },
     signal,
@@ -590,7 +590,7 @@ export function updateBasketItemQuantity(
   item: BasketItemQuantityRequest,
   signal?: AbortSignal,
 ) {
-  return apiFetch<void>(
+  return apiFetch<ApiBasket | void>(
     `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items`,
     { method: 'PUT', body: JSON.stringify(item) },
     signal,
@@ -602,7 +602,7 @@ export function removeBasketItem(
   productId: number,
   signal?: AbortSignal,
 ) {
-  return apiFetch<void>(
+  return apiFetch<ApiBasket | void>(
     `${BASKET_API_BASE}/${encodeURIComponent(String(userId))}/items/${productId}`,
     { method: 'DELETE' },
     signal,
