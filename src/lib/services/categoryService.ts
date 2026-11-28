@@ -145,9 +145,35 @@ async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
+// Short-lived in-flight & TTL cache for full-catalog fallback so concurrent or
+// chained sub-category lookups never download `/api/Product/products` twice.
+const CATALOG_CACHE_TTL_MS = 60 * 1000;
+let cachedCatalog: { data: Product[]; expiresAt: number } | null = null;
+let inflightCatalog: Promise<Product[]> | null = null;
+
+async function getMappedCatalogCached(signal?: AbortSignal): Promise<Product[]> {
+  if (cachedCatalog && Date.now() < cachedCatalog.expiresAt) {
+    return cachedCatalog.data;
+  }
+  if (!inflightCatalog) {
+    inflightCatalog = safe(fetchAllProducts(signal), [] as ApiProduct[])
+      .then((all) => {
+        const mapped = (all ?? []).map((p) => mapApiProduct(p));
+        if (mapped.length > 0) {
+          cachedCatalog = { data: mapped, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+        }
+        return mapped;
+      })
+      .finally(() => {
+        inflightCatalog = null;
+      });
+  }
+  return inflightCatalog;
+}
+
 /**
  * Loads all products for a category page, trying the dedicated category
- * endpoint first and falling back to the full catalog filtered by slug.
+ * endpoint first and falling back to the cached catalog filtered by slug.
  */
 export async function fetchCategoryProducts(
   slug: string,
@@ -169,8 +195,7 @@ export async function fetchCategoryProducts(
   );
   if (fromCarousels.length) return { products: fromCarousels, raw };
 
-  const all = await safe(fetchAllProducts(signal), [] as ApiProduct[]);
-  const mapped = (all ?? []).map((p) => mapApiProduct(p));
+  const mapped = await getMappedCatalogCached(signal);
   const filtered = filterProductsBySlug(mapped, slug);
   return { products: filtered.length ? filtered : mapped, raw };
 }
@@ -193,10 +218,15 @@ export async function fetchSubCategoryProducts(
   subSlug: string,
   signal?: AbortSignal,
 ): Promise<Product[]> {
-  const { products } = await fetchCategoryProducts(parentSlug, signal);
+  const { products, raw } = await fetchCategoryProducts(parentSlug, signal);
   const scoped = filterProductsBySlug(products, subSlug);
   if (scoped.length) return scoped;
 
-  const own = await fetchCategoryProducts(subSlug, signal);
-  return own.products;
+  // If the parent had its own dedicated payload, try the sub-category endpoint.
+  // If we already fell back to the full catalog, avoid re-fetching the catalog.
+  if (raw?.products?.length || raw?.carousels?.length) {
+    const own = await fetchCategoryProducts(subSlug, signal);
+    return own.products;
+  }
+  return products;
 }

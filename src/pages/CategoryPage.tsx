@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -6,48 +5,94 @@ import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
 import { featuredProducts } from '@/data/mock-data';
 import ProductCard from '@/components/product/ProductCard';
-import BannerSection from '@/components/home/BannerSection';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Search, Filter, SlidersHorizontal } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { buildItemListJsonLd, buildListingKeywords } from '@/lib/product-seo';
 import { categorySeo } from '@/lib/seo-config';
+import { useCategoryProducts } from '@/hooks/useCategoryProducts';
+
+type SortMode = 'newest' | 'popular' | 'price-asc' | 'price-desc';
 
 const CategoryPage = () => {
-  const { category } = useParams();
+  const { category = '' } = useParams();
   const [searchTerm, setSearchTerm] = useState('');
-  
-  const products = featuredProducts
-    .filter(p => p.category.toLowerCase() === category?.toLowerCase())
-    .filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-  // Map category to Persian name
-  const categoryNameMap = {
-    'electronics': 'کالای دیجیتال',
-    //'fashion': 'مد و پوشاک',
-    //'home': 'خانه و آشپزخانه',
-    'beauty': 'آرایشی و بهداشتی',
-    'sports': 'ورزشی',
-    'toys': 'اسباب‌بازی',
-    'books': 'کتاب و لوازم التحریر',
-    //'grocery': 'سوپرمارکت',
+  const { data: apiData, isLoading } = useCategoryProducts(category);
+
+  const products = useMemo(() => {
+    const base =
+      apiData?.products && apiData.products.length > 0
+        ? apiData.products
+        : featuredProducts.filter(
+            (p) => p.category.toLowerCase() === category.toLowerCase(),
+          );
+
+    const query = searchTerm.trim().toLowerCase();
+    let list = base.filter((p) => {
+      const matchesSearch =
+        !query ||
+        p.name.toLowerCase().includes(query) ||
+        (p.brand ?? '').toLowerCase().includes(query);
+      const matchesStock =
+        !inStockOnly ||
+        (p.stockQuantity == null ? true : p.stockQuantity > 0);
+      return matchesSearch && matchesStock;
+    });
+
+    list = [...list].sort((a, b) => {
+      switch (sortMode) {
+        case 'price-asc':
+          return (a.discountPrice || a.price) - (b.discountPrice || b.price);
+        case 'price-desc':
+          return (b.discountPrice || b.price) - (a.discountPrice || a.price);
+        case 'popular':
+          return (b.rating || 0) - (a.rating || 0);
+        case 'newest':
+        default:
+          return b.id - a.id;
+      }
+    });
+
+    return list;
+  }, [apiData, category, searchTerm, sortMode, inStockOnly]);
+
+  const categoryNameMap: Record<string, string> = {
+    electronics: 'کالای دیجیتال',
+    beauty: 'آرایشی و بهداشتی',
+    perfume: 'عطر و ادکلن',
+    skincare: 'مراقبت پوست',
+    mobile: 'موبایل',
+    laptop: 'لپ‌تاپ',
+    sports: 'ورزشی',
+    coffee: 'قهوه و نوشیدنی',
+    toys: 'اسباب‌بازی',
+    books: 'کتاب و لوازم التحریر',
   };
-  
-  const categoryName = categoryNameMap[category as keyof typeof categoryNameMap] || category;
 
-  // Custom banner based on category
+  const categoryName = categoryNameMap[category.toLowerCase()] || category;
+
   const getBannerBackground = () => {
-    switch(category) {
-      case 'electronics': return 'bg-gradient-to-r from-blue-500/90 to-purple-500/90';
-      //case 'fashion': return 'bg-gradient-to-r from-pink-500/90 to-red-500/90';
-      //case 'home': return 'bg-gradient-to-r from-green-500/90 to-teal-500/90';
-      case 'beauty': return 'bg-gradient-to-r from-purple-500/90 to-pink-500/90';
-      case 'sports': return 'bg-gradient-to-r from-blue-500/90 to-cyan-500/90';
-      case 'toys': return 'bg-gradient-to-r from-yellow-500/90 to-orange-500/90';
-      case 'books': return 'bg-gradient-to-r from-gray-700/90 to-gray-900/90';
-      //case 'grocery': return 'bg-gradient-to-r from-green-600/90 to-yellow-500/90';
-      default: return 'bg-gradient-to-r from-primary/90 to-secondary/90';
+    switch (category.toLowerCase()) {
+      case 'electronics':
+        return 'bg-gradient-to-r from-blue-500/90 to-purple-500/90';
+      case 'beauty':
+      case 'skincare':
+        return 'bg-gradient-to-r from-purple-500/90 to-pink-500/90';
+      case 'perfume':
+        return 'bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90';
+      case 'sports':
+        return 'bg-gradient-to-r from-blue-500/90 to-cyan-500/90';
+      case 'toys':
+        return 'bg-gradient-to-r from-yellow-500/90 to-orange-500/90';
+      case 'books':
+        return 'bg-gradient-to-r from-gray-700/90 to-gray-900/90';
+      default:
+        return 'bg-gradient-to-r from-primary/90 to-secondary/90';
     }
   };
 
@@ -56,7 +101,7 @@ const CategoryPage = () => {
     preset?.title ?? `${categoryName} | خرید آنلاین با ضمانت اصالت`;
   const seoDescription =
     preset?.description ??
-    `خرید آنلاین ${products.length}+ محصول ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه BazarAzad.`;
+    `خرید آنلاین ${products.length}+ محصول ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه bazarAzad.`;
   const seoKeywords = buildListingKeywords(products, [
     String(categoryName),
     'خرید آنلاین',
@@ -64,6 +109,7 @@ const CategoryPage = () => {
     `خرید ${categoryName}`,
     ...(preset?.keywords ?? []),
   ]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <SEO
@@ -74,18 +120,17 @@ const CategoryPage = () => {
         jsonLd={buildItemListJsonLd(String(categoryName), products)}
       />
       <Navbar />
-      
-      
+
       <main className="flex-grow">
-        {/* Category Header Banner */}
-        <div className={`${getBannerBackground()} py-12 md:py-20 px-4 mb-6 text-white`}>
+        {/* Category Header Banner — pure CSS gradient (removed dead source.unsplash.com requests) */}
+        <div className={`${getBannerBackground()} py-12 md:py-16 px-4 mb-6 text-white`}>
           <div className="container mx-auto">
             <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-3xl md:text-5xl font-bold mb-6">
+              <h1 className="text-3xl md:text-5xl font-bold mb-4">
                 {categoryName}
               </h1>
-              <p className="text-lg md:text-xl opacity-90 mb-8">
-                بهترین محصولات {categoryName} با قیمت‌های استثنایی
+              <p className="text-base md:text-xl opacity-90 mb-6">
+                بهترین محصولات {categoryName} با ضمانت اصالت و قیمت مناسب
               </p>
               <div className="relative flex max-w-md mx-auto">
                 <Input
@@ -93,74 +138,9 @@ const CategoryPage = () => {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={`جستجو در ${categoryName}...`}
-                  className="pl-10 pr-4 py-6 bg-white/90 backdrop-blur-sm border-0 rounded-lg shadow-lg"
+                  className="pl-10 pr-4 py-6 bg-white/95 text-foreground backdrop-blur-sm border-0 rounded-lg shadow-lg"
                 />
-                <Search className="absolute left-3 top-3 h-5 w-5 text-gray-500" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Featured Category Banner */}
-        <div className="container mx-auto px-4 mb-8">
-          <div className="rounded-xl overflow-hidden shadow-lg">
-            <div className="h-48 md:h-64 relative">
-              <img 
-                src={`https://source.unsplash.com/random/1200x400/?${category}`} 
-                alt={`${categoryName} Banner`}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black/40 flex items-center">
-                <div className="container mx-auto px-6">
-                  <h2 className="text-white text-2xl md:text-4xl font-bold mb-2">
-                    تخفیف‌های ویژه {categoryName}
-                  </h2>
-                  <p className="text-white/90 mb-4">تا ۳۰٪ تخفیف برای خرید اول شما</p>
-                  <Button className="bg-white text-primary hover:bg-white/90">
-                    مشاهده تخفیف‌ها
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Secondary Banners */}
-        <div className="container mx-auto px-4 mb-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-xl overflow-hidden shadow-md h-40 relative">
-              <img 
-                src={`https://source.unsplash.com/random/600x200/?${category},new`} 
-                alt="New Products"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black/30 flex items-center">
-                <div className="p-6">
-                  <h3 className="text-white text-xl font-bold mb-2">
-                    محصولات جدید
-                  </h3>
-                  <Button variant="outline" className="bg-white/10 text-white border-white/60 hover:bg-white/20">
-                    مشاهده
-                  </Button>
-                </div>
-              </div>
-            </div>
-            
-            <div className="rounded-xl overflow-hidden shadow-md h-40 relative">
-              <img 
-                src={`https://source.unsplash.com/random/600x200/?${category},sale`} 
-                alt="Special Offers"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black/30 flex items-center">
-                <div className="p-6">
-                  <h3 className="text-white text-xl font-bold mb-2">
-                    پیشنهادهای شگفت‌انگیز
-                  </h3>
-                  <Button variant="outline" className="bg-white/10 text-white border-white/60 hover:bg-white/20">
-                    مشاهده
-                  </Button>
-                </div>
+                <Search className="absolute left-3 top-3.5 h-5 w-5 text-gray-500" />
               </div>
             </div>
           </div>
@@ -172,38 +152,83 @@ const CategoryPage = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-5 w-5 text-gray-500" />
-                <span className="font-medium">فیلتر محصولات</span>
+                <span className="font-medium">مرتب‌سازی و فیلتر</span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" className="gap-2">
+                <Button
+                  variant={sortMode === 'newest' ? 'default' : 'outline'}
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => setSortMode('newest')}
+                >
                   <Filter className="h-4 w-4" />
                   جدیدترین
                 </Button>
-                <Button variant="outline" size="sm">پرفروش‌ترین</Button>
-                <Button variant="outline" size="sm">ارزان‌ترین</Button>
-                <Button variant="outline" size="sm">گران‌ترین</Button>
-                <Button variant="outline" size="sm">فقط کالاهای موجود</Button>
+                <Button
+                  variant={sortMode === 'popular' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSortMode('popular')}
+                >
+                  محبوب‌ترین
+                </Button>
+                <Button
+                  variant={sortMode === 'price-asc' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSortMode('price-asc')}
+                >
+                  ارزان‌ترین
+                </Button>
+                <Button
+                  variant={sortMode === 'price-desc' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSortMode('price-desc')}
+                >
+                  گران‌ترین
+                </Button>
+                <Button
+                  variant={inStockOnly ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setInStockOnly((v) => !v)}
+                >
+                  فقط کالاهای موجود
+                </Button>
               </div>
             </div>
           </Card>
         </div>
 
         {/* Products Grid */}
-        <section className="py-8">
+        <section className="py-6">
           <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold mb-6">همه محصولات {categoryName}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {products.length > 0 ? (
-                products.map(product => (
-                  <ProductCard key={product.id} product={product} />
-                ))
-              ) : (
-                <div className="col-span-full text-center py-16">
-                  <h3 className="text-xl font-medium text-gray-600 mb-2">محصولی یافت نشد</h3>
-                  <p className="text-gray-500">لطفا معیارهای جستجو را تغییر دهید</p>
-                </div>
-              )}
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl md:text-2xl font-bold">همه محصولات {categoryName}</h2>
+              <span className="text-xs md:text-sm text-muted-foreground">{products.length} کالا</span>
             </div>
+
+            {isLoading && products.length === 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="space-y-3 rounded-xl border p-3 bg-white">
+                    <Skeleton className="aspect-square w-full rounded-lg" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {products.length > 0 ? (
+                  products.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))
+                ) : (
+                  <div className="col-span-full text-center py-16">
+                    <h3 className="text-xl font-medium text-gray-600 mb-2">محصولی یافت نشد</h3>
+                    <p className="text-gray-500">لطفاً معیارهای جستجو یا فیلتر را تغییر دهید</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </main>

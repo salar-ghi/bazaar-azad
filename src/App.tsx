@@ -1,42 +1,55 @@
-
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import ProductDetails from "./pages/ProductDetails";
-import CategoryPage from "./pages/CategoryPage";
-import BasketPage from "./pages/BasketPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import OrderCompletePage from "./pages/OrderCompletePage";
-import LoginPage from "./pages/auth/LoginPage";
-import RegisterPage from "./pages/auth/RegisterPage";
-import ProfilePage from "./pages/user/ProfilePage";
-import OrdersPage from "./pages/user/OrdersPage";
-import OrderDetailsPage from "./pages/user/OrderDetailsPage";
-import FavoritesPage from "./pages/user/FavoritesPage";
-import ProductsComparePage from "./pages/ProductsComparePage";
-// import SupermarketPage from "./pages/SupermarketPage";
-// import VegetablesPage from "./pages/VegetablesPage";
-import PerfumePage from "./pages/PerfumePage";
-import BeautyPage from "./pages/BeautyPage";
-import CoffeePage from "./pages/CoffeePage";
-import SportsPage from "./pages/SportsPage";
-// import BooksPage from "./pages/BooksPage";
-// import ToysPage from "./pages/ToysPage";
-import ElectronicsPage from "./pages/ElectronicsPage";
-import MobilePage from "./pages/MobilePage";
-import LaptopPage from "./pages/LaptopPage";
-import WishlistFloatingButton from "./components/wishlist/WishlistFloatingButton";
 import BottomNav from "./components/layout/BottomNav";
-import WishlistPage from "./pages/WishlistPage";
+import RouteFallback from "./components/common/RouteFallback";
+import { routeLoaders } from "./lib/route-prefetch";
 import { useBasketStore } from "./store/basketStore";
 import { useUserStore } from "./store/userStore";
+import { useWishlistStore } from "./store/wishlistStore";
 
-const queryClient = new QueryClient();
+// Route-level code splitting: each page loads only when visited (or prefetched on hover).
+const Index = lazy(routeLoaders.index);
+const NotFound = lazy(routeLoaders.notFound);
+const ProductDetails = lazy(routeLoaders.productDetails);
+const CategoryPage = lazy(routeLoaders.category);
+const BasketPage = lazy(routeLoaders.basket);
+const CheckoutPage = lazy(routeLoaders.checkout);
+const OrderCompletePage = lazy(routeLoaders.orderComplete);
+const LoginPage = lazy(routeLoaders.login);
+const RegisterPage = lazy(routeLoaders.register);
+const ProfilePage = lazy(routeLoaders.profile);
+const OrdersPage = lazy(routeLoaders.orders);
+const OrderDetailsPage = lazy(routeLoaders.orderDetails);
+const FavoritesPage = lazy(routeLoaders.favorites);
+const ProductsComparePage = lazy(routeLoaders.compare);
+const PerfumePage = lazy(routeLoaders.perfume);
+const BeautyPage = lazy(routeLoaders.beauty);
+const CoffeePage = lazy(routeLoaders.coffee);
+const SportsPage = lazy(routeLoaders.sports);
+const ElectronicsPage = lazy(routeLoaders.electronics);
+const MobilePage = lazy(routeLoaders.mobile);
+const LaptopPage = lazy(routeLoaders.laptop);
+const WishlistPage = lazy(routeLoaders.wishlist);
+
+const WishlistFloatingButton = lazy(
+  () => import("./components/wishlist/WishlistFloatingButton"),
+);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: 1,
+    },
+  },
+});
 
 const BasketBootstrap = () => {
   const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
@@ -50,6 +63,17 @@ const BasketBootstrap = () => {
   return null;
 };
 
+/** Only load the floating wishlist widget (and its share modal) once the user has saved items. */
+const WishlistFloatingGate = () => {
+  const hasWishlistItems = useWishlistStore((state) => state.items.length > 0);
+  if (!hasWishlistItems) return null;
+  return (
+    <Suspense fallback={null}>
+      <WishlistFloatingButton />
+    </Suspense>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -57,40 +81,38 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <BasketBootstrap />
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/category/:category" element={<CategoryPage />} />
-          {/* <Route path="/category/vegetables" element={<VegetablesPage />} /> */}
-          <Route path="/category/perfume" element={<PerfumePage />} />
-          <Route path="/category/beauty" element={<BeautyPage />} />
-          <Route path="/category/coffee" element={<CoffeePage />} />
-          <Route path="/category/sports" element={<SportsPage />} />
-          {/* <Route path="/category/books" element={<BooksPage />} /> */}
-          {/* <Route path="/category/toys" element={<ToysPage />} /> */}
-          <Route path="/category/electronics" element={<ElectronicsPage />} />
-          <Route path="/category/mobile" element={<MobilePage />} />
-          <Route path="/category/laptop" element={<LaptopPage />} />
-          <Route path="/basket" element={<BasketPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/order-complete" element={<OrderCompletePage />} />
-          <Route path="/compare" element={<ProductsComparePage />} />
-          {/* <Route path="/supermarket" element={<SupermarketPage />} /> */}
-          <Route path="/wishlist" element={<WishlistPage />} />
-          
-          {/* Authentication Routes */}
-          <Route path="/auth/login" element={<LoginPage />} />
-          <Route path="/auth/register" element={<RegisterPage />} />
-          
-          {/* User Profile Routes */}
-          <Route path="/user/profile" element={<ProfilePage />} />
-          <Route path="/user/orders" element={<OrdersPage />} />
-          <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
-          <Route path="/user/favorites" element={<FavoritesPage />} />
-          
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <WishlistFloatingButton />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/product/:id" element={<ProductDetails />} />
+            <Route path="/category/:category" element={<CategoryPage />} />
+            <Route path="/category/perfume" element={<PerfumePage />} />
+            <Route path="/category/beauty" element={<BeautyPage />} />
+            <Route path="/category/coffee" element={<CoffeePage />} />
+            <Route path="/category/sports" element={<SportsPage />} />
+            <Route path="/category/electronics" element={<ElectronicsPage />} />
+            <Route path="/category/mobile" element={<MobilePage />} />
+            <Route path="/category/laptop" element={<LaptopPage />} />
+            <Route path="/basket" element={<BasketPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-complete" element={<OrderCompletePage />} />
+            <Route path="/compare" element={<ProductsComparePage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
+
+            {/* Authentication Routes */}
+            <Route path="/auth/login" element={<LoginPage />} />
+            <Route path="/auth/register" element={<RegisterPage />} />
+
+            {/* User Profile Routes */}
+            <Route path="/user/profile" element={<ProfilePage />} />
+            <Route path="/user/orders" element={<OrdersPage />} />
+            <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
+            <Route path="/user/favorites" element={<FavoritesPage />} />
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+        <WishlistFloatingGate />
         <BottomNav />
       </BrowserRouter>
     </TooltipProvider>

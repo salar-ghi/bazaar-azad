@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import bazarazadLogo from '@/assets/bazarazad.png';
+import bazarazadLogo from '@/assets/bazarazad-logo.png';
+import { prefetchRoute } from '@/lib/route-prefetch';
 import {
   Search,
   User,
@@ -156,6 +157,7 @@ const Navbar = () => {
                 <Link
                   key={link.title}
                   to={link.url}
+                  onMouseEnter={() => prefetchRoute(link.url)}
                   className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs text-foreground/75 transition-colors hover:bg-muted hover:text-primary"
                 >
                   <Icon className={`h-4 w-4 ${link.color}`} />
@@ -165,31 +167,39 @@ const Navbar = () => {
             })}
             <div className="mx-1 h-4 w-px bg-border" />
             <Link
-              to="/category/electronics"
+              to="/category/mobile"
+              onMouseEnter={() => prefetchRoute('/category/mobile')}
               className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
             >
               موبایل
             </Link>
             <Link
               to="/category/laptop"
+              onMouseEnter={() => prefetchRoute('/category/laptop')}
               className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
             >
               لپ‌تاپ
             </Link>
             <Link
               to="/category/perfume"
+              onMouseEnter={() => prefetchRoute('/category/perfume')}
               className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
             >
               عطر و ادکلن
             </Link>
-            <Link to="/category/perfume" className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary">
-              کتاب
-            </Link>
             <Link
-              to="/category/toys"
+              to="/category/beauty?sub=skincare"
+              onMouseEnter={() => prefetchRoute('/category/beauty')}
               className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
             >
-              اسباب‌بازی
+              مراقبت پوست
+            </Link>
+            <Link
+              to="/category/beauty"
+              onMouseEnter={() => prefetchRoute('/category/beauty')}
+              className="whitespace-nowrap px-2 text-xs text-muted-foreground transition-colors hover:text-primary"
+            >
+              آرایشی و بهداشتی
             </Link>
             <div className="flex-1" />
             <Link

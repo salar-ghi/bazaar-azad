@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +21,7 @@ import ProductSpecifications from '@/components/product/ProductSpecifications';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
+import LazySection from '@/components/common/LazySection';
 
 
 import ProductRecommendations from '@/components/product/ProductRecommendations';
@@ -36,7 +37,48 @@ import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useProductData } from '@/hooks/useProductData';
-import { useAllProducts, useSimilarProducts } from '@/hooks/useProductCatalog';
+import {
+  useAllProducts,
+  useCachedCatalogProducts,
+  useSimilarProducts,
+} from '@/hooks/useProductCatalog';
+import type { Product } from '@/types/product';
+
+/**
+ * Mounted lazily inside <LazySection> so visiting a product page never
+ * eagerly downloads `/api/Product/products` above the fold. Reuses cached
+ * home/category/similar products first and only falls back to full catalog
+ * when scrolled into view and fewer than 6 products are cached.
+ */
+const DeferredRecommendations: React.FC<{
+  currentProductId: number;
+  currentCategory: string;
+  currentBrand?: string;
+  cachedPool: Product[];
+  similarProducts?: Product[];
+}> = ({ currentProductId, currentCategory, currentBrand, cachedPool, similarProducts }) => {
+  const initialPool = useMemo(() => {
+    const byId = new Map<number, Product>();
+    for (const p of similarProducts ?? []) byId.set(p.id, p);
+    for (const p of cachedPool) {
+      if (!byId.has(p.id)) byId.set(p.id, p);
+    }
+    return Array.from(byId.values());
+  }, [cachedPool, similarProducts]);
+
+  const needsRemotePool = initialPool.length < 6;
+  const { data: apiCatalog } = useAllProducts(needsRemotePool);
+  const pool = apiCatalog && apiCatalog.length > 0 ? apiCatalog : initialPool;
+
+  return (
+    <ProductRecommendations
+      currentProductId={currentProductId}
+      currentCategory={currentCategory}
+      currentBrand={currentBrand}
+      productsPool={pool}
+    />
+  );
+};
 
 const categoryNameMap: Record<string, string> = {
   'electronics': 'کالای دیجیتال',
@@ -69,14 +111,13 @@ const ProductDetails = () => {
   };
 
 
-  // Fetch live product from backend; fall back to local mock if unavailable.
+  // Fetch live product from backend (seeded with cached summary via placeholderData for instant paint).
   const { data: fullData, isLoading } = useProductData(id);
   const mockProduct = allProducts.find(p => p.id === Number(id));
   const product = fullData?.product ?? mockProduct;
 
-  // Whole catalog + category peers straight from the backend for the
-  // recommendation engine and the "similar products" carousel.
-  const { data: apiCatalog } = useAllProducts();
+  // Reuse already-cached catalog items (zero network cost) + targeted category peers.
+  const cachedCatalog = useCachedCatalogProducts();
   const { data: apiSimilar } = useSimilarProducts(
     product?.categoryId,
     product?.id,
@@ -95,8 +136,8 @@ const ProductDetails = () => {
     }
   }, [product, addToHistory]);
 
-  // Full-page skeleton while the product detail endpoint is resolving
-  if (isLoading) {
+  // Only show full-page skeleton when neither live nor cached summary is available yet
+  if (isLoading && !product) {
     return (
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
         <Navbar />
@@ -518,39 +559,44 @@ const ProductDetails = () => {
             </div>
           </div>
 
-          {/* Smart Recommendations Section (powered by /api/Product/products) */}
-          <ProductRecommendations
-            currentProductId={product.id}
-            currentCategory={product.category}
-            currentBrand={product.brand}
-            productsPool={apiCatalog}
-          />
-
-          {/* Related Products — fetched from /api/Product/products/search/category */}
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
-              <Link 
-                to={`/category/${product.category}`} 
-                className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
-              >
-                مشاهده همه
-                <ChevronLeft className="h-4 w-4" />
-              </Link>
-            </div>
-            <ProductCarousel 
-              compact
-              title="" 
-              viewAllLink={`/category/${product.category}`}
-              products={(
-                apiSimilar && apiSimilar.length > 0
-                  ? apiSimilar
-                  : (apiCatalog ?? allProducts).filter(
-                      (p) => p.id !== product.id && p.category === product.category,
-                    )
-              ).slice(0, 8)}
+          {/* Smart Recommendations Section — deferred until scrolled near viewport */}
+          <LazySection minHeight={360} rootMargin="300px 0px">
+            <DeferredRecommendations
+              currentProductId={product.id}
+              currentCategory={product.category}
+              currentBrand={product.brand}
+              cachedPool={cachedCatalog}
+              similarProducts={apiSimilar}
             />
-          </div>
+          </LazySection>
+
+          {/* Related Products — deferred until scrolled near viewport */}
+          <LazySection minHeight={360} rootMargin="300px 0px">
+            <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
+                <Link 
+                  to={`/category/${product.category}`} 
+                  className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
+                >
+                  مشاهده همه
+                  <ChevronLeft className="h-4 w-4" />
+                </Link>
+              </div>
+              <ProductCarousel 
+                compact
+                title="" 
+                viewAllLink={`/category/${product.category}`}
+                products={(
+                  apiSimilar && apiSimilar.length > 0
+                    ? apiSimilar
+                    : (cachedCatalog.length ? cachedCatalog : allProducts).filter(
+                        (p) => p.id !== product.id && p.category === product.category,
+                      )
+                ).slice(0, 8)}
+              />
+            </div>
+          </LazySection>
         </div>
       </main>
       

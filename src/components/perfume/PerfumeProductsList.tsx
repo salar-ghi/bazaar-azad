@@ -1,4 +1,5 @@
 import React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Star, ShoppingCart, Heart } from 'lucide-react';
 import { Product } from '@/types/product';
@@ -8,12 +9,14 @@ import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
 import { cn } from '@/lib/utils';
+import { prefetchProduct } from '@/lib/route-prefetch';
 
 interface PerfumeProductsListProps {
   products: Product[];
 }
 
 const PerfumeProductsList: React.FC<PerfumeProductsListProps> = ({ products }) => {
+  const queryClient = useQueryClient();
   const addToBasket = useBasketStore((state) => state.addItem);
   const wishlistItems = useWishlistStore((state) => state.items);
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
@@ -45,6 +48,7 @@ const PerfumeProductsList: React.FC<PerfumeProductsListProps> = ({ products }) =
           <Link
             key={product.id}
             to={`/product/${product.id}`}
+            onMouseEnter={() => prefetchProduct(queryClient, product.id)}
             className="group relative flex flex-col overflow-hidden rounded-2xl border border-purple-100/80 bg-white/90 shadow-[0_1px_2px_rgba(76,29,149,0.06)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-200 hover:shadow-[0_18px_40px_-18px_rgba(124,58,237,0.45)]"
           >
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-purple-50 via-white to-pink-50">
@@ -52,6 +56,7 @@ const PerfumeProductsList: React.FC<PerfumeProductsListProps> = ({ products }) =
                 src={toImageSrc(product.image)}
                 alt={product.name}
                 loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
 

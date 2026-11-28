@@ -1,20 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAllProducts,
   searchProductsByCategory,
   type ApiProduct,
+  type HomeApiResponse,
 } from "@/lib/api";
 import { mapApiProduct } from "@/lib/category-mappers";
+import type { CategoryPageData } from "@/lib/services/categoryService";
 import type { Product } from "@/types/product";
 
 /**
  * Fetches all products from the backend and maps them into UI `Product`s.
- * Used to power recommendations and "recently viewed" carousels with
- * real data instead of local mock data.
+ * Pass `enabled = false` to avoid overfetching the entire catalog on initial paint.
  */
-export function useAllProducts() {
+export function useAllProducts(enabled = true) {
   return useQuery<Product[]>({
     queryKey: ["products-all"],
+    enabled,
     queryFn: async ({ signal }) => {
       const res = await fetchAllProducts(signal);
       return (res ?? []).map((p: ApiProduct) => mapApiProduct(p));
@@ -22,6 +25,47 @@ export function useAllProducts() {
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
+}
+
+/**
+ * Collects unique products already present in the React Query cache
+ * (from Home carousels, visited categories, or previous catalog loads)
+ * with ZERO network requests.
+ */
+export function useCachedCatalogProducts(): Product[] {
+  const queryClient = useQueryClient();
+
+  return useMemo(() => {
+    const byId = new Map<number, Product>();
+
+    const allCached = queryClient.getQueryData<Product[]>(["products-all"]);
+    if (allCached) {
+      for (const p of allCached) byId.set(p.id, p);
+    }
+
+    const homeQueries = queryClient.getQueriesData<HomeApiResponse>({
+      queryKey: ["home-data"],
+    });
+    for (const [, home] of homeQueries) {
+      if (!home?.productCarousels) continue;
+      for (const carousel of home.productCarousels) {
+        for (const raw of carousel.products ?? []) {
+          if (!byId.has(raw.id)) byId.set(raw.id, mapApiProduct(raw));
+        }
+      }
+    }
+
+    for (const prefix of [["category-products"], ["perfume-products"], ["coffee-products"], ["sports-products"]]) {
+      const catQueries = queryClient.getQueriesData<CategoryPageData>({ queryKey: prefix });
+      for (const [, data] of catQueries) {
+        for (const p of data?.products ?? []) {
+          if (!byId.has(p.id)) byId.set(p.id, p);
+        }
+      }
+    }
+
+    return Array.from(byId.values());
+  }, [queryClient]);
 }
 
 /**

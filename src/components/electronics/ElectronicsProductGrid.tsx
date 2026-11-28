@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Heart, Star, ShoppingCart, Eye, GitCompare, Cpu, Battery, HardDrive, Zap } from 'lucide-react';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
@@ -8,6 +9,7 @@ import { useWishlistStore } from '@/store/wishlistStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { toImageSrc } from '@/lib/base64';
+import { prefetchProduct } from '@/lib/route-prefetch';
 
 interface ElectronicsProductGridProps {
   products: Product[];
@@ -16,6 +18,7 @@ interface ElectronicsProductGridProps {
 
 const ElectronicsProductGrid = ({ products, onQuickView }: ElectronicsProductGridProps) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { addItem } = useBasketStore();
   const { addItem: addToCompare, isInCompare, items: compareItems } = useCompareStore();
   const { isInWishlist, toggleItem: toggleWishlist } = useWishlistStore();
@@ -108,6 +111,7 @@ const ElectronicsProductGrid = ({ products, onQuickView }: ElectronicsProductGri
           <div
             key={product.id}
             onClick={() => handleProductClick(product.id)}
+            onMouseEnter={() => prefetchProduct(queryClient, product.id)}
             className={cn(
               "group relative bg-white dark:bg-slate-900 rounded-3xl overflow-hidden cursor-pointer transition-all duration-500",
               "border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700",
@@ -121,6 +125,8 @@ const ElectronicsProductGrid = ({ products, onQuickView }: ElectronicsProductGri
               <img
                 src={toImageSrc(product.image)}
                 alt={product.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />
 

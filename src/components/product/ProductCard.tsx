@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Heart, Star, ShoppingCart, GitCompare, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -8,6 +9,7 @@ import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { toImageSrc } from '@/lib/base64';
+import { prefetchProduct } from '@/lib/route-prefetch';
 
 interface ProductCardProps {
   product: Product;
@@ -18,14 +20,19 @@ interface ProductCardProps {
 const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default', onToggleFavorite }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const addToBasket = useBasketStore((state) => state.addItem);
-  const wishlistItems = useWishlistStore((state) => state.items);
+  // Fine-grained boolean selector avoids re-rendering every card when one item's wishlist state changes.
+  const isInWishlistStore = useWishlistStore((state) =>
+    state.items.some((i) => i.id === product.id),
+  );
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
-  const isWishlisted = wishlistItems.some((i) => i.id === product.id) || product.isFavorite;
+  const isWishlisted = isInWishlistStore || product.isFavorite;
   const showNewBadge = isNewProduct(product);
 
   const goToProduct = () => navigate(`/product/${product.id}`);
+  const handlePrefetch = () => prefetchProduct(queryClient, product.id);
 
   const stop = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -64,6 +71,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
       itemScope
       itemType="https://schema.org/Product"
       onClick={goToProduct}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
       role="link"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -92,6 +101,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
           src={toImageSrc(product.image)}
           alt={`${product.name}${product.brand ? ` - ${product.brand}` : ''}`}
           loading="lazy"
+          decoding="async"
           itemProp="image"
           className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.12] group-hover:rotate-1"
         />
@@ -219,4 +229,4 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard);

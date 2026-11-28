@@ -1,8 +1,24 @@
 /**
  * Origin (host, no `/api` suffix) of the backend serving static media
- * such as `images/products/foo.webp`. Kept in sync with `API_BASE_URL`.
+ * such as `images/products/foo.webp`. Derived from `VITE_API_BASE_URL`
+ * so production and local environments resolve media against the active API host.
  */
-export const API_ORIGIN = "https://localhost:5000";
+function resolveApiOrigin(): string {
+  const configured =
+    typeof import.meta !== "undefined" &&
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL;
+  if (configured) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      const stripped = configured.replace(/\/api\/?$/i, "").replace(/\/+$/, "");
+      if (stripped) return stripped;
+    }
+  }
+  return "https://localhost:5000";
+}
+
+export const API_ORIGIN = resolveApiOrigin();
 
 /**
  * Cleans a base64 string by removing data URI prefixes and whitespace.
@@ -57,7 +73,11 @@ export function toImageSrc(
 
   if (trimmed.startsWith("/")) {
     // Local Vite public assets stay as-is; everything else resolves against backend.
-    if (trimmed.startsWith("/placeholder") || trimmed.startsWith("/lovable-uploads")) {
+    if (
+      trimmed.startsWith("/placeholder") ||
+      trimmed.startsWith("/lovable-uploads") ||
+      trimmed.startsWith("/assets/")
+    ) {
       return trimmed;
     }
     return `${API_ORIGIN}${trimmed}`;

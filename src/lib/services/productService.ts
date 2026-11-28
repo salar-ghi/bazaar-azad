@@ -95,6 +95,9 @@ export async function fetchFullProduct(
 
   const needsFallback = !detail;
 
+  // When the aggregated `/products/{id}/detail` endpoint succeeded, trust its
+  // payload instead of firing up to 5 redundant sequential fallback HTTP calls
+  // for products that legitimately have empty reviews, dimensions, or galleries.
   const [
     images,
     attributes,
@@ -104,29 +107,35 @@ export async function fetchFullProduct(
     variants,
     unitPrices,
   ] = await Promise.all([
-    detailImages.length
+    !needsFallback || detailImages.length
       ? Promise.resolve(detailImages)
       : safe(fetchImagesByProductId(productId, signal), [] as ApiProductImage[]),
-    detailAttributes.length
+    !needsFallback || detailAttributes.length
       ? Promise.resolve(detailAttributes)
       : safe(
           fetchAttributesByProductId(productId, signal),
           [] as ApiProductAttribute[],
         ),
-    detail?.reviews
-      ? Promise.resolve(detail.reviews)
+    !needsFallback
+      ? Promise.resolve((detail?.reviews ?? []) as ApiProductReview[])
       : safe(fetchReviewsByProductId(productId, signal), [] as ApiProductReview[]),
-    detail?.stock || detail?.stockQuantity != null
+    !needsFallback
       ? Promise.resolve(
-          (detail.stock ?? {
-            id: 0,
-            productId,
-            quantity: detail.stockQuantity as number,
-          }) as ApiProductStock,
+          (detail?.stock ??
+            (detail?.stockQuantity != null
+              ? {
+                  id: 0,
+                  productId,
+                  quantity: detail.stockQuantity as number,
+                }
+              : null)) as ApiProductStock | null,
         )
-      : safe(fetchStockByProductId(productId, signal), null as unknown as ApiProductStock | ApiProductStock[]),
-    detail?.dimensions
-      ? Promise.resolve(detail.dimensions)
+      : safe(
+          fetchStockByProductId(productId, signal),
+          null as unknown as ApiProductStock | ApiProductStock[],
+        ),
+    !needsFallback
+      ? Promise.resolve((detail?.dimensions ?? null) as ApiProductDimensions | null)
       : safe(
           fetchDimensionsByProductId(productId, signal),
           null as unknown as ApiProductDimensions | ApiProductDimensions[],

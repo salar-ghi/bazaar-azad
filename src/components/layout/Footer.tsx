@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, Truck, Info, Settings } from 'lucide-react';
-import bazarAzadLogo from '@/assets/bazarazad.png';
+import bazarAzadLogo from '@/assets/bazarazad-logo.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -36,7 +36,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <img src={bazarAzadLogo} alt="bazarAzad" className="h-10 w-10 object-contain" />
+              <img src={bazarAzadLogo} alt="bazarAzad" width={40} height={40} loading="lazy" decoding="async" className="h-10 w-10 object-contain" />
               <h3 className="text-lg font-bold bg-gradient-to-l from-primary to-secondary bg-clip-text text-transparent">bazarAzad</h3>
             </div>
             <p className="text-gray-600 text-sm leading-relaxed">

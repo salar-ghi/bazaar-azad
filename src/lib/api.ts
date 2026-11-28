@@ -1,3 +1,5 @@
+import type { BannerDevice, BannerImage } from "./home-banners";
+
 // export const API_BASE_URL = "https://localhost:5000/api";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
@@ -11,11 +13,25 @@ export const USER_API_BASE = `${API_BASE_URL}/User`;
 export interface ApiHeroBanner {
   id: number | string;
   title?: string;
+  name?: string;
+  altText?: string;
   description?: string;
   link?: string;
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
+  desktopImage?: BannerImage;
+  mobileImage?: BannerImage;
+  desktopImageUrl?: string;
+  desktopImageBase64?: string;
+  desktopMimeType?: string;
+  mobileImageUrl?: string;
+  mobileImageBase64?: string;
+  mobileMimeType?: string;
+  device?: BannerDevice | "all";
+  deviceType?: BannerDevice | "all";
+  tag?: string;
+  tags?: string[];
 }
 
 export interface ApiCategory {
@@ -31,11 +47,25 @@ export interface ApiCategory {
 export interface ApiPromoBanner {
   id: number | string;
   title?: string;
+  name?: string;
+  altText?: string;
   description?: string;
   link?: string;
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
+  desktopImage?: BannerImage;
+  mobileImage?: BannerImage;
+  desktopImageUrl?: string;
+  desktopImageBase64?: string;
+  desktopMimeType?: string;
+  mobileImageUrl?: string;
+  mobileImageBase64?: string;
+  mobileMimeType?: string;
+  device?: BannerDevice | "all";
+  deviceType?: BannerDevice | "all";
+  tag?: string;
+  tags?: string[];
   position?: "left" | "right";
   backgroundColor?: string;
 }
@@ -241,13 +271,22 @@ export interface CreateOrderRequest {
 
 // ---------- Low-level fetch helper ------------------------------------------
 
+function readStoredAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const authToken = window.localStorage.getItem("auth_token");
+  if (authToken) {
+    const expiresAt = Number(window.localStorage.getItem("auth_token_expires_at") || 0);
+    if (!expiresAt || Date.now() < expiresAt) return authToken;
+  }
+  return window.localStorage.getItem("token");
+}
+
 async function apiFetch<T>(
   url: string,
   init?: RequestInit,
   signal?: AbortSignal,
 ): Promise<T> {
-  const token =
-    typeof window !== "undefined" ? window.localStorage.getItem("token") : null;
+  const token = readStoredAuthToken();
 
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -266,8 +305,11 @@ async function apiFetch<T>(
 
 // ---------- Home / Category --------------------------------------------------
 
-export function fetchHomeData(signal?: AbortSignal) {
-  return apiFetch<HomeApiResponse>(HOME_API_URL, undefined, signal);
+export function fetchHomeData(device?: BannerDevice, signal?: AbortSignal) {
+  const url = device
+    ? `${HOME_API_URL}?device=${encodeURIComponent(device)}`
+    : HOME_API_URL;
+  return apiFetch<HomeApiResponse>(url, undefined, signal);
 }
 
 export function fetchCategoryData(slug: string, signal?: AbortSignal) {

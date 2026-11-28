@@ -1,10 +1,11 @@
-
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { safeBannerLink } from '@/lib/home-banners';
 
-interface CarouselItem {
-  id: number;
+export interface CarouselItem {
+  id: number | string;
   imageUrl: string;
   title: string;
   description?: string;
@@ -18,17 +19,17 @@ interface HeroCarouselProps {
 const defaultCarouselItems: CarouselItem[] = [
   {
     id: 1,
-    imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "تخفیف ویژه محصولات بهاری",
-    description: "تا ۷۰٪ تخفیف محصولات بهار ۱۴۰۴",
-    link: "/spring-sale",
+    imageUrl:
+      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=1200&auto=format&fit=crop',
+    title: 'محصولات دیجیتال و موبایل',
+    link: '/category/electronics',
   },
   {
     id: 2,
-    imageUrl: "https://images.unsplash.com/photo-1581591524133-5a8f254affef?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    title: "محصولات الکترونیکی جدید",
-    description: "آخرین فناوری‌ها با بهترین قیمت",
-    link: "/electronics",
+    imageUrl:
+      'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=1200&auto=format&fit=crop',
+    title: 'مجموعه عطر و ادکلن اصل',
+    link: '/category/perfume',
   },
 ];
 
@@ -37,14 +38,21 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
+  const count = carouselItems.length;
+  const safeIndex = currentIndex < count ? currentIndex : 0;
+
+  useEffect(() => {
+    if (currentIndex >= count) {
+      setCurrentIndex(0);
+    }
+  }, [count, currentIndex]);
+
   const nextSlide = () => {
-    setCurrentIndex((prevIndex) => (prevIndex + 1) % carouselItems.length);
+    setCurrentIndex((prevIndex) => (prevIndex + 1) % count);
   };
 
   const prevSlide = () => {
-    setCurrentIndex((prevIndex) => 
-      prevIndex === 0 ? carouselItems.length - 1 : prevIndex - 1
-    );
+    setCurrentIndex((prevIndex) => (prevIndex === 0 ? count - 1 : prevIndex - 1));
   };
 
   const goToSlide = (index: number) => {
@@ -52,83 +60,116 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
   };
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    
-    if (isAutoPlaying) {
-      interval = setInterval(nextSlide, 5000);
-    }
-    
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
-  }, [isAutoPlaying]);
-
-  const handleMouseEnter = () => {
-    setIsAutoPlaying(false);
-  };
-
-  const handleMouseLeave = () => {
-    setIsAutoPlaying(true);
-  };
+    if (!isAutoPlaying || count <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % count);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [isAutoPlaying, count]);
 
   return (
-    <div dir='ltr'
-      className="relative w-full h-[240px] md:h-[320px] lg:h-[400px] overflow-hidden rounded-lg shadow-md"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+    <div
+      dir="ltr"
+      className="relative w-full overflow-hidden rounded-lg shadow-md bg-muted/40"
+      onMouseEnter={() => setIsAutoPlaying(false)}
+      onMouseLeave={() => setIsAutoPlaying(true)}
     >
-      {/* Slides */}
-      <div className="relative w-full h-full">
-        {carouselItems.map((item, index) => (
-          <div key={item.id}
-            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ease-in-out cursor-pointer ${
-              index === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-            }`} >
-            <div className="absolute inset-0 bg-cover bg-center z-0"
-              style={{ backgroundImage: `url(${item.imageUrl})` }} >
-              <div className="absolute inset-0 bg-gradient-to-l from-black/60 to-transparent"></div>
+      {/* Slides — real <img> tags with LCP priority on the active slide and deferred loading on offscreen slides */}
+      <div className="relative w-full aspect-[2/1] md:aspect-[4/1] min-h-[180px] max-h-[420px]">
+        {carouselItems.map((item, index) => {
+          const isActive = index === safeIndex;
+          const isAdjacent =
+            count > 1 &&
+            (index === (safeIndex + 1) % count || index === (safeIndex - 1 + count) % count);
+          const shouldLoadImage = isActive || isAdjacent;
+          const safeHref = safeBannerLink(item.link) ?? '/';
+          const isExternal = /^https?:\/\//i.test(safeHref);
+
+          const slideImage = shouldLoadImage ? (
+            <img
+              src={item.imageUrl}
+              alt={item.title || 'بنر فروشگاه'}
+              loading={index === 0 || isActive ? 'eager' : 'lazy'}
+              decoding={index === 0 ? 'sync' : 'async'}
+              fetchPriority={index === 0 ? 'high' : 'low'}
+              className="w-full h-full object-contain md:object-cover bg-muted/20"
+            />
+          ) : null;
+
+          return (
+            <div
+              key={item.id}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 w-full h-full transition-opacity duration-500 ease-in-out ${
+                isActive ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              {isExternal ? (
+                <a
+                  href={safeHref}
+                  rel="noopener noreferrer"
+                  aria-label={item.title || 'مشاهده بنر'}
+                  className="block w-full h-full"
+                >
+                  {slideImage}
+                </a>
+              ) : (
+                <Link
+                  to={safeHref}
+                  aria-label={item.title || 'مشاهده بنر'}
+                  className="block w-full h-full"
+                >
+                  {slideImage}
+                </Link>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Controls */}
+      {count > 1 && (
+        <div className="absolute bottom-3 right-6 z-20 hidden md:flex items-center gap-2">
+          <Button
+            type="button"
+            onClick={prevSlide}
+            variant="outline"
+            size="icon"
+            aria-label="بنر قبلی"
+            className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
 
-      <div className="absolute bottom-3 right-6 z-20 hidden md:flex items-center gap-2">
-        <Button
-          onClick={prevSlide}
-          variant="outline"
-          size="icon"
-          className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-
-        <Button
-          onClick={nextSlide}
-          variant="outline"
-          size="icon"
-          className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </Button>
-      </div>
+          <Button
+            type="button"
+            onClick={nextSlide}
+            variant="outline"
+            size="icon"
+            aria-label="بنر بعدی"
+            className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
 
       {/* Indicators */}
-      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
-        {carouselItems.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => goToSlide(index)}
-            className={`w-2 h-2 md:w-3 md:h-3 rounded-full transition-colors ${
-              index === currentIndex ? 'bg-white' : 'bg-white/50'
-            }`}
-            aria-label={`Go to slide ${index + 1}`}
-          ></button>
-        ))}
-      </div>
+      {count > 1 && (
+        <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
+          {carouselItems.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => goToSlide(index)}
+              className={`w-2 h-2 md:w-3 md:h-3 rounded-full transition-colors ${
+                index === safeIndex ? 'bg-white' : 'bg-white/50'
+              }`}
+              aria-label={`اسلاید ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

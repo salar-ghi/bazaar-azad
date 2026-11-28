@@ -169,6 +169,8 @@ const BeautyHeroBanner: React.FC = () => (
           <img
             src="https://images.unsplash.com/photo-1612817288484-6f916006741a?q=80&w=500&auto=format&fit=crop"
             alt=""
+            loading="lazy"
+            decoding="async"
             className="relative w-80 h-80 object-cover rounded-full border-8 border-white/40 shadow-2xl animate-float"
           />
         </div>
@@ -272,6 +274,8 @@ const FlashDealBanner: React.FC = () => (
     <img
       src="https://images.unsplash.com/photo-1522335789203-aaa6dca1f8b7?q=80&w=600&auto=format&fit=crop"
       alt=""
+      loading="lazy"
+      decoding="async"
       className="absolute inset-0 w-full h-full object-cover opacity-30 mix-blend-overlay"
     />
     <div className="relative p-6 h-full flex flex-col justify-between min-h-[400px]">
@@ -455,8 +459,10 @@ const BeautyPage: React.FC = () => {
             <div className="my-6">
               <Card className="relative overflow-hidden border-0 rounded-3xl h-40 md:h-52 bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-white shadow-2xl">
                 <img
-                  src="https://images.unsplash.com/photo-1571781926291-c477ebfd024b?q=80&w=1600&auto=format&fit=crop"
+                  src="https://images.unsplash.com/photo-1571781926291-c477ebfd024b?q=80&w=1200&auto=format&fit=crop"
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-40"
                 />
                 <div className="relative h-full flex items-center justify-between px-6 md:px-12">

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import SEO from '@/components/seo/SEO';
 import { pageSeo } from '@/lib/seo-config';
-import bazarAzadLogo from '@/assets/bazarazad.png';
+import bazarAzadLogo from '@/assets/bazarazad-logo.png';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';

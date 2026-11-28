@@ -12,9 +12,32 @@ import { ShoppingCart, Trash, Plus, Minus, ArrowRight, Info, Loader2 } from 'luc
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import ProductCarousel from '@/components/home/ProductCarousel';
-import { useAllProducts } from '@/hooks/useProductCatalog';
+import LazySection from '@/components/common/LazySection';
+import { useAllProducts, useCachedCatalogProducts } from '@/hooks/useProductCatalog';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
+import { getBasketOwnerId } from '@/lib/services/basketService';
+
+const DeferredBasketSuggestions: React.FC<{ excludeIds: Set<number> }> = ({ excludeIds }) => {
+  const cachedCatalog = useCachedCatalogProducts();
+  const needsRemote = cachedCatalog.length < 4;
+  const { data: remoteCatalog } = useAllProducts(needsRemote);
+  const source = cachedCatalog.length >= 4 ? cachedCatalog : (remoteCatalog ?? cachedCatalog);
+  const suggested = source.filter((p) => !excludeIds.has(p.id)).slice(0, 8);
+
+  if (suggested.length === 0) return null;
+
+  return (
+    <section className="mt-10 sm:mt-14">
+      <ProductCarousel
+        title="محصولات پیشنهادی برای شما"
+        viewAllLink="/"
+        products={suggested}
+        compact
+      />
+    </section>
+  );
+};
 
 const BasketPage = () => {
   const { toast } = useToast();
@@ -22,6 +45,7 @@ const BasketPage = () => {
 
   const basketItems = useBasketStore(state => state.items);
   const isLoading = useBasketStore(state => state.isLoading);
+  const ownerId = useBasketStore(state => state.ownerId);
   const hydrateBasket = useBasketStore(state => state.hydrateBasket);
   const updateQuantity = useBasketStore(state => state.updateQuantity);
   const removeItem = useBasketStore(state => state.removeItem);
@@ -29,15 +53,15 @@ const BasketPage = () => {
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
   const userId = useUserStore(state => state.user?.id);
 
-  // Always re-sync the basket with the backend when the page opens.
+  // Avoid redundant network round-trip when App bootstrap already synced this owner's basket.
   useEffect(() => {
-    void hydrateBasket(isAuthenticated ? userId : null);
-  }, [hydrateBasket, isAuthenticated, userId]);
+    const targetOwner = getBasketOwnerId(isAuthenticated ? userId : null);
+    if (ownerId !== targetOwner) {
+      void hydrateBasket(isAuthenticated ? userId : null);
+    }
+  }, [hydrateBasket, isAuthenticated, userId, ownerId]);
 
-  const { data: catalog } = useAllProducts();
-  const suggested = (catalog ?? [])
-    .filter((p) => !basketItems.some((item) => item.id === p.id))
-    .slice(0, 8);
+  const basketIds = new Set(basketItems.map((item) => item.id));
 
   const getOriginalPrice = () =>
     basketItems.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -222,17 +246,10 @@ const BasketPage = () => {
             </div>
           )}
 
-          {/* Recommended Products */}
-          {suggested.length > 0 && (
-            <section className="mt-10 sm:mt-14">
-              <ProductCarousel
-                title="محصولات پیشنهادی برای شما"
-                viewAllLink="/"
-                products={suggested}
-                compact
-              />
-            </section>
-          )}
+          {/* Recommended Products — deferred until scrolled near viewport */}
+          <LazySection minHeight={340} rootMargin="250px 0px">
+            <DeferredBasketSuggestions excludeIds={basketIds} />
+          </LazySection>
         </div>
       </main>
 
