@@ -1,9 +1,8 @@
 import React, { memo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Heart, Star, ShoppingCart, GitCompare, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useToast } from "@/hooks/use-toast";
+import { Heart, Star, ShoppingBag } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import { cn, isNewProduct } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
@@ -17,7 +16,11 @@ interface ProductCardProps {
   onToggleFavorite?: (product: Product) => void;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default', onToggleFavorite }) => {
+const ProductCard: React.FC<ProductCardProps> = ({
+  product,
+  variant = 'default',
+  onToggleFavorite,
+}) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -27,9 +30,21 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
     state.items.some((i) => i.id === product.id),
   );
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
-  const isDiscount = product.discountPrice && product.discountPrice < product.price;
+
+  const isDiscount = Boolean(product.discountPrice && product.discountPrice < product.price);
+  const computedDiscountPct =
+    product.discountPercentage ??
+    (isDiscount && product.price > 0
+      ? Math.round(((product.price - (product.discountPrice ?? product.price)) / product.price) * 100)
+      : undefined);
+  const isOutOfStock =
+    product.stockQuantity === 0 ||
+    product.availability === 'out_of_stock' ||
+    product.availability === 'unavailable';
   const isWishlisted = isInWishlistStore || product.isFavorite;
-  const showNewBadge = isNewProduct(product);
+  const showNewBadge = isNewProduct(product) && !isDiscount;
+  const hasRating = typeof product.rating === 'number' && product.rating > 0;
+  const finalPrice = isDiscount ? product.discountPrice! : product.price;
 
   const goToProduct = () => navigate(`/product/${product.id}`);
   const handlePrefetch = () => prefetchProduct(queryClient, product.id);
@@ -39,13 +54,22 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
     e.stopPropagation();
   };
 
-  const handleAddToBasket = (e: React.MouseEvent) => {
+  const handleAddToBasket = async (e: React.MouseEvent) => {
     stop(e);
-    addToBasket(product, 1);
-    toast({
-      title: "به سبد خرید اضافه شد",
-      description: product.name,
-    });
+    if (isOutOfStock) return;
+    try {
+      await addToBasket(product, 1);
+      toast({
+        title: 'به سبد خرید اضافه شد',
+        description: product.name,
+      });
+    } catch {
+      toast({
+        title: 'خطا در افزودن به سبد خرید',
+        description: 'لطفاً دوباره تلاش کنید.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
@@ -56,14 +80,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
     }
     toggleWishlist(product);
     toast({
-      title: isWishlisted ? "از علاقه‌مندی‌ها حذف شد" : "به علاقه‌مندی‌ها اضافه شد",
+      title: isWishlisted ? 'از علاقه‌مندی‌ها حذف شد' : 'به علاقه‌مندی‌ها اضافه شد',
       description: product.name,
     });
-  };
-
-  const handleCompareClick = (e: React.MouseEvent) => {
-    stop(e);
-    navigate(`/compare?ids=${product.id}`);
   };
 
   return (
@@ -82,147 +101,149 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default',
         }
       }}
       className={cn(
-        "group relative flex flex-col rounded-xl overflow-hidden cursor-pointer",
-        "bg-white/80 backdrop-blur-md ring-1 ring-white/60",
-        "shadow-[0_4px_12px_-4px_rgba(15,23,42,0.08)]",
-        "transition-all duration-500 ease-out",
-        "hover:-translate-y-2 hover:ring-primary/40 hover:shadow-[0_24px_48px_-16px_rgba(15,23,42,0.22)]",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        variant === 'special' && "ring-2 ring-primary/20 bg-gradient-to-b from-white/90 to-primary/[0.03]"
+        'group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white cursor-pointer select-none',
+        'border border-slate-200/80 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]',
+        'transition-all duration-300 ease-out',
+        'hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_18px_36px_-14px_rgba(15,23,42,0.16)]',
+        'active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+        variant === 'special' &&
+          'border-primary/20 shadow-[0_6px_22px_-10px_hsl(var(--primary)/0.2)] hover:border-primary/40',
       )}
     >
       <meta itemProp="sku" content={String(product.id)} />
       <meta itemProp="category" content={product.category} />
       {product.brand && <meta itemProp="brand" content={product.brand} />}
 
-      {/* Image */}
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-gray-50 via-gray-100 to-gray-50">
+      {/* Clean Product Stage */}
+      <div className="relative aspect-square overflow-hidden bg-[#F7F8FA]">
         <img
           src={toImageSrc(product.image)}
           alt={`${product.name}${product.brand ? ` - ${product.brand}` : ''}`}
           loading="lazy"
           decoding="async"
           itemProp="image"
-          className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.12] group-hover:rotate-1"
+          className={cn(
+            'h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]',
+            isOutOfStock && 'opacity-65 grayscale-[30%]',
+          )}
         />
 
-        {/* Soft vignette on hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-        {/* Badges */}
-        <div className="absolute top-2 right-2 flex flex-col gap-1">
+        {/* Single minimalist status badge (top-right) */}
+        <div className="pointer-events-none absolute top-2.5 right-2.5 flex flex-col items-end gap-1">
+          {isDiscount && computedDiscountPct && computedDiscountPct > 0 && (
+            <span className="inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold tracking-tight text-white shadow-sm tabular-nums">
+              {computedDiscountPct.toLocaleString('fa-IR')}٪-
+            </span>
+          )}
           {showNewBadge && (
-            <span className="inline-flex items-center bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[8px] sm:text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm uppercase tracking-wider">
+            <span className="inline-flex items-center rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
               جدید
             </span>
           )}
-          {isDiscount && product.discountPercentage && (
-            <span className="inline-flex items-center bg-gradient-to-l from-rose-500 to-red-500 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
-              {product.discountPercentage}٪-
-            </span>
+        </div>
+
+        {/* Single clean wishlist toggle (always accessible on touch, crisp on desktop hover) */}
+        <button
+          type="button"
+          onClick={handleToggleFavorite}
+          aria-label={isWishlisted ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
+          className={cn(
+            'absolute top-2.5 left-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full',
+            'border border-black/5 bg-white/90 backdrop-blur-sm shadow-sm',
+            'transition-all duration-200 hover:scale-105 hover:bg-white active:scale-95',
+            isWishlisted
+              ? 'opacity-100 text-rose-500'
+              : 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100 text-slate-500 hover:text-rose-500',
           )}
-        </div>
-
-        {/* Quick actions */}
-        <div className="absolute top-2 left-2 flex flex-col gap-1.5 opacity-0 -translate-x-3 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 delay-75">
-          <button
-            onClick={handleToggleFavorite}
-            aria-label="افزودن به علاقه‌مندی"
-            className="h-8 w-8 rounded-full bg-white/95 backdrop-blur shadow-md flex items-center justify-center hover:bg-white hover:scale-110 transition hover:text-rose-500"
-          >
-            <Heart className={cn("h-3.5 w-3.5", isWishlisted ? "fill-red-500 text-red-500" : "text-gray-700")} />
-          </button>
-          <button
-            onClick={handleCompareClick}
-            aria-label="مقایسه"
-            className="h-8 w-8 rounded-full bg-white/95 backdrop-blur shadow-md flex items-center justify-center hover:bg-white hover:scale-110 transition hover:text-primary"
-          >
-            <GitCompare className="h-3.5 w-3.5 text-gray-700" />
-          </button>
-          <Link
-            to={`/product/${product.id}`}
-            onClick={(e) => e.stopPropagation()}
-            aria-label="مشاهده سریع"
-            className="h-8 w-8 rounded-full bg-white/95 backdrop-blur shadow-md flex items-center justify-center hover:bg-white hover:scale-110 transition hover:text-primary"
-          >
-            <Eye className="h-3.5 w-3.5 text-gray-700" />
-          </Link>
-        </div>
-
-        {/* Add to cart on hover */}
-        <div className="absolute inset-x-2 bottom-2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-          <Button
-            onClick={handleAddToBasket}
-            className="w-full h-9 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium shadow-lg text-[10px] sm:text-[11px]"
-          >
-            <ShoppingCart className="h-3.5 w-3.5 ml-1.5" />
-            افزودن به سبد
-          </Button>
-        </div>
+        >
+          <Heart className={cn('h-3.5 w-3.5 sm:h-4 sm:w-4', isWishlisted && 'fill-rose-500 text-rose-500')} />
+        </button>
       </div>
 
-      {/* Body */}
-      <div className="p-3 flex flex-col flex-grow gap-1.5">
-        {product.brand && (
-          <span className="text-[8px] sm:text-[9px] font-bold text-primary/80 uppercase tracking-widest">
-            {product.brand}
-          </span>
+      {/* Refined Enterprise Card Body */}
+      <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+        {/* Subtle Brand + Rating Meta Row */}
+        {(product.brand || hasRating) && (
+          <div className="mb-1 flex items-center justify-between gap-2 min-h-[16px]">
+            <span className="truncate text-[10px] sm:text-[11px] font-medium text-slate-400">
+              {product.brand || ''}
+            </span>
+            {hasRating && (
+              <div
+                className="flex items-center gap-0.5 shrink-0 text-[10px] sm:text-[11px] font-semibold text-slate-600 tabular-nums"
+                itemProp="aggregateRating"
+                itemScope
+                itemType="https://schema.org/AggregateRating"
+              >
+                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                <span itemProp="ratingValue">{product.rating.toFixed(1)}</span>
+                {typeof product.reviewCount === 'number' && product.reviewCount > 0 && (
+                  <meta itemProp="reviewCount" content={String(product.reviewCount)} />
+                )}
+              </div>
+            )}
+          </div>
         )}
 
+        {/* Product Title */}
         <h3
           itemProp="name"
-          className="text-[11px] sm:text-xs font-medium sm:font-bold text-gray-900 line-clamp-2 leading-relaxed group-hover:text-primary transition-colors min-h-[2rem]"
+          className="line-clamp-2 min-h-[2.35rem] sm:min-h-[2.6rem] text-[11.5px] sm:text-[13px] font-semibold leading-[1.6] text-slate-800 transition-colors duration-200 group-hover:text-primary"
         >
           {product.name}
         </h3>
 
-        <div
-          className="flex items-center gap-1"
-          itemProp="aggregateRating"
-          itemScope
-          itemType="https://schema.org/AggregateRating"
-        >
-          <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
-          <span className="text-[9px] sm:text-[10px] font-semibold text-gray-700" itemProp="ratingValue">{product.rating}</span>
-          <meta itemProp="reviewCount" content={String(product.reviewCount ?? 10)} />
-          <span className="text-[8px] sm:text-[9px] text-gray-400">({product.reviewCount ?? 10})</span>
-        </div>
-
-        <div className="mt-auto pt-2 border-t border-dashed border-gray-200 flex items-end justify-between">
+        {/* Price + Quiet Primary Action */}
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-slate-100 pt-2.5">
           <div
-            className="text-right"
+            className="min-w-0 text-right"
             itemProp="offers"
             itemScope
             itemType="https://schema.org/Offer"
           >
             <meta itemProp="priceCurrency" content="IRR" />
-            <meta itemProp="price" content={String(product.discountPrice ?? product.price)} />
-            <link itemProp="availability" href="https://schema.org/InStock" />
-            {isDiscount ? (
-              <>
-                <span className="text-[9px] sm:text-[10px] text-gray-400 line-through block leading-none mb-0.5">
-                  {product.price.toLocaleString()}
-                </span>
-                <span className="text-xs sm:text-sm font-extrabold text-gray-900 block leading-none">
-                  {product.discountPrice?.toLocaleString()}
-                  <span className="text-[8px] sm:text-[9px] font-medium text-gray-500 mr-1">تومان</span>
-                </span>
-              </>
+            <meta itemProp="price" content={String(finalPrice)} />
+            <link
+              itemProp="availability"
+              href={isOutOfStock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock'}
+            />
+
+            {isOutOfStock ? (
+              <span className="text-xs font-semibold text-slate-400">ناموجود</span>
             ) : (
-              <span className="text-xs sm:text-sm font-extrabold text-gray-900 block leading-none">
-                {product.price.toLocaleString()}
-                <span className="text-[8px] sm:text-[9px] font-medium text-gray-500 mr-1">تومان</span>
-              </span>
+              <>
+                {isDiscount && (
+                  <span className="block text-[10px] sm:text-[11px] text-slate-400 line-through leading-tight tabular-nums">
+                    {product.price.toLocaleString('fa-IR')}
+                  </span>
+                )}
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[13px] sm:text-[15px] font-extrabold tracking-tight text-slate-950 leading-none tabular-nums">
+                    {finalPrice.toLocaleString('fa-IR')}
+                  </span>
+                  <span className="text-[9.5px] sm:text-[10.5px] font-medium text-slate-500">
+                    تومان
+                  </span>
+                </div>
+              </>
             )}
           </div>
 
-          <button
-            onClick={handleAddToBasket}
-            aria-label="افزودن سریع"
-            className="h-8 w-8 rounded-lg bg-primary/10 hover:bg-primary hover:text-white text-primary flex items-center justify-center transition-all duration-300 hover:scale-105"
-          >
-            <ShoppingCart className="h-3.5 w-3.5" />
-          </button>
+          {!isOutOfStock && (
+            <button
+              type="button"
+              onClick={handleAddToBasket}
+              aria-label="افزودن به سبد خرید"
+              className={cn(
+                'flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl',
+                'bg-slate-100/90 text-slate-700 transition-all duration-200',
+                'group-hover:bg-primary group-hover:text-white group-hover:shadow-sm',
+                'hover:brightness-95 active:scale-95',
+              )}
+            >
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+          )}
         </div>
       </div>
     </article>

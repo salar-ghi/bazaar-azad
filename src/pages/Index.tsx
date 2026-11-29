@@ -21,11 +21,11 @@ import { toImageSrc } from '@/lib/base64';
 import { mapApiProduct } from '@/lib/category-mappers';
 
 const CarouselSkeleton = () => (
-  <div className="container mx-auto px-4 py-8 space-y-6">
-    <Skeleton className="h-8 w-48" />
-    <div className="flex gap-4 overflow-hidden">
+  <div className="container mx-auto px-3 sm:px-4 py-6 space-y-5">
+    <Skeleton className="h-7 w-40 rounded-lg" />
+    <div className="flex gap-3 sm:gap-4 overflow-hidden">
       {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-[340px] w-[250px] shrink-0 rounded-xl" />
+        <Skeleton key={i} className="h-[290px] sm:h-[340px] w-[178px] sm:w-[238px] shrink-0 rounded-2xl" />
       ))}
     </div>
   </div>
@@ -121,11 +121,11 @@ const Index = () => {
           </div>
         )}
 
-        {/* Hero Carousel — above the fold (LCP) */}
-        <section className="mb-8 mt-3">
-          <div className="container mx-auto px-4">
+        {/* Hero Carousel — 20px side spacing on mobile, framed container on desktop */}
+        <section className="mb-6 md:mb-8 mt-3">
+          <div className="w-full px-[20px] md:container md:mx-auto md:px-4">
             {isLoading && !data ? (
-              <Skeleton className="aspect-[2/1] md:aspect-[4/1] min-h-[180px] max-h-[420px] w-full rounded-lg" />
+              <Skeleton className="aspect-[20/13] md:aspect-[4/1] md:max-h-[420px] w-full rounded-2xl" />
             ) : (
               <HeroCarousel items={heroItems} />
             )}

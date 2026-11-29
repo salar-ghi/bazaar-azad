@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
   const carouselItems = items && items.length > 0 ? items : defaultCarouselItems;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const touchStartX = useRef<number | null>(null);
 
   const count = carouselItems.length;
   const safeIndex = currentIndex < count ? currentIndex : 0;
@@ -67,15 +68,35 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
     return () => clearInterval(interval);
   }, [isAutoPlaying, count]);
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+    setIsAutoPlaying(false);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current !== null && count > 1) {
+      const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+      const delta = endX - touchStartX.current;
+      if (Math.abs(delta) > 40) {
+        if (delta < 0) nextSlide();
+        else prevSlide();
+      }
+    }
+    touchStartX.current = null;
+    setIsAutoPlaying(true);
+  };
+
   return (
     <div
       dir="ltr"
-      className="relative w-full overflow-hidden rounded-lg shadow-md bg-muted/40"
+      className="relative w-full overflow-hidden rounded-2xl shadow-sm md:shadow-md bg-slate-100"
       onMouseEnter={() => setIsAutoPlaying(false)}
       onMouseLeave={() => setIsAutoPlaying(true)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      {/* Slides — real <img> tags with LCP priority on the active slide and deferred loading on offscreen slides */}
-      <div className="relative w-full aspect-[2/1] md:aspect-[4/1] min-h-[180px] max-h-[420px]">
+      {/* Full-bleed 400x260 (20:13) on mobile with zero side whitespace, 4:1 wide hero on desktop */}
+      <div className="relative w-full aspect-[20/13] md:aspect-[4/1] md:max-h-[420px]">
         {carouselItems.map((item, index) => {
           const isActive = index === safeIndex;
           const isAdjacent =
@@ -92,7 +113,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
               loading={index === 0 || isActive ? 'eager' : 'lazy'}
               decoding={index === 0 ? 'sync' : 'async'}
               fetchPriority={index === 0 ? 'high' : 'low'}
-              className="w-full h-full object-contain md:object-cover bg-muted/20"
+              className="block w-full h-full object-cover object-center"
             />
           ) : null;
 
@@ -127,18 +148,18 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
         })}
       </div>
 
-      {/* Controls */}
+      {/* Desktop Controls */}
       {count > 1 && (
-        <div className="absolute bottom-3 right-6 z-20 hidden md:flex items-center gap-2">
+        <div className="absolute bottom-3.5 right-5 z-20 hidden md:flex items-center gap-2">
           <Button
             type="button"
             onClick={prevSlide}
             variant="outline"
             size="icon"
             aria-label="بنر قبلی"
-            className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+            className="bg-white/85 hover:bg-white border-white/60 shadow-sm backdrop-blur-sm rounded-full h-9 w-9 cursor-pointer"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-4 w-4 text-slate-800" />
           </Button>
 
           <Button
@@ -147,23 +168,23 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
             variant="outline"
             size="icon"
             aria-label="بنر بعدی"
-            className="bg-white/80 hover:bg-white rounded-full h-7 w-7 md:h-9 md:w-9 cursor-pointer"
+            className="bg-white/85 hover:bg-white border-white/60 shadow-sm backdrop-blur-sm rounded-full h-9 w-9 cursor-pointer"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-4 w-4 text-slate-800" />
           </Button>
         </div>
       )}
 
-      {/* Indicators */}
+      {/* Minimalist Pill Indicators */}
       {count > 1 && (
-        <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
+        <div className="absolute bottom-2.5 md:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 backdrop-blur-sm">
           {carouselItems.map((item, index) => (
             <button
               key={item.id}
               type="button"
               onClick={() => goToSlide(index)}
-              className={`w-2 h-2 md:w-3 md:h-3 rounded-full transition-colors ${
-                index === safeIndex ? 'bg-white' : 'bg-white/50'
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                index === safeIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
               }`}
               aria-label={`اسلاید ${index + 1}`}
             />
