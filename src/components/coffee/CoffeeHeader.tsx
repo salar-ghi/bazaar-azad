@@ -25,7 +25,7 @@ const CoffeeHeader: React.FC<CoffeeHeaderProps> = ({ totalCount }) => {
             className="absolute inset-0 h-full w-full object-cover object-center scale-[1.01]"
           />
 
-          <div className="absolute inset-0 bg-gradient-to-l from-[#1f1209]/92 via-[#331b0d]/70 to-[#1f1209]/25 sm:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#1f1209]/90 via-[#331b0d]/70 to-[#1f1209]/25 sm:to-transparent" />
           <div className="pointer-events-none absolute -top-20 right-16 h-56 w-56 rounded-full bg-amber-400/20 blur-3xl" />
 
           <div className="relative flex h-full min-h-[172px] sm:min-h-[212px] lg:min-h-[256px] flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8 text-white">

@@ -26,7 +26,7 @@ const PerfumeHeader: React.FC<PerfumeHeaderProps> = ({ totalCount }) => {
           />
 
           {/* Layered luxury scrim for crisp readability on both desktop & mobile */}
-          <div className="absolute inset-0 bg-gradient-to-l from-[#1a0a28]/92 via-[#2b1042]/70 to-[#1a0a28]/25 sm:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#1a0a28]/90 via-[#2b1042]/70 to-[#1a0a28]/25 sm:to-transparent" />
           <div className="pointer-events-none absolute -top-20 right-16 h-56 w-56 rounded-full bg-fuchsia-400/20 blur-3xl" />
 
           <div className="relative flex h-full min-h-[172px] sm:min-h-[212px] lg:min-h-[256px] flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8 text-white">

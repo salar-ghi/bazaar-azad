@@ -304,7 +304,7 @@ const CategoryShell: React.FC<CategoryShellProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="h-10 rounded-xl border-slate-200/80 bg-white pr-9 pl-8 text-[12px] shadow-xs"
+                className="h-10 rounded-xl border-slate-200/80 bg-white pr-9 pl-8 text-[12px] shadow-sm"
               />
               {searchTerm && (
                 <button

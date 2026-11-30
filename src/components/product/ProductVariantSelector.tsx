@@ -119,7 +119,7 @@ const ProductVariantSelector: React.FC<ProductVariantSelectorProps> = ({
                       className={cn(
                         "inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all",
                         active
-                          ? "border-primary bg-primary text-white shadow-xs"
+                          ? "border-primary bg-primary text-white shadow-sm"
                           : "border-slate-200 bg-slate-50/70 text-slate-700 hover:border-primary/40 hover:bg-white",
                         disabled && "cursor-not-allowed opacity-40 line-through",
                       )}

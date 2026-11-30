@@ -212,7 +212,7 @@ const BeautyPage: React.FC = () => {
 
             {/* Editorial Trending Row */}
             {trending.length > 0 && (
-              <section className="rounded-3xl border border-rose-100/80 bg-white/85 p-4 sm:p-6 shadow-xs">
+              <section className="rounded-3xl border border-rose-100/80 bg-white/85 p-4 sm:p-6 shadow-sm">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
                     <TrendingUp className="h-5 w-5 text-rose-500" />

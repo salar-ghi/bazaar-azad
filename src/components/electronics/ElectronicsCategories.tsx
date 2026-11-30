@@ -32,7 +32,7 @@ const ElectronicsCategories: React.FC<ElectronicsCategoriesProps> = ({
                 "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-[13px] font-bold transition-all duration-200 whitespace-nowrap active:scale-95",
                 active
                   ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                  : "border-slate-200/80 bg-white text-slate-700 hover:border-primary/40 hover:text-primary hover:shadow-xs",
+                  : "border-slate-200/80 bg-white text-slate-700 hover:border-primary/40 hover:text-primary hover:shadow-sm",
               )}
             >
               <span className="text-base leading-none">{category.icon}</span>

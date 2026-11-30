@@ -336,12 +336,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           )}
           {product.badge ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-900/90 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white backdrop-blur-sm shadow-xs">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-900/90 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white backdrop-blur-sm shadow-sm">
               <Sparkles className="h-2.5 w-2.5 text-amber-300" />
               {product.badge}
             </span>
           ) : showNewBadge ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-600/95 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white backdrop-blur-sm shadow-xs">
+            <span className="inline-flex items-center rounded-full bg-emerald-600/95 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white backdrop-blur-sm shadow-sm">
               جدید
             </span>
           ) : null}
@@ -408,7 +408,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 تنها {fa(product.stockQuantity!)} عدد موجود
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-500/20 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-500/20 backdrop-blur-md">
                 <Zap className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500" />
                 ارسال سریع
               </span>
@@ -468,7 +468,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                       aria-label={`انتخاب رنگ ${option.name}`}
                       onClick={(e) => handleSelectOption(e, variantKey, option)}
                       className={cn(
-                        "h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full border border-black/15 shadow-xs transition-transform hover:scale-125",
+                        "h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full border border-black/15 shadow-sm transition-transform hover:scale-125",
                         isActive && "ring-2 ring-primary ring-offset-1 scale-110",
                       )}
                       style={{ backgroundColor: hex }}
@@ -604,7 +604,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                     "flex h-8 sm:h-9 w-full items-center justify-center gap-1.5 rounded-xl text-[11px] sm:text-[12px] font-bold transition-all duration-200 active:scale-[0.98]",
                     justAdded
                       ? "bg-emerald-600 text-white shadow-sm"
-                      : "bg-slate-900 text-white shadow-xs hover:bg-primary group-hover:bg-primary group-hover:shadow-md group-hover:shadow-primary/20",
+                      : "bg-slate-900 text-white shadow-sm hover:bg-primary group-hover:bg-primary group-hover:shadow-md group-hover:shadow-primary/20",
                   )}
                 >
                   {justAdded ? (
