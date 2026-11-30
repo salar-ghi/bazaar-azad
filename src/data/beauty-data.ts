@@ -1,7 +1,7 @@
 import { Product } from '@/types/product';
 
 // Rich catalog of beauty & cosmetics products
-export const beautyCatalog: Product[] = [
+const rawBeautyCatalog: Product[] = [
   {
     id: 901,
     name: 'سرم ویتامین C روشن کننده پوست La Roche-Posay',
@@ -235,6 +235,39 @@ export const beautyCatalog: Product[] = [
     },
   },
 ];
+
+export const beautyCatalog: Product[] = rawBeautyCatalog.map((p, idx) => ({
+  ...p,
+  isFastDelivery: idx % 2 === 0,
+  stockQuantity: idx % 4 === 0 ? 4 : 16,
+  sellerRating: Math.min(5, Number((p.rating - 0.1).toFixed(1))),
+  variants:
+    p.variants ??
+    (/رژلب|پالت|فاندیشن/.test(p.name)
+      ? [
+          {
+            name: 'رنگ',
+            type: 'color' as const,
+            displayOrder: 0,
+            options: [
+              { name: 'رزگلد', value: '#e8a598', isAvailable: true },
+              { name: 'صورتی مخملی', value: '#ec4899', isAvailable: true },
+              { name: 'قرمز کلاسیک', value: '#dc2626', isAvailable: true },
+            ],
+          },
+        ]
+      : [
+          {
+            name: 'حجم',
+            type: 'capacity' as const,
+            displayOrder: 0,
+            options: [
+              { name: '30ml', value: '30ml', priceAdjustment: 0, isAvailable: true },
+              { name: '50ml', value: '50ml', priceAdjustment: 480000, isAvailable: true },
+            ],
+          },
+        ]),
+}));
 
 export const beautyBrands = [
   { name: 'Chanel', logo: '🌸', count: 24, color: 'from-rose-400 to-pink-500' },

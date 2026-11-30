@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { ShoppingCart, Heart, Share, Store, Package } from 'lucide-react';
-import { Product } from '@/types/product';
+import React, { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Heart, Package, Share, ShoppingCart, Store } from "lucide-react";
+import type { Product, ProductVariantOption } from "@/types/product";
+import ProductVariantSelector, {
+  getDefaultVariantSelection,
+} from "@/components/product/ProductVariantSelector";
 import { useToast } from "@/hooks/use-toast";
-import { useBasketStore } from '@/store/basketStore';
-import { useWishlistStore } from '@/store/wishlistStore';
-import { cn } from '@/lib/utils';
+import { useBasketStore } from "@/store/basketStore";
+import { useWishlistStore } from "@/store/wishlistStore";
+import { cn } from "@/lib/utils";
 
 interface ProductPurchaseBoxProps {
   product: Product;
@@ -16,19 +19,73 @@ interface ProductPurchaseBoxProps {
 
 const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   const { toast } = useToast();
-  const addToBasket = useBasketStore(state => state.addItem);
-  const wishlistItems = useWishlistStore(state => state.items);
-  const toggleWishlist = useWishlistStore(state => state.toggleItem);
+  const addToBasket = useBasketStore((state) => state.addItem);
+  const wishlistItems = useWishlistStore((state) => state.items);
+  const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariants, setSelectedVariants] = useState<
+    Record<string, ProductVariantOption>
+  >(() => getDefaultVariantSelection(product.variants));
 
-  const isWishlisted = wishlistItems.some(i => i.id === product.id);
-  const maxQuantity = product.stockQuantity && product.stockQuantity > 0 ? product.stockQuantity : 99;
+  useEffect(() => {
+    setSelectedVariants(getDefaultVariantSelection(product.variants));
+    setQuantity(1);
+  }, [product.id, product.variants]);
+
+  const isWishlisted = wishlistItems.some((i) => i.id === product.id);
+
+  const variantAdjustment = Object.values(selectedVariants).reduce(
+    (sum, opt) => sum + (opt.priceAdjustment ?? 0),
+    0,
+  );
+  const variantStock = Object.values(selectedVariants).reduce<number | undefined>(
+    (minStock, opt) => {
+      if (typeof opt.stockQuantity !== "number") return minStock;
+      return minStock === undefined
+        ? opt.stockQuantity
+        : Math.min(minStock, opt.stockQuantity);
+    },
+    undefined,
+  );
+
+  const effectiveStock = variantStock ?? product.stockQuantity;
+  const maxQuantity =
+    effectiveStock && effectiveStock > 0 ? effectiveStock : 99;
+  const isOutOfStock = effectiveStock === 0;
+
+  const baseOriginal =
+    product.originalPrice && product.originalPrice > product.price
+      ? product.originalPrice
+      : product.price;
+  const baseFinal =
+    product.discountPrice &&
+    product.discountPrice > 0 &&
+    product.discountPrice < baseOriginal
+      ? product.discountPrice
+      : product.price;
+
+  const originalPrice = Math.max(0, baseOriginal + variantAdjustment);
+  const finalPrice = Math.max(0, baseFinal + variantAdjustment);
+  const isDiscount = originalPrice > finalPrice;
 
   const handleAddToBasket = () => {
-    addToBasket(product, quantity);
+    const productToAdd: Product =
+      variantAdjustment !== 0
+        ? {
+            ...product,
+            price: originalPrice,
+            discountPrice: isDiscount ? finalPrice : undefined,
+          }
+        : product;
+    const summary = Object.values(selectedVariants)
+      .map((o) => o.name)
+      .join(" / ");
+    addToBasket(productToAdd, quantity);
     toast({
       title: "به سبد خرید افزوده شد",
-      description: `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
+      description: summary
+        ? `${product.name} (${summary}) با موفقیت به سبد خرید اضافه شد.`
+        : `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
     });
   };
 
@@ -57,7 +114,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   return (
     <div className="lg:col-span-3" dir="rtl">
       <Card className="p-4 md:p-6 sticky top-4 border border-border shadow-md ring-1 ring-black/5 rounded-2xl">
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Seller Info */}
           <div className="flex items-center justify-between text-xs md:text-sm">
             <span className="text-muted-foreground flex items-center gap-1.5">
@@ -65,46 +122,76 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               فروشنده
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-medium">{product.supplierName || 'bazarAzad'}</span>
-              <Badge variant="secondary" className="text-[10px] md:text-xs">رسمی</Badge>
+              <span className="font-medium">{product.supplierName || "bazarAzad"}</span>
+              <Badge variant="secondary" className="text-[10px] md:text-xs">
+                رسمی
+              </Badge>
             </div>
           </div>
 
-          {typeof product.stockQuantity === 'number' && (
+          {typeof effectiveStock === "number" && (
             <div className="flex items-center justify-between text-xs md:text-sm">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Package className="h-4 w-4" />
                 موجودی
               </span>
-              <span className={cn('font-medium', product.stockQuantity > 0 ? 'text-emerald-600' : 'text-destructive')}>
-                {product.stockQuantity > 0 ? `${product.stockQuantity} عدد در انبار` : 'ناموجود'}
+              <span
+                className={cn(
+                  "font-medium",
+                  effectiveStock > 0 ? "text-emerald-600" : "text-destructive",
+                )}
+              >
+                {effectiveStock > 0
+                  ? `${effectiveStock.toLocaleString("fa-IR")} عدد در انبار`
+                  : "ناموجود"}
               </span>
             </div>
+          )}
+
+          {/* Interactive Product Variants */}
+          {product.variants && product.variants.length > 0 && (
+            <>
+              <Separator />
+              <ProductVariantSelector
+                variants={product.variants}
+                selected={selectedVariants}
+                onSelect={(name, opt) =>
+                  setSelectedVariants((prev) => ({ ...prev, [name]: opt }))
+                }
+                compact
+              />
+            </>
           )}
 
           <Separator />
 
           {/* Price */}
-          <div className="space-y-3 text-right">
-            {product.discountPrice ? (
+          <div className="space-y-2 text-right">
+            {isDiscount ? (
               <>
                 <div className="flex items-center justify-between">
-                  <Badge variant="destructive" className="text-[10px] md:text-xs">
-                    {product.discountPercentage}٪
-                  </Badge>
-                  <span className="text-xs md:text-sm text-muted-foreground line-through">
-                    {product.price.toLocaleString()}
+                  {product.discountPercentage && (
+                    <Badge variant="destructive" className="text-[10px] md:text-xs tabular-nums">
+                      {product.discountPercentage.toLocaleString("fa-IR")}٪
+                    </Badge>
+                  )}
+                  <span className="text-xs md:text-sm text-muted-foreground line-through tabular-nums">
+                    {originalPrice.toLocaleString("fa-IR")}
                   </span>
                 </div>
-                <div className="text-xl md:text-2xl font-semibold md:font-bold text-right">
-                  {product.discountPrice.toLocaleString()}
-                  <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">تومان</span>
+                <div className="text-xl md:text-2xl font-bold text-right tabular-nums">
+                  {finalPrice.toLocaleString("fa-IR")}
+                  <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">
+                    تومان
+                  </span>
                 </div>
               </>
             ) : (
-              <div className="text-xl md:text-2xl font-semibold md:font-bold text-right">
-                {product.price.toLocaleString()}
-                <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">تومان</span>
+              <div className="text-xl md:text-2xl font-bold text-right tabular-nums">
+                {finalPrice.toLocaleString("fa-IR")}
+                <span className="text-xs md:text-sm font-normal text-muted-foreground mr-1">
+                  تومان
+                </span>
               </div>
             )}
           </div>
@@ -113,18 +200,20 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
           <div className="flex items-center justify-between">
             <span className="text-xs md:text-sm text-muted-foreground">تعداد</span>
             <div className="flex items-center border rounded-lg">
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-8 w-8"
                 onClick={() => quantity > 1 && setQuantity(quantity - 1)}
               >
                 <span>-</span>
               </Button>
-              <span className="px-3 text-xs md:text-sm">{quantity}</span>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <span className="px-3 text-xs md:text-sm tabular-nums">
+                {quantity.toLocaleString("fa-IR")}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-8 w-8"
                 onClick={() => quantity < maxQuantity && setQuantity(quantity + 1)}
               >
@@ -132,17 +221,17 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               </Button>
             </div>
           </div>
-          
+
           {/* Add to Cart */}
-          <Button 
-            className="w-full h-11 md:h-12 text-sm md:text-base"
+          <Button
+            className="w-full h-11 md:h-12 text-sm md:text-base font-bold"
             onClick={handleAddToBasket}
-            disabled={product.stockQuantity === 0}
+            disabled={isOutOfStock}
           >
             <ShoppingCart className="h-5 w-5 ml-2" />
-            {product.stockQuantity === 0 ? 'ناموجود' : 'افزودن به سبد خرید'}
+            {isOutOfStock ? "ناموجود" : "افزودن به سبد خرید"}
           </Button>
-          
+
           {/* Actions */}
           <div className="flex gap-3">
             <Button
@@ -151,7 +240,12 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               onClick={handleToggleWishlist}
               aria-label="افزودن به علاقه‌مندی"
             >
-              <Heart className={cn('h-4 w-4', isWishlisted && 'fill-red-500 text-red-500')} />
+              <Heart
+                className={cn(
+                  "h-4 w-4",
+                  isWishlisted && "fill-red-500 text-red-500",
+                )}
+              />
             </Button>
             <Button
               variant="outline"

@@ -1,7 +1,7 @@
 
 import { Product } from '@/types/product';
 
-export const perfumeProducts: Product[] = [
+const rawPerfumeProducts: Product[] = [
   // Women's Perfumes
   {
     id: 201,
@@ -108,6 +108,24 @@ export const perfumeProducts: Product[] = [
     }
   }
 ];
+
+export const perfumeProducts: Product[] = rawPerfumeProducts.map((p, idx) => ({
+  ...p,
+  isFastDelivery: idx % 2 === 0,
+  stockQuantity: idx % 3 === 0 ? 4 : 15,
+  sellerRating: Math.min(5, Number((p.rating - 0.1).toFixed(1))),
+  variants: p.variants ?? [
+    {
+      name: "حجم",
+      type: "capacity",
+      displayOrder: 0,
+      options: [
+        { name: "50ml", value: "50ml", priceAdjustment: -450000, isAvailable: true },
+        { name: "100ml", value: "100ml", priceAdjustment: 0, isAvailable: true },
+      ],
+    },
+  ],
+}));
 
 export const perfumeBrands = [
   "همه برندها",

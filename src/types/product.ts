@@ -1,3 +1,62 @@
+// EAV Attribute & Variant models — aligned 1:1 with store-panel backend DTOs.
+
+export type AttributeDataType =
+  | "String"
+  | "Integer"
+  | "Decimal"
+  | "Boolean"
+  | "Date"
+  | "Select"
+  | "MultiSelect";
+
+export interface ProductAttributeValue {
+  id?: number;
+  productId?: number;
+  attributeDefinitionId: number;
+  attributeCode?: string;
+  attributeName?: string;
+  stringValue?: string | null;
+  intValue?: number | null;
+  decimalValue?: number | null;
+  boolValue?: boolean | null;
+  dateValue?: string | null;
+  attributeOptionId?: number | null;
+  /** For MultiSelect — list of option ids. */
+  attributeOptionIds?: number[] | null;
+  /** Optional resolved display label from backend or attribute definition lookup */
+  optionLabel?: string | null;
+  optionLabels?: string[] | null;
+  /** Legacy fallback field */
+  value?: string | number | boolean | null;
+}
+
+export type ProductVariantType =
+  | "color"
+  | "size"
+  | "material"
+  | "style"
+  | "capacity"
+  | "custom";
+
+export interface ProductVariantOption {
+  id?: number;
+  name: string;
+  /** Color hex (e.g. "#171717") for color variants, or canonical option value */
+  value: string;
+  priceAdjustment?: number;
+  stockQuantity?: number;
+  sku?: string;
+  isAvailable?: boolean;
+}
+
+export interface ProductVariant {
+  id?: number;
+  name: string;
+  type: ProductVariantType;
+  options: ProductVariantOption[];
+  required?: boolean;
+  displayOrder?: number;
+}
 
 export interface Product {
   id: number;
@@ -13,7 +72,7 @@ export interface Product {
   rating: number;
   reviewCount?: number;
   category: string;
-  /** Numeric category id from backend (used for related-product lookups) */
+  /** Numeric category id from backend (used for category attributes & related lookups) */
   categoryId?: number;
   isFavorite?: boolean;
   isNew?: boolean;
@@ -40,6 +99,12 @@ export interface Product {
   isFastDelivery?: boolean;
   /** Global facet: seller rating (0–5) */
   sellerRating?: number;
-  /** Raw attribute values keyed by attribute key (for dynamic facets) */
+  /** Raw attribute values keyed by attribute code or label (for dynamic facets) */
   attributes?: Record<string, string>;
+  /** Typed EAV values from store-panel / backend */
+  attributeValues?: ProductAttributeValue[];
+  /** Selectable product variants (color, size, capacity, material, style, custom) */
+  variants?: ProductVariant[];
+  /** Product tags */
+  tags?: string[];
 }

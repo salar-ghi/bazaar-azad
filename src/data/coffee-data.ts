@@ -1,7 +1,7 @@
 
 import { Product } from '@/types/product';
 
-export const coffeeProducts: Product[] = [
+const rawCoffeeProducts: Product[] = [
   // Coffee Products
   {
     id: 301,
@@ -221,6 +221,42 @@ export const coffeeProducts: Product[] = [
     }
   }
 ];
+
+export const coffeeProducts: Product[] = rawCoffeeProducts.map((p, idx) => {
+  const isBeanOrGround = Boolean(p.specs?.["نوع قهوه"]);
+  return {
+    ...p,
+    isFastDelivery: idx % 2 === 0,
+    stockQuantity: idx % 4 === 1 ? 3 : 18,
+    sellerRating: Math.min(5, Number((p.rating - 0.1).toFixed(1))),
+    variants:
+      p.variants ??
+      (isBeanOrGround
+        ? [
+            {
+              name: "وزن بسته",
+              type: "capacity" as const,
+              displayOrder: 0,
+              options: [
+                { name: "250 گرم", value: "250g", priceAdjustment: -120000, isAvailable: true },
+                { name: "500 گرم", value: "500g", priceAdjustment: 0, isAvailable: true },
+                { name: "1 کیلوگرم", value: "1kg", priceAdjustment: 260000, isAvailable: true },
+              ],
+            },
+          ]
+        : [
+            {
+              name: "رنگ",
+              type: "color" as const,
+              displayOrder: 0,
+              options: [
+                { name: "استیل نقره‌ای", value: "#cbd5e1", isAvailable: true },
+                { name: "مشکی مات", value: "#171717", isAvailable: true },
+              ],
+            },
+          ]),
+  };
+});
 
 export const coffeeTypes = [
   "همه انواع",

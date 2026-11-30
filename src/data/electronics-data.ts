@@ -1,4 +1,5 @@
-import { Product } from '@/types/product';
+import { Product, ProductVariant } from '@/types/product';
+import { resolveColorHex } from '@/lib/category-mappers';
 
 export const electronicsCategories = [
   { id: 'all', name: 'همه محصولات', icon: '📱' },
@@ -37,7 +38,7 @@ export const laptopCategories = [
   { id: 'chromebook', name: 'کروم‌بوک', icon: '🌐' },
 ];
 
-export const electronicsProducts: Product[] = [
+const rawElectronicsProducts: Product[] = [
   // Mobile Products
   {
     id: 3001,
@@ -726,6 +727,112 @@ export const electronicsProducts: Product[] = [
     },
   },
 ];
+
+const DEFAULT_COLOR_PALETTES: Record<string, Array<{ name: string; value: string }>> = {
+  mobile: [
+    { name: 'تیتانیوم طبیعی', value: '#9a958d' },
+    { name: 'مشکی تیتانیوم', value: '#262626' },
+    { name: 'آبی تیره', value: '#1e3a8a' },
+    { name: 'سفید', value: '#f8fafc' },
+  ],
+  laptop: [
+    { name: 'خاکستری', value: '#6b7280' },
+    { name: 'نقره‌ای', value: '#cbd5e1' },
+    { name: 'مشکی', value: '#171717' },
+  ],
+  tablet: [
+    { name: 'خاکستری', value: '#6b7280' },
+    { name: 'نقره‌ای', value: '#cbd5e1' },
+    { name: 'آبی', value: '#3b82f6' },
+  ],
+  default: [
+    { name: 'مشکی', value: '#171717' },
+    { name: 'نقره‌ای', value: '#cbd5e1' },
+    { name: 'سفید', value: '#f8fafc' },
+  ],
+};
+
+function enrichElectronicsProduct(product: Product, index: number): Product {
+  const variants: ProductVariant[] = [];
+
+  const palette = DEFAULT_COLOR_PALETTES[product.category] ?? DEFAULT_COLOR_PALETTES.default;
+  const primaryColorName = product.color?.trim();
+  const primaryColorHex = primaryColorName
+    ? resolveColorHex(primaryColorName, primaryColorName) ?? '#64748b'
+    : undefined;
+
+  const colorOptions = [
+    ...(primaryColorName && primaryColorHex
+      ? [{ name: primaryColorName, value: primaryColorHex, isAvailable: true, stockQuantity: 6 }]
+      : []),
+    ...palette
+      .filter((c) => c.name !== primaryColorName)
+      .slice(0, primaryColorName ? 2 : 3)
+      .map((c) => ({ ...c, isAvailable: true, stockQuantity: 4 })),
+  ];
+
+  if (colorOptions.length > 0) {
+    variants.push({
+      name: 'رنگ',
+      type: 'color',
+      displayOrder: 0,
+      options: colorOptions,
+    });
+  }
+
+  if (product.category === 'mobile') {
+    const baseStorage = String(product.specs?.storage ?? '256 گیگابایت');
+    const is512 = baseStorage.includes('512');
+    variants.push({
+      name: 'حافظه داخلی',
+      type: 'capacity',
+      displayOrder: 1,
+      options: is512
+        ? [
+            { name: '256GB', value: '256GB', priceAdjustment: -4500000, isAvailable: true },
+            { name: '512GB', value: '512GB', priceAdjustment: 0, isAvailable: true },
+            { name: '1TB', value: '1TB', priceAdjustment: 7500000, isAvailable: true },
+          ]
+        : [
+            { name: '128GB', value: '128GB', priceAdjustment: -3000000, isAvailable: true },
+            { name: '256GB', value: '256GB', priceAdjustment: 0, isAvailable: true },
+            { name: '512GB', value: '512GB', priceAdjustment: 5500000, isAvailable: true },
+          ],
+    });
+  } else if (product.category === 'laptop') {
+    variants.push({
+      name: 'ظرفیت حافظه',
+      type: 'capacity',
+      displayOrder: 1,
+      options: [
+        { name: '512GB SSD', value: '512GB', priceAdjustment: 0, isAvailable: true },
+        { name: '1TB SSD', value: '1TB', priceAdjustment: 6500000, isAvailable: true },
+      ],
+    });
+  } else if (product.category === 'tablet') {
+    variants.push({
+      name: 'ظرفیت حافظه',
+      type: 'capacity',
+      displayOrder: 1,
+      options: [
+        { name: '128GB', value: '128GB', priceAdjustment: 0, isAvailable: true },
+        { name: '256GB', value: '256GB', priceAdjustment: 4200000, isAvailable: true },
+      ],
+    });
+  }
+
+  return {
+    ...product,
+    variants: product.variants?.length ? product.variants : variants,
+    isFastDelivery: product.isFastDelivery ?? index % 2 === 0,
+    stockQuantity: product.stockQuantity ?? (index % 5 === 1 ? 3 : 14),
+    sellerRating: product.sellerRating ?? Math.min(5, Number((product.rating - 0.1).toFixed(1))),
+  };
+}
+
+export const electronicsProducts: Product[] = rawElectronicsProducts.map(
+  enrichElectronicsProduct,
+);
 
 export const getCategoryForElectronics = (categoryId: string) => {
   const allCategories = [...electronicsCategories, ...mobileCategories, ...laptopCategories];

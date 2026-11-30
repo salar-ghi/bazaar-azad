@@ -26,8 +26,12 @@ import {
   type ApiProductUnitPrice,
 } from "@/lib/api";
 import { toImageSrc } from "@/lib/base64";
-import { mapApiProduct } from "@/lib/category-mappers";
-import type { Product } from "@/types/product";
+import {
+  extractAttributeValueDisplay,
+  mapApiProduct,
+  normalizeProductVariants,
+} from "@/lib/category-mappers";
+import type { Product, ProductVariant } from "@/types/product";
 
 export interface FullProductData {
   product: Product;
@@ -36,7 +40,7 @@ export interface FullProductData {
   reviews: ApiProductReview[];
   stock: ApiProductStock | null;
   dimensions: ApiProductDimensions | null;
-  variants: ApiProductVariant[];
+  variants: ProductVariant[];
   unitPrices: ApiProductUnitPrice[];
 }
 
@@ -193,21 +197,27 @@ export async function fetchFullProduct(
 
   // ---- Specifications (attributes -> label/value map) ---------------------
   const specifications: Record<string, string> = { ...(mapped.specifications ?? {}) };
-  attributes.forEach((a) => {
-    const label = a.name || a.key;
-    if (label) specifications[String(label)] = String(a.value ?? "");
+  attributes.forEach((a: any) => {
+    const label = a?.name || a?.attributeName || a?.key || a?.attributeCode;
+    const display = extractAttributeValueDisplay(a);
+    if (label && display !== undefined) specifications[String(label)] = display;
   });
+
+  // Normalize variants (supports both store-panel structured variants and legacy flat variants)
+  const normalizedVariants = normalizeProductVariants(
+    variants?.length ? variants : mapped.variants,
+  );
 
   // Fold physical dimensions into the specification table when present.
   const dimensions = firstOrNull(dimensionsRaw);
   if (dimensions) {
-    if (dimensions.length != null)
+    if (dimensions.length != null && dimensions.length > 0)
       specifications["طول"] = `${dimensions.length} ${dimensions.unit ?? ""}`.trim();
-    if (dimensions.width != null)
+    if (dimensions.width != null && dimensions.width > 0)
       specifications["عرض"] = `${dimensions.width} ${dimensions.unit ?? ""}`.trim();
-    if (dimensions.height != null)
+    if (dimensions.height != null && dimensions.height > 0)
       specifications["ارتفاع"] = `${dimensions.height} ${dimensions.unit ?? ""}`.trim();
-    if (dimensions.weight != null)
+    if (dimensions.weight != null && dimensions.weight > 0)
       specifications["وزن"] = `${dimensions.weight} ${dimensions.unit ?? "kg"}`.trim();
   }
 
@@ -226,6 +236,7 @@ export async function fetchFullProduct(
 
     specifications:
       Object.keys(specifications).length > 0 ? specifications : mapped.specifications,
+    variants: normalizedVariants.length ? normalizedVariants : mapped.variants,
     rating: Number(ratingAvg.toFixed(1)),
     reviewCount: reviews.length || mapped.reviewCount,
     stockQuantity:
@@ -239,7 +250,7 @@ export async function fetchFullProduct(
     reviews,
     stock,
     dimensions,
-    variants,
+    variants: normalizedVariants,
     unitPrices,
   };
 }

@@ -1,225 +1,214 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Laptop, Cpu, HardDrive, Monitor, Zap, Gamepad2, Briefcase } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
-import SEO from '@/components/seo/SEO';
-import { categorySeo } from '@/lib/seo-config';
-import ElectronicsCategories from '@/components/electronics/ElectronicsCategories';
-import ElectronicsProductGrid from '@/components/electronics/ElectronicsProductGrid';
-import { electronicsProducts, laptopCategories } from '@/data/electronics-data';
-import { useSubCategoryProducts } from '@/hooks/useCategoryProducts';
-import { Input } from '@/components/ui/input';
+import React, { useMemo, useState } from "react";
+import {
+  Briefcase,
+  Cpu,
+  Gamepad2,
+  Laptop,
+  Monitor,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import SEO from "@/components/seo/SEO";
+import { categorySeo } from "@/lib/seo-config";
+import { buildItemListJsonLd } from "@/lib/product-seo";
+import CategoryHeroBanner from "@/components/category/CategoryHeroBanner";
+import CategoryShell from "@/components/category/CategoryShell";
+import FacetSidebar from "@/components/filters/FacetSidebar";
+import ElectronicsCategories from "@/components/electronics/ElectronicsCategories";
+import ElectronicsProductGrid from "@/components/electronics/ElectronicsProductGrid";
+import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
+import { electronicsProducts, laptopCategories } from "@/data/electronics-data";
+import { useSubCategoryProducts } from "@/hooks/useCategoryProducts";
+import { useFacetedFilters } from "@/hooks/useFacetedFilters";
+import { filterAndSortProducts } from "@/lib/filters/sort";
+import type { Product } from "@/types/product";
+
+const USE_CASE_KEYWORDS: Record<string, string[]> = {
+  gaming: ["rog", "gaming", "گیمینگ", "rtx"],
+  ultrabook: ["carbon", "xps", "spectre", "air", "الترابوک"],
+  workstation: ["pro", "workstation", "مک‌بوک"],
+  business: ["thinkpad", "business", "تجاری"],
+  macbook: ["macbook", "مک‌بوک", "apple"],
+};
 
 const LaptopPage = () => {
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortOption, setSortOption] = useState("popularity");
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
-  const { data: apiProducts, isLoading } = useSubCategoryProducts('electronics', 'laptop');
+  const { data: apiProducts, isLoading } = useSubCategoryProducts("electronics", "laptop");
 
   const laptopProducts = useMemo(() => {
     if (isLoading) return [];
     if (apiProducts && apiProducts.length) return apiProducts;
-    return electronicsProducts.filter(product => product.category === 'laptop');
+    return electronicsProducts.filter((product) => product.category === "laptop");
   }, [apiProducts, isLoading]);
 
-  const filteredProducts = useMemo(() => {
-    let filtered = laptopProducts;
+  const useCaseScoped = useMemo(() => {
+    if (activeCategory === "all") return laptopProducts;
+    const keywords = USE_CASE_KEYWORDS[activeCategory] ?? [];
+    if (!keywords.length) return laptopProducts;
+    return laptopProducts.filter((product) =>
+      keywords.some(
+        (keyword) =>
+          product.name.toLowerCase().includes(keyword) ||
+          product.brand?.toLowerCase().includes(keyword) ||
+          product.badge?.toLowerCase().includes(keyword),
+      ),
+    );
+  }, [laptopProducts, activeCategory]);
 
-    if (activeCategory !== 'all') {
-      const categoryKeywords: Record<string, string[]> = {
-        gaming: ['ROG', 'Gaming', 'گیمینگ'],
-        ultrabook: ['Carbon', 'XPS', 'Spectre'],
-        workstation: ['Pro', 'Workstation'],
-        business: ['ThinkPad', 'Business', 'تجاری'],
-        macbook: ['MacBook', 'مک‌بوک'],
-      };
+  // Dynamic store-panel EAV attributes (incl. inherited) + product variants (Color, SSD Capacity)
+  const facets = useFacetedFilters("laptop", useCaseScoped);
 
-      const keywords = categoryKeywords[activeCategory] || [];
-      if (keywords.length > 0) {
-        filtered = filtered.filter(product =>
-          keywords.some(keyword =>
-            product.name.toLowerCase().includes(keyword.toLowerCase()) ||
-            product.badge?.toLowerCase().includes(keyword.toLowerCase())
-          )
-        );
-      }
-    }
+  const filteredProducts = useMemo(
+    () => filterAndSortProducts(facets.filtered, searchTerm, sortOption, facets.defs),
+    [facets.filtered, facets.defs, searchTerm, sortOption],
+  );
 
-    if (searchTerm) {
-      filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.brand?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
+  const handleResetAll = () => {
+    facets.reset();
+    setActiveCategory("all");
+    setSearchTerm("");
+  };
 
-    switch (sortBy) {
-      case 'price-low':
-        filtered = [...filtered].sort((a, b) => (a.discountPrice || a.price) - (b.discountPrice || b.price));
-        break;
-      case 'price-high':
-        filtered = [...filtered].sort((a, b) => (b.discountPrice || b.price) - (a.discountPrice || a.price));
-        break;
-      case 'rating':
-        filtered = [...filtered].sort((a, b) => b.rating - a.rating);
-        break;
-      case 'discount':
-        filtered = [...filtered].sort((a, b) => (b.discount || 0) - (a.discount || 0));
-        break;
-      default:
-        break;
-    }
-
-    return filtered;
-  }, [laptopProducts, activeCategory, searchTerm, sortBy]);
+  const activeFilterCount = facets.activeCount + (activeCategory !== "all" ? 1 : 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
-      <SEO title={categorySeo['laptop'].title} description={categorySeo['laptop'].description} path={categorySeo['laptop'].path} keywords={categorySeo['laptop'].keywords} />
+    <div
+      dir="rtl"
+      className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-cyan-50/25"
+    >
+      <SEO
+        title={categorySeo["laptop"].title}
+        description={categorySeo["laptop"].description}
+        path={categorySeo["laptop"].path}
+        keywords={categorySeo["laptop"].keywords}
+        jsonLd={buildItemListJsonLd("لپ‌تاپ و نوت‌بوک", filteredProducts)}
+      />
       <Navbar />
-      
-      <main className="container mx-auto px-4 py-8 space-y-8">
-        {/* Hero Banner */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-zinc-900 rounded-3xl">
-          {/* Grid Background */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute inset-0" style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.15) 1px, transparent 0)`,
-              backgroundSize: '40px 40px'
-            }} />
-          </div>
 
-          {/* Glowing Elements */}
-          <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-blue-500/10 to-transparent" />
-          <div className="absolute bottom-0 left-0 w-1/3 h-1/2 bg-gradient-to-t from-cyan-500/10 to-transparent" />
+      <main className="flex-grow container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        <CategoryHeroBanner
+          breadcrumbLabel="لپ‌تاپ و نوت‌بوک"
+          parentBreadcrumb={{ label: "کالای دیجیتال", to: "/category/electronics" }}
+          eyebrow="لپ‌تاپ‌های گیمینگ، مهندسی و اداری"
+          eyebrowIcon={<Laptop className="h-3.5 w-3.5 text-cyan-300" />}
+          title="لپ‌تاپ"
+          accentTitle="حرفه‌ای و مهندسی"
+          description="بهترین انتخاب برای برنامه‌نویسی، طراحی، رندرینگ و گیمینگ با مشاوره تخصصی و گارانتی معتبر"
+          gradientClass="from-[#070d19] via-[#0f1c2e] to-[#111827]"
+          accentTextClass="from-cyan-300 via-sky-300 to-indigo-300"
+          glowPrimaryClass="bg-cyan-500/25"
+          glowSecondaryClass="bg-blue-500/20"
+          imageUrl="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&q=80&auto=format&fit=crop"
+          imageAlt="لپ‌تاپ‌های حرفه‌ای"
+          visualBadge="تا ۳ سال گارانتی رسمی"
+          totalCount={laptopProducts.length}
+          pills={[
+            {
+              icon: <Cpu className="h-3.5 w-3.5 text-cyan-300" />,
+              label: "Core i9 / Apple M3",
+            },
+            {
+              icon: <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />,
+              label: "تضمین اصالت",
+            },
+          ]}
+          highlights={[
+            {
+              icon: <Gamepad2 className="h-4 w-4 text-cyan-300" />,
+              title: "گیمینگ",
+              subtitle: "RTX 4070 / 4080+",
+              active: activeCategory === "gaming",
+              onClick: () =>
+                setActiveCategory((prev) => (prev === "gaming" ? "all" : "gaming")),
+            },
+            {
+              icon: <Briefcase className="h-4 w-4 text-blue-300" />,
+              title: "تجاری و اداری",
+              subtitle: "ThinkPad / EliteBook",
+              active: activeCategory === "business",
+              onClick: () =>
+                setActiveCategory((prev) => (prev === "business" ? "all" : "business")),
+            },
+            {
+              icon: <Monitor className="h-4 w-4 text-indigo-300" />,
+              title: "خلاقیت و طراحی",
+              subtitle: "MacBook Pro / OLED",
+              active: activeCategory === "macbook",
+              onClick: () =>
+                setActiveCategory((prev) => (prev === "macbook" ? "all" : "macbook")),
+            },
+            {
+              icon: <Sparkles className="h-4 w-4 text-teal-300" />,
+              title: "الترابوک سبک",
+              subtitle: "باریک با شارژدهی بالا",
+              active: activeCategory === "ultrabook",
+              onClick: () =>
+                setActiveCategory((prev) => (prev === "ultrabook" ? "all" : "ultrabook")),
+            },
+          ]}
+        />
 
-          <div className="relative container mx-auto px-8 py-16">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="space-y-6">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 backdrop-blur-xl rounded-full border border-white/10">
-                  <Laptop className="w-4 h-4 text-cyan-400" />
-                  <span className="text-sm text-slate-300 font-medium">لپ‌تاپ و نوت‌بوک</span>
-                </div>
-
-                <h1 className="text-5xl md:text-6xl font-black text-white leading-tight">
-                  لپ‌تاپ
-                  <span className="block text-transparent bg-clip-text bg-gradient-to-l from-cyan-400 via-blue-400 to-indigo-400">
-                    حرفه‌ای
-                  </span>
-                </h1>
-
-                <p className="text-lg text-slate-400 leading-relaxed max-w-md">
-                  انتخاب بهترین لپ‌تاپ برای کار، گیمینگ یا استفاده روزمره با مشاوره تخصصی
-                </p>
-
-                {/* Use Cases */}
-                <div className="grid grid-cols-3 gap-4 pt-4">
-                  <div className="group p-4 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/5 hover:border-cyan-500/30 hover:bg-white/10 transition-all duration-300 cursor-pointer text-center">
-                    <Gamepad2 className="w-8 h-8 text-cyan-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                    <div className="text-sm font-bold text-white">گیمینگ</div>
-                    <div className="text-xs text-slate-500">RTX 4080+</div>
-                  </div>
-                  <div className="group p-4 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/5 hover:border-blue-500/30 hover:bg-white/10 transition-all duration-300 cursor-pointer text-center">
-                    <Briefcase className="w-8 h-8 text-blue-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                    <div className="text-sm font-bold text-white">تجاری</div>
-                    <div className="text-xs text-slate-500">ThinkPad</div>
-                  </div>
-                  <div className="group p-4 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/5 hover:border-indigo-500/30 hover:bg-white/10 transition-all duration-300 cursor-pointer text-center">
-                    <Monitor className="w-8 h-8 text-indigo-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                    <div className="text-sm font-bold text-white">خلاقیت</div>
-                    <div className="text-xs text-slate-500">MacBook Pro</div>
-                  </div>
-                </div>
-
-                {/* Specs Highlight */}
-                <div className="flex flex-wrap gap-3 pt-4">
-                  <span className="px-4 py-2 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-full text-sm font-medium">
-                    Core i9 / M3 Max
-                  </span>
-                  <span className="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-full text-sm font-medium">
-                    تا 64GB RAM
-                  </span>
-                  <span className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-sm font-medium">
-                    4K OLED
-                  </span>
-                </div>
-              </div>
-
-              {/* Visual */}
-              <div className="relative hidden lg:block">
-                <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 rounded-full blur-3xl" />
-                <img
-                  src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600"
-                  alt="Laptops"
-                  className="relative rounded-3xl shadow-2xl -rotate-6 hover:rotate-0 transition-transform duration-500"
-                />
-                {/* Floating Badge */}
-                <div className="absolute -bottom-4 -right-4 px-6 py-3 bg-gradient-to-l from-cyan-500 to-blue-500 rounded-2xl shadow-xl shadow-cyan-500/30 rotate-3 hover:rotate-0 transition-transform">
-                  <span className="text-white font-bold">۳ سال گارانتی</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Search & Filters */}
-        <div className="flex flex-col lg:flex-row gap-4 items-center justify-between p-6 bg-white dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
-          <div className="relative flex-1 max-w-xl w-full">
-            <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="جستجوی لپ‌تاپ، برند یا مدل..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pr-12 pl-4 py-3 bg-slate-50 dark:bg-slate-800 border-0 rounded-xl text-sm focus:ring-2 focus:ring-cyan-500/20"
-            />
-          </div>
-
-          <div className="flex items-center gap-4">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-4 py-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 border-0 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer"
-            >
-              <option value="newest">جدیدترین</option>
-              <option value="price-low">ارزان‌ترین</option>
-              <option value="price-high">گران‌ترین</option>
-              <option value="rating">بیشترین امتیاز</option>
-              <option value="discount">بیشترین تخفیف</option>
-            </select>
-
-            <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl">
-              <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
-                {filteredProducts.length} لپ‌تاپ
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Categories */}
         <ElectronicsCategories
           categories={laptopCategories}
           activeCategory={activeCategory}
           onCategoryChange={setActiveCategory}
         />
 
-        {/* Products Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="p-4 border rounded-3xl bg-white dark:bg-slate-900 space-y-3">
-                <div className="aspect-square bg-slate-200 dark:bg-slate-800 animate-pulse rounded-2xl" />
-                <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-3/4" />
-                <div className="h-4 bg-slate-200 dark:bg-slate-800 animate-pulse rounded w-1/2" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <ElectronicsProductGrid products={filteredProducts} />
-        )}
+        <CategoryShell
+          sidebar={<FacetSidebar filters={facets} />}
+          accent="from-slate-900 to-cyan-600"
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          searchPlaceholder="جستجوی لپ‌تاپ، پردازنده، رم یا کارت گرافیک..."
+          sortOption={sortOption}
+          setSortOption={setSortOption}
+          resultCount={filteredProducts.length}
+          activeFilterCount={activeFilterCount}
+          activeChips={facets.activeChips}
+          onReset={handleResetAll}
+        >
+          {isLoading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="rounded-2xl border border-slate-200/80 bg-white p-3 space-y-3"
+                >
+                  <div className="aspect-square rounded-xl bg-slate-200/80 animate-pulse" />
+                  <div className="h-3.5 w-1/3 rounded bg-slate-200/80 animate-pulse" />
+                  <div className="h-4 w-5/6 rounded bg-slate-200/80 animate-pulse" />
+                  <div className="h-8 w-full rounded-xl bg-slate-100 animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ElectronicsProductGrid
+              products={filteredProducts}
+              attributeDefs={facets.defs}
+              onQuickView={(p) => {
+                setQuickViewProduct(p);
+                setIsQuickViewOpen(true);
+              }}
+              onResetFilters={handleResetAll}
+            />
+          )}
+        </CategoryShell>
       </main>
 
       <Footer />
+
+      <ProductQuickViewModal
+        product={quickViewProduct}
+        isOpen={isQuickViewOpen}
+        onClose={() => setIsQuickViewOpen(false)}
+      />
     </div>
   );
 };

@@ -87,6 +87,11 @@ export interface ApiProduct {
   badge?: string;
   isNew?: boolean;
   isFavorite?: boolean;
+  isFastDelivery?: boolean;
+  isExpressDelivery?: boolean;
+  fastDelivery?: boolean;
+  sellerRating?: number;
+  supplierRating?: number;
   imageBase64?: string;
   imageUrl?: string;
   mimeType?: string;
@@ -95,6 +100,10 @@ export interface ApiProduct {
   images?: string[];
   features?: string[];
   specifications?: Record<string, string>;
+  attributes?: ApiProductAttribute[] | Record<string, string>;
+  attributeValues?: import("@/types/product").ProductAttributeValue[];
+  variants?: Array<ApiProductVariant | import("@/types/product").ProductVariant>;
+  tags?: string[];
 }
 
 export interface ApiProductImage {
@@ -344,12 +353,12 @@ export interface ApiProductDetail extends ApiProduct {
   coverImage?: string;
   images?: string[];
   attributes?: ApiProductAttribute[];
-  attributeValues?: ApiProductAttribute[];
+  attributeValues?: import("@/types/product").ProductAttributeValue[];
   dimensions?: ApiProductDimensions;
   reviews?: ApiProductReview[];
   stock?: ApiProductStock;
   stockQuantity?: number;
-  variants?: ApiProductVariant[];
+  variants?: Array<ApiProductVariant | import("@/types/product").ProductVariant>;
   unitPrices?: ApiProductUnitPrice[];
   prices?: Array<{ amount?: number }>;
   supplierName?: string;
@@ -617,23 +626,320 @@ export function clearBasket(userId: number | string, signal?: AbortSignal) {
   );
 }
 
-// ---------- Category attribute metadata (dynamic facets) --------------------
+// ---------- Category attribute metadata (store-panel EAV + fallback) --------
+
+export interface BackendCategory {
+  id: number;
+  name: string;
+  description?: string;
+  parentId?: number | null;
+  parentName?: string | null;
+  image?: string;
+  slug?: string;
+}
+
+export interface BackendAttributeOption {
+  id?: number;
+  attributeDefinitionId?: number;
+  value: string;
+  label?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface BackendAttributeDefinition {
+  id: number;
+  code: string;
+  name: string;
+  dataType: import("@/types/product").AttributeDataType;
+  unit?: string;
+  isFilterable: boolean;
+  isSearchable?: boolean;
+  isComparable?: boolean;
+  isRequired?: boolean;
+  isVariantAttribute?: boolean;
+  sortOrder?: number;
+  minValue?: number;
+  maxValue?: number;
+  options?: BackendAttributeOption[];
+}
+
+export interface BackendCategoryAttributeAssignment {
+  id: number;
+  categoryId: number;
+  attributeDefinitionId: number;
+  attributeDefinition?: BackendAttributeDefinition;
+  isRequired?: boolean;
+  sortOrder?: number;
+  isVisibleOnProductPage?: boolean;
+  isFilterable?: boolean;
+}
+
+/** `GET /api/Category/categories` — full category hierarchy from store-panel backend. */
+export function fetchAllCategories(signal?: AbortSignal) {
+  return apiFetch<BackendCategory[]>(`${API_BASE_URL}/Category/categories`, undefined, signal);
+}
+
+/** `GET /api/Category/categories/{categoryId}/attributes` — store-panel EAV assignments. */
+export function fetchCategoryAttributeAssignments(
+  categoryId: number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<BackendCategoryAttributeAssignment[]>(
+    `${API_BASE_URL}/Category/categories/${categoryId}/attributes`,
+    undefined,
+    signal,
+  );
+}
+
+const SLUG_CATEGORY_ALIASES: Record<string, string[]> = {
+  electronics: ["electronics", "digital", "کالای دیجیتال", "الکترونیک", "دیجیتال"],
+  digital: ["digital", "electronics", "کالای دیجیتال", "دیجیتال"],
+  mobile: ["mobile", "smartphone", "موبایل", "گوشی موبایل", "گوشی"],
+  laptop: ["laptop", "notebook", "لپ‌تاپ", "لپ تاپ", "نوت‌بوک"],
+  tablet: ["tablet", "تبلت"],
+  perfume: ["perfume", "fragrance", "عطر و ادکلن", "عطر", "ادکلن"],
+  beauty: ["beauty", "cosmetics", "آرایشی و بهداشتی", "آرایشی", "بهداشتی", "زیبایی"],
+  skincare: ["skincare", "مراقبت پوست", "پوست"],
+  coffee: ["coffee", "قهوه", "قهوه و نوشیدنی", "قهوه و کافی", "کافی"],
+  sports: ["sports", "sport", "لوازم ورزشی", "ورزشی", "ورزش و سلامت"],
+  books: ["books", "کتاب", "کتاب و لوازم التحریر"],
+  toys: ["toys", "اسباب‌بازی", "اسباب بازی"],
+  supermarket: ["supermarket", "سوپرمارکت", "خواربار"],
+  vegetables: ["vegetables", "میوه و سبزیجات", "سبزیجات"],
+};
+
+function mapDataTypeToInputType(
+  dataType?: import("@/types/product").AttributeDataType | string,
+): import("./filters/types").AttributeInputType {
+  switch (dataType) {
+    case "Integer":
+    case "Decimal":
+    case "range":
+      return "range";
+    case "Boolean":
+    case "boolean":
+      return "boolean";
+    case "Select":
+    case "select":
+      return "select";
+    case "MultiSelect":
+    case "multiselect":
+    case "String":
+    case "Date":
+    default:
+      return "multiselect";
+  }
+}
+
+export function normalizeCategoryAttributeRecord(
+  raw: any,
+  inheritedFrom?: { id: number; name: string },
+): import("./filters/types").CategoryAttributeDefinition | null {
+  if (!raw) return null;
+
+  // Store-panel join entity: { attributeDefinitionId, attributeDefinition: { id, code, name, dataType, ... }, ... }
+  if (raw.attributeDefinition) {
+    const def = raw.attributeDefinition as BackendAttributeDefinition;
+    const key = def.code || `attr_${def.id}`;
+    const isFilterable =
+      raw.isFilterable !== undefined ? Boolean(raw.isFilterable) : def.isFilterable !== false;
+    const activeOptions = (def.options ?? [])
+      .filter((o) => o && o.isActive !== false)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((o, idx) => ({
+        id: o.id,
+        value: o.id != null ? String(o.id) : String(o.value),
+        label: o.label || o.value,
+        displayOrder: o.sortOrder ?? idx,
+      }));
+
+    return {
+      id: raw.id ?? def.id,
+      attributeDefinitionId: raw.attributeDefinitionId ?? def.id,
+      key,
+      name: def.name,
+      type: mapDataTypeToInputType(def.dataType),
+      dataType: def.dataType,
+      isFilterable,
+      isSearchable: def.isSearchable ?? true,
+      isVariant: Boolean(def.isVariantAttribute),
+      source: "category-attribute",
+      inheritedFrom,
+      isRequired: raw.isRequired ?? def.isRequired,
+      displayOrder: raw.sortOrder ?? def.sortOrder ?? 0,
+      unit: def.unit,
+      min: def.minValue,
+      max: def.maxValue,
+      options: activeOptions.length ? activeOptions : undefined,
+    };
+  }
+
+  // Flat AttributeDefinition or legacy CategoryAttributeDefinition
+  const key = raw.key || raw.code || (raw.id != null ? `attr_${raw.id}` : "");
+  const name = raw.name || raw.label || key;
+  if (!key || !name) return null;
+
+  const activeOptions = Array.isArray(raw.options)
+    ? raw.options
+        .filter((o: any) => o && o.isActive !== false)
+        .map((o: any, idx: number) =>
+          typeof o === "string"
+            ? { value: o, label: o, displayOrder: idx }
+            : {
+                id: o.id,
+                value: o.id != null && raw.dataType ? String(o.id) : String(o.value ?? o.id ?? ""),
+                label: o.label || o.value,
+                displayOrder: o.displayOrder ?? o.sortOrder ?? idx,
+              },
+        )
+        .filter((o: any) => o.value !== "")
+    : undefined;
+
+  return {
+    id: raw.id,
+    attributeDefinitionId: raw.attributeDefinitionId ?? (typeof raw.id === "number" ? raw.id : undefined),
+    key: String(key),
+    name: String(name),
+    type: mapDataTypeToInputType(raw.type ?? raw.dataType),
+    dataType: raw.dataType,
+    isFilterable: raw.isFilterable !== false,
+    isSearchable: raw.isSearchable ?? true,
+    isVariant: Boolean(raw.isVariant ?? raw.isVariantAttribute),
+    source: "category-attribute",
+    inheritedFrom,
+    isRequired: raw.isRequired,
+    displayOrder: raw.displayOrder ?? raw.sortOrder ?? 0,
+    unit: raw.unit,
+    min: raw.min ?? raw.minValue,
+    max: raw.max ?? raw.maxValue,
+    collapsed: raw.collapsed,
+    options: activeOptions?.length ? activeOptions : undefined,
+  };
+}
+
+/** Matches a storefront slug (e.g. "mobile", "perfume", "12") against backend categories. */
+export function findCategoryBySlug(
+  slug: string,
+  categories: BackendCategory[],
+  preferredCategoryId?: number,
+): BackendCategory | undefined {
+  if (preferredCategoryId && preferredCategoryId > 0) {
+    const exact = categories.find((c) => c.id === preferredCategoryId);
+    if (exact) return exact;
+  }
+  const clean = decodeURIComponent(slug || "").trim().toLowerCase();
+  if (!clean) return undefined;
+  if (/^\d+$/.test(clean)) {
+    const byNum = categories.find((c) => c.id === Number(clean));
+    if (byNum) return byNum;
+  }
+
+  const aliases = SLUG_CATEGORY_ALIASES[clean] ?? [clean];
+  // 1. Exact name / slug match
+  for (const alias of aliases) {
+    const a = alias.toLowerCase();
+    const hit = categories.find(
+      (c) =>
+        c.slug?.toLowerCase() === a ||
+        c.name.trim().toLowerCase() === a,
+    );
+    if (hit) return hit;
+  }
+  // 2. Substring match
+  for (const alias of aliases) {
+    const a = alias.toLowerCase();
+    const hit = categories.find((c) => c.name.toLowerCase().includes(a));
+    if (hit) return hit;
+  }
+  return undefined;
+}
 
 /**
- * `GET /api/Category/{slug}/attributes` — per-category filter metadata.
- * Accepts either a bare array or `{ attributes: [...] }`.
+ * Resolves all dynamic attribute definitions for a category slug.
+ *
+ * Strategy (100% compatible with store-panel):
+ *   1. Match categoryId (from products or `GET /api/Category/categories`), walk
+ *      its `parentId` ancestor chain (root → parent → child, child overrides parent),
+ *      and load `GET /api/Category/categories/{id}/attributes` for each ancestor.
+ *   2. Fallback to `GET /api/Category/{slug}/attributes` if the category hierarchy
+ *      endpoint isn't reachable or returns no assignments.
  */
 export async function fetchCategoryAttributes(
   slug: string,
   signal?: AbortSignal,
+  preferredCategoryId?: number,
 ): Promise<import("./filters/types").CategoryAttributeDefinition[]> {
-  const raw = await apiFetch<unknown>(
-    `${API_BASE_URL}/Category/${encodeURIComponent(slug)}/attributes`,
-    undefined,
-    signal,
-  );
-  const list = Array.isArray(raw)
-    ? raw
-    : ((raw as { attributes?: unknown[] })?.attributes ?? []);
-  return list as import("./filters/types").CategoryAttributeDefinition[];
+  // Primary path: store-panel hierarchical EAV category attributes
+  try {
+    const categories = await fetchAllCategories(signal).catch(() => [] as BackendCategory[]);
+    const matched = findCategoryBySlug(slug, categories, preferredCategoryId);
+    const targetId = matched?.id ?? preferredCategoryId;
+
+    if (targetId && targetId > 0) {
+      const byId = new Map(categories.map((c) => [c.id, c]));
+      const chain: BackendCategory[] = [];
+      let current = byId.get(targetId);
+      const guard = new Set<number>();
+      while (current && !guard.has(current.id)) {
+        guard.add(current.id);
+        chain.unshift(current);
+        current = current.parentId ? byId.get(current.parentId) : undefined;
+      }
+      if (chain.length === 0) {
+        chain.push({ id: targetId, name: slug });
+      }
+
+      const chainResults = await Promise.all(
+        chain.map(async (cat) => {
+          try {
+            const rows = await fetchCategoryAttributeAssignments(cat.id, signal);
+            return { cat, rows: Array.isArray(rows) ? rows : [] };
+          } catch {
+            return { cat, rows: [] as BackendCategoryAttributeAssignment[] };
+          }
+        }),
+      );
+
+      const merged = new Map<string, import("./filters/types").CategoryAttributeDefinition>();
+      for (const { cat, rows } of chainResults) {
+        for (const row of rows) {
+          const inheritedFrom =
+            cat.id === targetId ? undefined : { id: cat.id, name: cat.name };
+          const normalized = normalizeCategoryAttributeRecord(row, inheritedFrom);
+          if (!normalized) continue;
+          const mapKey = String(normalized.attributeDefinitionId ?? normalized.key);
+          merged.set(mapKey, normalized);
+        }
+      }
+
+      if (merged.size > 0) {
+        return Array.from(merged.values()).sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
+        );
+      }
+    }
+  } catch {
+    // Fall through to legacy slug endpoint
+  }
+
+  // Fallback path: legacy `GET /api/Category/{slug}/attributes`
+  try {
+    const raw = await apiFetch<unknown>(
+      `${API_BASE_URL}/Category/${encodeURIComponent(slug)}/attributes`,
+      undefined,
+      signal,
+    );
+    const list = Array.isArray(raw)
+      ? raw
+      : ((raw as { attributes?: unknown[] })?.attributes ?? []);
+    return list
+      .map((item) => normalizeCategoryAttributeRecord(item))
+      .filter(
+        (d): d is import("./filters/types").CategoryAttributeDefinition => Boolean(d),
+      )
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+  } catch {
+    return [];
+  }
 }

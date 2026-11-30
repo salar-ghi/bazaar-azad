@@ -1,5 +1,5 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface Category {
   id: string;
@@ -13,30 +13,33 @@ interface ElectronicsCategoriesProps {
   onCategoryChange: (categoryId: string) => void;
 }
 
-const ElectronicsCategories = ({ categories, activeCategory, onCategoryChange }: ElectronicsCategoriesProps) => {
+const ElectronicsCategories: React.FC<ElectronicsCategoriesProps> = ({
+  categories,
+  activeCategory,
+  onCategoryChange,
+}) => {
   return (
-    <div className="relative">
-      {/* Background Gradient */}
-      <div className="absolute inset-0 bg-gradient-to-l from-slate-100 to-slate-50 dark:from-slate-900/50 dark:to-slate-800/50 rounded-2xl -z-10" />
-      
-      <div className="p-4">
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-600">
-          {categories.map((category) => (
+    <div dir="rtl" className="relative">
+      <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-hide">
+        {categories.map((category) => {
+          const active = activeCategory === category.id;
+          return (
             <button
               key={category.id}
+              type="button"
               onClick={() => onCategoryChange(category.id)}
               className={cn(
-                "flex items-center gap-3 px-5 py-3 rounded-xl font-medium transition-all duration-300 whitespace-nowrap min-w-fit",
-                activeCategory === category.id
-                  ? "bg-gradient-to-l from-slate-900 to-slate-800 dark:from-white dark:to-slate-100 text-white dark:text-slate-900 shadow-lg shadow-slate-900/20 dark:shadow-white/20 scale-105"
-                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-md"
+                "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-[13px] font-bold transition-all duration-200 whitespace-nowrap active:scale-95",
+                active
+                  ? "border-slate-900 bg-slate-900 text-white shadow-sm"
+                  : "border-slate-200/80 bg-white text-slate-700 hover:border-primary/40 hover:text-primary hover:shadow-xs",
               )}
             >
-              <span className="text-xl">{category.icon}</span>
-              <span className="text-sm">{category.name}</span>
+              <span className="text-base leading-none">{category.icon}</span>
+              <span>{category.name}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );
