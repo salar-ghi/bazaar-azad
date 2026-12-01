@@ -12,6 +12,8 @@ import {
   fetchProductDetailById,
   fetchImagesByProductId,
   fetchAttributesByProductId,
+  fetchProductAttributeValues,
+  fetchCategoryAttributes,
   fetchDimensionsByProductId,
   fetchReviewsByProductId,
   fetchStockByProductId,
@@ -31,7 +33,8 @@ import {
   mapApiProduct,
   normalizeProductVariants,
 } from "@/lib/category-mappers";
-import type { Product, ProductVariant } from "@/types/product";
+import { resolveAttributeValuesToSpecs } from "@/lib/filters/engine";
+import type { Product, ProductAttributeValue, ProductVariant } from "@/types/product";
 
 export interface FullProductData {
   product: Product;
@@ -195,13 +198,43 @@ export async function fetchFullProduct(
   const additionalImages = allImages.filter((v) => v !== finalPrimary);
 
 
-  // ---- Specifications (attributes -> label/value map) ---------------------
+  // ---- Specifications (attributes + store-panel typed EAV option labels) ---
   const specifications: Record<string, string> = { ...(mapped.specifications ?? {}) };
   attributes.forEach((a: any) => {
     const label = a?.name || a?.attributeName || a?.key || a?.attributeCode;
     const display = extractAttributeValueDisplay(a);
     if (label && display !== undefined) specifications[String(label)] = display;
   });
+
+  // Resolve store-panel EAV attributeValues (Select/MultiSelect option IDs & units)
+  let resolvedAttributeValues: ProductAttributeValue[] | undefined = mapped.attributeValues;
+  if (!resolvedAttributeValues?.length && needsFallback) {
+    const remoteValues = await safe(
+      fetchProductAttributeValues(productId, signal),
+      [] as ProductAttributeValue[],
+    );
+    if (remoteValues.length) resolvedAttributeValues = remoteValues;
+  }
+
+  const needsOptionLookup = Boolean(
+    resolvedAttributeValues?.some(
+      (av) =>
+        av.attributeOptionId != null ||
+        (av.attributeOptionIds && av.attributeOptionIds.length > 0) ||
+        av.intValue != null ||
+        av.decimalValue != null ||
+        !av.attributeName,
+    ),
+  );
+
+  if (needsOptionLookup && (mapped.categoryId || mapped.category)) {
+    const catDefs = await safe(
+      fetchCategoryAttributes(mapped.category || String(mapped.categoryId ?? ""), signal, mapped.categoryId),
+      [],
+    );
+    const resolvedSpecs = resolveAttributeValuesToSpecs(resolvedAttributeValues, catDefs);
+    Object.assign(specifications, resolvedSpecs);
+  }
 
   // Normalize variants (supports both store-panel structured variants and legacy flat variants)
   const normalizedVariants = normalizeProductVariants(
@@ -236,6 +269,7 @@ export async function fetchFullProduct(
 
     specifications:
       Object.keys(specifications).length > 0 ? specifications : mapped.specifications,
+    attributeValues: resolvedAttributeValues ?? mapped.attributeValues,
     variants: normalizedVariants.length ? normalizedVariants : mapped.variants,
     rating: Number(ratingAvg.toFixed(1)),
     reviewCount: reviews.length || mapped.reviewCount,

@@ -52,8 +52,36 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   tablet: ["tablet", "تبلت", "ipad", "آیپد"],
   headphone: ["headphone", "هدفون", "ایرپاد", "airpod", "earbud", "هندزفری"],
   watch: ["watch", "ساعت", "smartwatch", "مچ‌بند"],
+  smartwatch: ["smartwatch", "ساعت هوشمند", "اپل واچ", "گلکسی واچ", "watch", "مچ‌بند"],
   camera: ["camera", "دوربین"],
   console: ["console", "کنسول", "playstation", "xbox", "گیم"],
+  gaming: ["gaming", "گیمینگ", "کنسول", "playstation", "xbox", "rog"],
+  accessories: ["accessories", "لوازم جانبی", "شارژر", "کیبورد", "ماوس", "کابل", "پاوربانک"],
+  tv: ["tv", "تلویزیون", "oled", "qled", "نمایشگر"],
+  audio: ["audio", "صوتی", "اسپیکر", "ساندبار", "باند"],
+
+  // Beauty & Skincare family
+  beauty: [
+    "beauty",
+    "آرایشی",
+    "بهداشتی",
+    "زیبایی",
+    "پوست",
+    "سرم",
+    "کرم",
+    "رژ",
+    "ضد آفتاب",
+    "آرایش",
+    "cosmetics",
+    "skincare",
+  ],
+  skincare: ["skincare", "مراقبت پوست", "سرم", "کرم", "آبرسان", "ضد آفتاب", "تونر", "ماسک"],
+
+  // Books & Toys
+  books: ["book", "کتاب", "رمان", "لوازم التحریر", "دفتر", "خودکار"],
+  toys: ["toy", "اسباب‌بازی", "اسباب بازی", "لگو", "عروسک", "بازی فکری"],
+  fashion: ["fashion", "مد", "پوشاک", "لباس", "کفش", "کیف"],
+  home: ["home", "خانه", "آشپزخانه", "لوازم خانگی"],
 
   // Coffee family
   coffee: [

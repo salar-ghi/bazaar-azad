@@ -6,6 +6,7 @@ import {
   attributeFacet,
   extractProductCardHighlights,
   mergeCategoryAndVariantDefinitions,
+  resolveAttributeValuesToSpecs,
   toggleCount,
 } from "./engine";
 import { countActive, parseFilterState, serializeFilterState } from "./url";
@@ -308,5 +309,13 @@ describe("store-panel EAV attributes & product variants integration", () => {
     const parsed = parseFilterState(serialized, defs);
     expect(parsed).toEqual(state);
     expect(countActive(parsed)).toBe(8);
+  });
+
+  test("resolves typed EAV option IDs, multi-select options, booleans, and units for product specifications", () => {
+    const specs = resolveAttributeValuesToSpecs(products[0].attributeValues, remoteDefs);
+    expect(specs["نوع نمایشگر"]).toBe("OLED");
+    expect(specs["امکانات"]).toBe("پشتیبانی 5G، NFC، ضد آب IP68");
+    expect(specs["حافظه رم"]).toBe("۸ گیگابایت");
+    expect(specs["شارژ بی‌سیم"]).toBe("بله");
   });
 });

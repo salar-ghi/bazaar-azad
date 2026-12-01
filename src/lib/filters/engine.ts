@@ -628,6 +628,64 @@ export function searchableText(p: Product, defs: CategoryAttributeDefinition[]) 
 }
 
 /**
+ * Resolves store-panel typed `ProductAttributeValue[]` (including Select option IDs,
+ * MultiSelect option ID arrays, Boolean, numeric values with units) into human-readable
+ * label -> display value pairs using the category's `CategoryAttributeDefinition[]`.
+ */
+export function resolveAttributeValuesToSpecs(
+  attributeValues: Product["attributeValues"],
+  defs: CategoryAttributeDefinition[],
+): Record<string, string> {
+  const specs: Record<string, string> = {};
+  if (!attributeValues?.length || !defs.length) return specs;
+
+  for (const av of attributeValues) {
+    const def = defs.find(
+      (d) =>
+        (d.attributeDefinitionId != null &&
+          av.attributeDefinitionId === d.attributeDefinitionId) ||
+        (av.attributeCode && d.key.toLowerCase() === av.attributeCode.toLowerCase()) ||
+        (av.attributeName && d.name.trim() === av.attributeName.trim()),
+    );
+    if (!def) continue;
+
+    const unit = def.unit ? ` ${def.unit}` : "";
+    const optMap = new Map<string, string>();
+    (def.options ?? []).forEach((o) => {
+      const label = o.label || o.value;
+      if (o.id != null) optMap.set(String(o.id), label);
+      optMap.set(String(o.value), label);
+    });
+
+    let rendered: string | undefined;
+    if (av.attributeOptionIds && av.attributeOptionIds.length > 0) {
+      const labels = av.attributeOptionIds
+        .map((id) => optMap.get(String(id)))
+        .filter((v): v is string => Boolean(v));
+      if (labels.length > 0) rendered = labels.join("، ");
+    } else if (av.attributeOptionId != null) {
+      rendered = optMap.get(String(av.attributeOptionId)) ?? av.optionLabel ?? undefined;
+    } else if (av.boolValue != null) {
+      rendered = av.boolValue ? "بله" : "خیر";
+    } else if (av.intValue != null) {
+      rendered = `${av.intValue.toLocaleString("fa-IR")}${unit}`;
+    } else if (av.decimalValue != null) {
+      rendered = `${av.decimalValue.toLocaleString("fa-IR")}${unit}`;
+    } else if (av.dateValue) {
+      rendered = String(av.dateValue).slice(0, 10);
+    } else if (av.stringValue && av.stringValue.trim() !== "") {
+      rendered = `${av.stringValue.trim()}${unit}`;
+    }
+
+    if (rendered) {
+      specs[def.name] = rendered;
+    }
+  }
+
+  return specs;
+}
+
+/**
  * Extracts concise high-signal spec chips to render on enterprise product cards.
  * Uses backend category attribute definitions when present (resolving Select/MultiSelect
  * option IDs to Persian labels) and falls back cleanly to specifications/specs.

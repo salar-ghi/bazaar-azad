@@ -58,6 +58,34 @@ export interface ProductVariant {
   displayOrder?: number;
 }
 
+export type ProductContentBlockType =
+  | "heading"
+  | "subheading"
+  | "paragraph"
+  | "image"
+  | "quote"
+  | "list"
+  | "callout"
+  | "divider";
+
+export interface ProductContentBlock {
+  id?: string;
+  type: ProductContentBlockType;
+  text?: string | null;
+  image?: string | null;
+  imageUrl?: string | null;
+  caption?: string | null;
+  sortOrder?: number;
+}
+
+export type PricingStrategy =
+  | "fifo"
+  | "latest"
+  | "average"
+  | "lifo"
+  | "highest"
+  | "lowest";
+
 export interface Product {
   id: number;
   name: string;
@@ -107,4 +135,8 @@ export interface Product {
   variants?: ProductVariant[];
   /** Product tags */
   tags?: string[];
+  pricingStrategy?: PricingStrategy;
+  hasIntroduction?: boolean;
+  introSummary?: string;
+  contentBlocks?: ProductContentBlock[];
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,14 +24,25 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   const wishlistItems = useWishlistStore((state) => state.items);
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const [quantity, setQuantity] = useState(1);
+  const location = useLocation();
+  const initialLocationVariants = (
+    location.state as { selectedVariants?: Record<string, ProductVariantOption> } | null
+  )?.selectedVariants;
+
   const [selectedVariants, setSelectedVariants] = useState<
     Record<string, ProductVariantOption>
-  >(() => getDefaultVariantSelection(product.variants));
+  >(() => ({
+    ...getDefaultVariantSelection(product.variants),
+    ...(initialLocationVariants ?? {}),
+  }));
 
   useEffect(() => {
-    setSelectedVariants(getDefaultVariantSelection(product.variants));
+    setSelectedVariants({
+      ...getDefaultVariantSelection(product.variants),
+      ...(initialLocationVariants ?? {}),
+    });
     setQuantity(1);
-  }, [product.id, product.variants]);
+  }, [product.id, product.variants, initialLocationVariants]);
 
   const isWishlisted = wishlistItems.some((i) => i.id === product.id);
 

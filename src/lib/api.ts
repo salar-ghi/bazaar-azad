@@ -1,4 +1,5 @@
 import type { BannerDevice, BannerImage } from "./home-banners";
+import type { PricingStrategy, ProductContentBlock } from "@/types/product";
 
 // export const API_BASE_URL = "https://localhost:5000/api";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -104,6 +105,17 @@ export interface ApiProduct {
   attributeValues?: import("@/types/product").ProductAttributeValue[];
   variants?: Array<ApiProductVariant | import("@/types/product").ProductVariant>;
   tags?: string[];
+  pricingStrategy?: PricingStrategy;
+  hasIntroduction?: boolean;
+  introSummary?: string;
+  contentBlocks?: ProductContentBlock[];
+  prices?: Array<{
+    amount?: number;
+    sellingPrice?: number;
+    quantity?: number;
+    soldQuantity?: number;
+    effectiveDate?: string;
+  }>;
 }
 
 export interface ApiProductImage {
@@ -360,7 +372,6 @@ export interface ApiProductDetail extends ApiProduct {
   stockQuantity?: number;
   variants?: Array<ApiProductVariant | import("@/types/product").ProductVariant>;
   unitPrices?: ApiProductUnitPrice[];
-  prices?: Array<{ amount?: number }>;
   supplierName?: string;
   brandName?: string;
   categoryName?: string;
@@ -456,6 +467,17 @@ export function fetchTagsByProductId(productId: number, signal?: AbortSignal) {
 export function fetchUnitPricesByProductId(productId: number, signal?: AbortSignal) {
   return apiFetch<ApiProductUnitPrice[]>(
     `${PRODUCT_API_BASE}/unit-prices/search/product?productId=${productId}`,
+    undefined,
+    signal,
+  );
+}
+
+export function fetchProductContentBlocks(
+  productId: number | string,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ProductContentBlock[]>(
+    `${PRODUCT_API_BASE}/products/${productId}/content-blocks`,
     undefined,
     signal,
   );
@@ -680,6 +702,46 @@ export function fetchAllCategories(signal?: AbortSignal) {
   return apiFetch<BackendCategory[]>(`${API_BASE_URL}/Category/categories`, undefined, signal);
 }
 
+const CATEGORIES_CACHE_TTL_MS = 5 * 60 * 1000;
+let cachedCategories: { data: BackendCategory[]; expiresAt: number } | null = null;
+let inflightCategories: Promise<BackendCategory[]> | null = null;
+
+async function fetchAllCategoriesCached(signal?: AbortSignal): Promise<BackendCategory[]> {
+  if (cachedCategories && Date.now() < cachedCategories.expiresAt) {
+    return cachedCategories.data;
+  }
+  if (!inflightCategories) {
+    inflightCategories = fetchAllCategories(signal)
+      .then((list) => {
+        const safeList = Array.isArray(list) ? list : [];
+        if (safeList.length > 0) {
+          cachedCategories = {
+            data: safeList,
+            expiresAt: Date.now() + CATEGORIES_CACHE_TTL_MS,
+          };
+        }
+        return safeList;
+      })
+      .catch(() => [] as BackendCategory[])
+      .finally(() => {
+        inflightCategories = null;
+      });
+  }
+  return inflightCategories;
+}
+
+/** `GET /api/Product/products/{productId}/attribute-values` — store-panel typed EAV values. */
+export function fetchProductAttributeValues(
+  productId: number,
+  signal?: AbortSignal,
+) {
+  return apiFetch<import("@/types/product").ProductAttributeValue[]>(
+    `${PRODUCT_API_BASE}/products/${productId}/attribute-values`,
+    undefined,
+    signal,
+  );
+}
+
 /** `GET /api/Category/categories/{categoryId}/attributes` — store-panel EAV assignments. */
 export function fetchCategoryAttributeAssignments(
   categoryId: number,
@@ -872,7 +934,7 @@ export async function fetchCategoryAttributes(
 ): Promise<import("./filters/types").CategoryAttributeDefinition[]> {
   // Primary path: store-panel hierarchical EAV category attributes
   try {
-    const categories = await fetchAllCategories(signal).catch(() => [] as BackendCategory[]);
+    const categories = await fetchAllCategoriesCached(signal);
     const matched = findCategoryBySlug(slug, categories, preferredCategoryId);
     const targetId = matched?.id ?? preferredCategoryId;
 

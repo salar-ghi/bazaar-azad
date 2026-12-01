@@ -176,7 +176,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
     return entries.map(([, opt]) => opt.name).join(" / ");
   }, [selectedOptions]);
 
-  const goToProduct = () => navigate(`/product/${product.id}`);
+  const goToProduct = () =>
+    navigate(`/product/${product.id}`, {
+      state:
+        Object.keys(selectedOptions).length > 0
+          ? { selectedVariants: selectedOptions }
+          : undefined,
+    });
   const handlePrefetch = () => prefetchProduct(queryClient, product.id);
 
   const stop = (e: React.MouseEvent) => {
