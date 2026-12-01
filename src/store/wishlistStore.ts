@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Product } from '@/types/product';
+import { trackActivity } from '@/lib/activity';
 
 interface WishlistStore {
   items: Product[];
@@ -39,11 +40,23 @@ export const useWishlistStore = create<WishlistStore>()(
 
       toggleItem: (product: Product) => {
         const { isInWishlist, addItem, removeItem } = get();
-        if (isInWishlist(product.id)) {
+        const removing = isInWishlist(product.id);
+        if (removing) {
           removeItem(product.id);
         } else {
           addItem(product);
         }
+        trackActivity({
+          eventType: 'wishlist_toggle',
+          entityType: 'product',
+          entityId: product.id,
+          value: product.discountPrice ?? product.price,
+          metadata: {
+            action: removing ? 'remove' : 'add',
+            category: product.category,
+            brand: product.brand,
+          },
+        });
       },
 
       clearWishlist: () => set({ items: [] }),

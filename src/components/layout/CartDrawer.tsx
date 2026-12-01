@@ -3,6 +3,7 @@ import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
+import { trackActivity } from '@/lib/activity';
 
 const loadCartDrawerContent = () => import('./CartDrawerContent');
 const CartDrawerContent = lazy(loadCartDrawerContent);
@@ -21,7 +22,15 @@ const CartDrawer = () => {
   const handleOpen = () => {
     setHasOpened(true);
     setOpen(true);
-    void useBasketStore.getState().hydrateBasket();
+    const basketState = useBasketStore.getState();
+    trackActivity({
+      eventType: 'cart_view',
+      entityType: 'cart',
+      value: basketState.getTotalPrice(),
+      quantity: basketState.getItemsCount(),
+      metadata: { surface: 'drawer' },
+    });
+    void basketState.hydrateBasket();
   };
 
   return (

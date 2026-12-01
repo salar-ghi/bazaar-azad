@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ActiveFilterChip } from "@/lib/filters/types";
+import { trackActivity, trackActivityDebounced } from "@/lib/activity";
 
 export const sortOptions = [
   { value: "popularity", label: "محبوب‌ترین" },
@@ -70,6 +71,46 @@ const CategoryShell: React.FC<CategoryShellProps> = ({
 }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const lastSearchRef = useRef("");
+
+  // Debounced search query telemetry (captures zero-result queries for catalog expansion)
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (trimmed.length < 2) {
+      lastSearchRef.current = "";
+      return;
+    }
+    if (trimmed === lastSearchRef.current) return;
+    lastSearchRef.current = trimmed;
+
+    trackActivityDebounced("category-search", 800, {
+      eventType: "search_performed",
+      entityType: "search",
+      quantity: resultCount,
+      metadata: {
+        query: trimmed,
+        resultCount,
+        isZeroResult: resultCount === 0,
+        scope: "category",
+      },
+    });
+  }, [searchTerm, resultCount]);
+
+  const handleSortSelect = (nextSort: string) => {
+    if (nextSort !== sortOption) {
+      trackActivity({
+        eventType: "filter_applied",
+        entityType: "category",
+        quantity: resultCount,
+        metadata: {
+          action: "sort",
+          sort: nextSort,
+          resultCount,
+        },
+      });
+    }
+    setSortOption(nextSort);
+  };
 
   const hasAnyActive = activeFilterCount > 0 || activeChips.length > 0 || Boolean(searchTerm.trim());
 
@@ -219,7 +260,7 @@ const CategoryShell: React.FC<CategoryShellProps> = ({
                     key={option.value}
                     type="button"
                     onClick={() => {
-                      setSortOption(option.value);
+                      handleSortSelect(option.value);
                       setSortOpen(false);
                     }}
                     className={cn(
@@ -337,7 +378,7 @@ const CategoryShell: React.FC<CategoryShellProps> = ({
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => setSortOption(option.value)}
+                    onClick={() => handleSortSelect(option.value)}
                     className={cn(
                       "rounded-xl px-3 py-1.5 text-xs font-semibold transition-all",
                       sortOption === option.value

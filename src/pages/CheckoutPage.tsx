@@ -25,6 +25,7 @@ import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import { submitOrder } from '@/lib/services/orderService';
+import { trackActivity } from '@/lib/activity';
 import { toast } from 'sonner';
 
 const persianDigits = (value: string) =>
@@ -106,6 +107,30 @@ const CheckoutPage = () => {
   useEffect(() => {
     void hydrateBasket(isAuthenticated ? user?.id : null);
   }, [hydrateBasket, isAuthenticated, user?.id]);
+
+  // Track checkout funnel step progression (for drop-off analysis).
+  useEffect(() => {
+    const basketState = useBasketStore.getState();
+    const stepNames: Record<number, string> = {
+      1: 'recipient_address',
+      2: 'shipping_method',
+      3: 'payment_review',
+    };
+    trackActivity({
+      eventType: 'checkout_step',
+      entityType: 'checkout',
+      entityId: String(step),
+      value: basketState.getTotalPrice(),
+      quantity: basketState.getItemsCount(),
+      dedupeKey: `checkout_step:${step}`,
+      metadata: {
+        step,
+        stepName: stepNames[step] ?? String(step),
+        shippingMethod,
+        paymentMethod,
+      },
+    });
+  }, [step, shippingMethod, paymentMethod]);
 
   const savedAddresses = user?.addresses ?? [];
   const defaultSavedAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
@@ -242,12 +267,28 @@ const CheckoutPage = () => {
 
     setSubmitting(true);
     try {
-      await submitOrder({
+      const orderTotal = getTotalPrice() + shippingCost;
+      const itemCount = basketItems.reduce((sum, i) => sum + i.quantity, 0);
+      const createdOrder = await submitOrder({
         userId: user.id,
         items: basketItems,
         shippingAddress,
         paymentMethod,
-        totalPrice: getTotalPrice() + shippingCost,
+        totalPrice: orderTotal,
+      });
+      trackActivity({
+        eventType: 'purchase',
+        entityType: 'order',
+        entityId: createdOrder.id,
+        value: orderTotal,
+        quantity: itemCount,
+        priority: 'critical',
+        metadata: {
+          shippingCost,
+          shippingMethod,
+          paymentMethod,
+          productIds: basketItems.map((i) => i.id).slice(0, 10),
+        },
       });
       await clearBasket();
       toast.success('سفارش شما با موفقیت ثبت شد');

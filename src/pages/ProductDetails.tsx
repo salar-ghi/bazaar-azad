@@ -44,6 +44,7 @@ import {
   useSimilarProducts,
 } from '@/hooks/useProductCatalog';
 import type { Product } from '@/types/product';
+import { trackActivity } from '@/lib/activity';
 
 /**
  * Mounted lazily inside <LazySection> so visiting a product page never
@@ -103,26 +104,55 @@ const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState('description');
   const tabsRef = useRef<HTMLDivElement>(null);
 
+  // Fetch live product from backend (seeded with cached summary via placeholderData for instant paint).
+  const { data: fullData, isLoading } = useProductData(id);
+  const mockProduct = allProducts.find(p => p.id === Number(id));
+  const product = fullData?.product ?? mockProduct;
+
+  const productMetaRef = useRef<{
+    id: number;
+    category: string;
+    hasIntroduction: boolean;
+  } | null>(null);
+  if (product) {
+    productMetaRef.current = {
+      id: product.id,
+      category: product.category,
+      hasIntroduction: Boolean(product.hasIntroduction),
+    };
+  }
+
+  const handleTabChange = (nextTab: string) => {
+    setActiveTab(nextTab);
+    if (product) {
+      trackActivity({
+        eventType: 'product_tab_view',
+        entityType: 'product',
+        entityId: product.id,
+        dedupeKey: `pdp_tab:${product.id}:${nextTab}`,
+        dedupeScope: 'route',
+        metadata: {
+          tab: nextTab,
+          hasIntroduction: Boolean(product.hasIntroduction),
+        },
+      });
+    }
+  };
+
   // "Show all attributes" jumps to the specs tab instead of opening a dialog.
   const goToSpecs = () => {
-    setActiveTab('specs');
+    handleTabChange('specs');
     requestAnimationFrame(() => {
       tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
 
   const goToIntro = () => {
-    setActiveTab('description');
+    handleTabChange('description');
     requestAnimationFrame(() => {
       tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
-
-
-  // Fetch live product from backend (seeded with cached summary via placeholderData for instant paint).
-  const { data: fullData, isLoading } = useProductData(id);
-  const mockProduct = allProducts.find(p => p.id === Number(id));
-  const product = fullData?.product ?? mockProduct;
 
   // Reuse already-cached catalog items (zero network cost) + targeted category peers.
   const cachedCatalog = useCachedCatalogProducts();
@@ -143,6 +173,98 @@ const ProductDetails = () => {
       addToHistory(product);
     }
   }, [product, addToHistory]);
+
+  // Track PDP view once per visit (deduped per route)
+  const viewedProductId = product?.id;
+  useEffect(() => {
+    if (!product || !viewedProductId) return;
+    const effectivePrice =
+      product.discountPrice && product.discountPrice > 0
+        ? product.discountPrice
+        : product.price;
+    const isOutOfStock =
+      product.stockQuantity === 0 ||
+      product.availability === 'out_of_stock' ||
+      product.availability === 'unavailable' ||
+      product.availability === 'discontinued';
+
+    trackActivity({
+      eventType: 'product_view',
+      entityType: 'product',
+      entityId: product.id,
+      value: effectivePrice,
+      dedupeKey: `pdp_view:${product.id}`,
+      dedupeScope: 'route',
+      metadata: {
+        category: product.category,
+        categoryId: product.categoryId,
+        brand: product.brand,
+        originalPrice: product.price,
+        discountPercentage: product.discountPercentage,
+        inStock: !isOutOfStock,
+        stockQuantity: product.stockQuantity,
+        pricingStrategy: product.pricingStrategy,
+        hasIntroduction: Boolean(product.hasIntroduction),
+        variantCount: product.variants?.length ?? 0,
+        rating: product.rating,
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewedProductId]);
+
+  // Passive scroll-depth & dwell-time engagement tracker (zero React state updates)
+  useEffect(() => {
+    if (!viewedProductId) return;
+    const enteredAt = Date.now();
+    let maxScrollPct = 0;
+    let lastCheckedAt = 0;
+    let emitted = false;
+
+    const sampleScroll = () => {
+      const now = Date.now();
+      if (now - lastCheckedAt < 500) return;
+      lastCheckedAt = now;
+      const doc = document.documentElement;
+      const scrollable = Math.max(doc.scrollHeight - window.innerHeight, 1);
+      const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100)));
+      if (pct > maxScrollPct) maxScrollPct = pct;
+    };
+
+    const emitEngagement = () => {
+      if (emitted) return;
+      emitted = true;
+      const dwellMs = Date.now() - enteredAt;
+      if (dwellMs < 1000) return;
+      const scrollBucket =
+        maxScrollPct >= 90 ? 100 : maxScrollPct >= 75 ? 75 : maxScrollPct >= 50 ? 50 : maxScrollPct >= 25 ? 25 : 0;
+      const meta = productMetaRef.current;
+      trackActivity({
+        eventType: 'product_engagement',
+        entityType: 'product',
+        entityId: viewedProductId,
+        value: Math.min(dwellMs, 3_600_000),
+        priority: 'low',
+        metadata: {
+          dwellMs: Math.min(dwellMs, 3_600_000),
+          maxScrollBucket: scrollBucket,
+          category: meta?.category,
+          hasIntroduction: meta?.hasIntroduction,
+        },
+      });
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') emitEngagement();
+    };
+
+    window.addEventListener('scroll', sampleScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('scroll', sampleScroll);
+      document.removeEventListener('visibilitychange', onVisibility);
+      emitEngagement();
+    };
+  }, [viewedProductId]);
 
   // Only show full-page skeleton when neither live nor cached summary is available yet
   if (isLoading && !product) {
@@ -192,9 +314,21 @@ const ProductDetails = () => {
     try {
       if (navigator.share) {
         await navigator.share({ title: product.name, url });
+        trackActivity({
+          eventType: 'product_share',
+          entityType: 'product',
+          entityId: product.id,
+          metadata: { method: 'native', surface: 'pdp' },
+        });
         return;
       }
       await navigator.clipboard.writeText(url);
+      trackActivity({
+        eventType: 'product_share',
+        entityType: 'product',
+        entityId: product.id,
+        metadata: { method: 'clipboard', surface: 'pdp' },
+      });
     } catch {
       /* ignored */
     }
@@ -446,7 +580,7 @@ const ProductDetails = () => {
           
           {/* Product Details Tabs - Pinterest Card Style */}
           <div ref={tabsRef} className="scroll-mt-4 bg-white rounded-3xl shadow-xl ring-1 ring-black/5 overflow-hidden mb-8 border border-gray-200">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full" dir='rtl'>
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full" dir='rtl'>
               <TabsList className="w-full justify-start border-b border-gray-100 bg-gray-50/50 p-2 gap-2 overflow-x-auto flex-nowrap">
                 <TabsTrigger value="description" className="data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-gray-200 rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 gap-2 text-[11px] sm:text-xs">
                   <BookOpen className="h-4 w-4" />

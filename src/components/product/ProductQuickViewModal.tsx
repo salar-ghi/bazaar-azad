@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { toImageSrc } from "@/lib/base64";
 import { useNavigate } from "react-router-dom";
+import { trackActivity } from "@/lib/activity";
 
 interface ProductQuickViewModalProps {
   product: Product | null;
@@ -59,6 +60,31 @@ const ProductQuickViewModal = ({
     setCurrentImageIndex(0);
     setSelectedVariants(getDefaultVariantSelection(product?.variants));
   }, [product]);
+
+  useEffect(() => {
+    if (!isOpen || !product) return;
+    const effectivePrice =
+      product.discountPrice && product.discountPrice > 0
+        ? product.discountPrice
+        : product.price;
+    const inStock =
+      product.stockQuantity !== 0 &&
+      product.availability !== "out_of_stock" &&
+      product.availability !== "unavailable";
+    trackActivity({
+      eventType: "product_quick_view",
+      entityType: "product",
+      entityId: product.id,
+      value: effectivePrice,
+      metadata: {
+        category: product.category,
+        brand: product.brand,
+        inStock,
+        hasIntroduction: Boolean(product.hasIntroduction),
+        variantCount: product.variants?.length ?? 0,
+      },
+    });
+  }, [isOpen, product]);
 
   const images = useMemo(() => {
     if (!product) return [];
@@ -169,8 +195,20 @@ const ProductQuickViewModal = ({
     try {
       if (navigator.share) {
         await navigator.share(shareData);
+        trackActivity({
+          eventType: "product_share",
+          entityType: "product",
+          entityId: product.id,
+          metadata: { method: "native", surface: "quick_view" },
+        });
       } else {
         await navigator.clipboard.writeText(shareData.url);
+        trackActivity({
+          eventType: "product_share",
+          entityType: "product",
+          entityId: product.id,
+          metadata: { method: "clipboard", surface: "quick_view" },
+        });
         toast({
           title: "لینک کپی شد",
           description: "لینک محصول در کلیپ‌بورد کپی شد",
@@ -317,9 +355,21 @@ const ProductQuickViewModal = ({
                   <ProductVariantSelector
                     variants={product.variants}
                     selected={selectedVariants}
-                    onSelect={(name, opt) =>
-                      setSelectedVariants((prev) => ({ ...prev, [name]: opt }))
-                    }
+                    onSelect={(name, opt) => {
+                      setSelectedVariants((prev) => ({ ...prev, [name]: opt }));
+                      trackActivity({
+                        eventType: "product_variant_select",
+                        entityType: "product",
+                        entityId: product.id,
+                        value: opt.priceAdjustment ?? 0,
+                        metadata: {
+                          variantName: name,
+                          optionName: opt.name,
+                          surface: "quick_view",
+                          inStock: opt.isAvailable !== false && opt.stockQuantity !== 0,
+                        },
+                      });
+                    }}
                     compact
                   />
                 </div>

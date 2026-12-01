@@ -16,6 +16,7 @@ import LazySection from '@/components/common/LazySection';
 import { useAllProducts, useCachedCatalogProducts } from '@/hooks/useProductCatalog';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
+import { trackActivity } from '@/lib/activity';
 
 const DeferredBasketSuggestions: React.FC<{ excludeIds: Set<number> }> = ({ excludeIds }) => {
   const cachedCatalog = useCachedCatalogProducts();
@@ -54,6 +55,15 @@ const BasketPage = () => {
   // Always hydrate on BasketPage mount so cached localStorage items reflect live backend PricingStrategy prices.
   useEffect(() => {
     void hydrateBasket(isAuthenticated ? userId : null);
+    const basketState = useBasketStore.getState();
+    trackActivity({
+      eventType: 'cart_view',
+      entityType: 'cart',
+      value: basketState.getTotalPrice(),
+      quantity: basketState.getItemsCount(),
+      dedupeKey: 'cart_view:page',
+      metadata: { surface: 'page' },
+    });
   }, [hydrateBasket, isAuthenticated, userId]);
 
   const basketIds = new Set(basketItems.map((item) => item.id));
@@ -72,6 +82,13 @@ const BasketPage = () => {
       });
       return;
     }
+
+    trackActivity({
+      eventType: 'promo_code_attempt',
+      entityType: 'cart',
+      value: getTotalPrice(),
+      metadata: { codeLength: promoCode.trim().length, applied: true },
+    });
 
     toast({
       title: 'کد تخفیف اعمال شد',

@@ -1,6 +1,7 @@
 
 import { create } from 'zustand';
 import { Product } from '@/types/product';
+import { trackActivity } from '@/lib/activity';
 
 interface CompareStore {
   items: Product[];
@@ -37,14 +38,39 @@ export const useCompareStore = create<CompareStore>((set, get) => ({
     set((state) => ({
       items: [...state.items, product]
     }));
+
+    trackActivity({
+      eventType: 'compare_toggle',
+      entityType: 'product',
+      entityId: product.id,
+      value: product.discountPrice ?? product.price,
+      metadata: {
+        action: 'add',
+        compareCount: state.items.length + 1,
+        category: product.category,
+        brand: product.brand,
+      },
+    });
     
     return true;
   },
   
   removeItem: (productId: number) => {
+    const existing = get().items.find((item) => item.id === productId);
     set((state) => ({
       items: state.items.filter(item => item.id !== productId)
     }));
+    if (existing) {
+      trackActivity({
+        eventType: 'compare_toggle',
+        entityType: 'product',
+        entityId: productId,
+        metadata: {
+          action: 'remove',
+          category: existing.category,
+        },
+      });
+    }
   },
   
   clearItems: () => set({ items: [] }),

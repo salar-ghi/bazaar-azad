@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import RouteFallback from "./components/common/RouteFallback";
+import ActivityTrackerBootstrap from "./components/common/ActivityTrackerBootstrap";
 import { routeLoaders } from "./lib/route-prefetch";
 import { useBannerDevice } from "./hooks/useHomeData";
 import { useBasketStore } from "./store/basketStore";
@@ -89,6 +90,7 @@ const App = () => (
     <Sonner />
     <BrowserRouter>
       <BasketBootstrap />
+      <ActivityTrackerBootstrap />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Index />} />

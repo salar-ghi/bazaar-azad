@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import type { Product } from "@/types/product";
 import { fetchCategoryAttributes } from "@/lib/api";
+import { trackActivityDebounced } from "@/lib/activity";
 import type {
   ActiveFilterChip,
   CategoryAttributeDefinition,
@@ -215,6 +216,56 @@ export function useFacetedFilters(slug: string, products: Product[]) {
     return chips;
   }, [state, defs, facets.price.min, facets.price.max, update]);
 
+  const activeCount = countActive(state);
+
+  // Debounced filter telemetry (captures merchandising demand & zero-result dead-ends)
+  const lastTrackedSigRef = useRef<string>("");
+  useEffect(() => {
+    if (activeCount === 0) {
+      lastTrackedSigRef.current = "";
+      return;
+    }
+    const activeAttrKeys = Object.entries(state.attrs)
+      .filter(([, values]) => Array.isArray(values) && values.length > 0)
+      .map(([k]) => k)
+      .sort();
+    const signature = JSON.stringify({
+      slug,
+      brands: state.brands,
+      inStock: state.inStock,
+      express: state.express,
+      discounted: state.discounted,
+      priceMin: state.priceMin,
+      priceMax: state.priceMax,
+      sellerRating: state.sellerRating,
+      attrs: state.attrs,
+    });
+    if (signature === lastTrackedSigRef.current) return;
+    lastTrackedSigRef.current = signature;
+
+    trackActivityDebounced(`filter:${slug}`, 600, {
+      eventType: "filter_applied",
+      entityType: "category",
+      entityId: slug,
+      quantity: filtered.length,
+      metadata: {
+        categorySlug: slug,
+        activeFilterCount: activeCount,
+        resultCount: filtered.length,
+        isZeroResult: filtered.length === 0,
+        brands: state.brands.join(",") || undefined,
+        inStock: state.inStock,
+        discounted: state.discounted,
+        express: state.express,
+        priceMin: state.priceMin,
+        priceMax: state.priceMax,
+        sellerRating: state.sellerRating,
+        attrKeys: activeAttrKeys.join(",") || undefined,
+        attrCount: activeAttrKeys.length,
+      },
+    });
+  }, [slug, activeCount, state, filtered.length]);
+
   return {
     defs,
     isLoadingDefs,
@@ -224,7 +275,7 @@ export function useFacetedFilters(slug: string, products: Product[]) {
     filtered,
     facets,
     activeChips,
-    activeCount: countActive(state),
+    activeCount,
   };
 }
 

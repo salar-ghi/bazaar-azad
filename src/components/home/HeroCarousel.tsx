@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { safeBannerLink } from '@/lib/home-banners';
+import { trackActivity, useImpression } from '@/lib/activity';
 
 export interface CarouselItem {
   id: number | string;
@@ -41,6 +42,42 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
 
   const count = carouselItems.length;
   const safeIndex = currentIndex < count ? currentIndex : 0;
+  const activeItem = carouselItems[safeIndex];
+
+  const carouselRef = useImpression<HTMLDivElement>(
+    () => {
+      if (!activeItem) return;
+      trackActivity({
+        eventType: 'banner_impression',
+        entityType: 'banner',
+        entityId: activeItem.id,
+        priority: 'low',
+        dedupeKey: `imp:banner:hero:${activeItem.id}`,
+        dedupeScope: 'session',
+        metadata: {
+          slot: 'hero',
+          title: activeItem.title,
+          link: safeBannerLink(activeItem.link) ?? '/',
+          position: safeIndex,
+        },
+      });
+    },
+    { enabled: Boolean(activeItem), key: activeItem?.id },
+  );
+
+  const handleBannerClick = (item: CarouselItem, index: number, safeHref: string) => {
+    trackActivity({
+      eventType: 'banner_click',
+      entityType: 'banner',
+      entityId: item.id,
+      metadata: {
+        slot: 'hero',
+        title: item.title,
+        link: safeHref,
+        position: index,
+      },
+    });
+  };
 
   useEffect(() => {
     if (currentIndex >= count) {
@@ -88,6 +125,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
 
   return (
     <div
+      ref={carouselRef}
       dir="ltr"
       className="relative w-full overflow-hidden rounded-2xl shadow-sm md:shadow-md bg-slate-100"
       onMouseEnter={() => setIsAutoPlaying(false)}
@@ -130,6 +168,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
                   href={safeHref}
                   rel="noopener noreferrer"
                   aria-label={item.title || 'مشاهده بنر'}
+                  onClick={() => handleBannerClick(item, index, safeHref)}
                   className="block w-full h-full"
                 >
                   {slideImage}
@@ -138,6 +177,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
                 <Link
                   to={safeHref}
                   aria-label={item.title || 'مشاهده بنر'}
+                  onClick={() => handleBannerClick(item, index, safeHref)}
                   className="block w-full h-full"
                 >
                   {slideImage}

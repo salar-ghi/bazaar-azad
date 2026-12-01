@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useBasketStore } from "@/store/basketStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { cn } from "@/lib/utils";
+import { trackActivity } from "@/lib/activity";
 
 interface ProductPurchaseBoxProps {
   product: Product;
@@ -114,9 +115,21 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
     try {
       if (navigator.share) {
         await navigator.share({ title: product.name, url });
+        trackActivity({
+          eventType: "product_share",
+          entityType: "product",
+          entityId: product.id,
+          metadata: { method: "native", surface: "pdp_purchase_box" },
+        });
         return;
       }
       await navigator.clipboard.writeText(url);
+      trackActivity({
+        eventType: "product_share",
+        entityType: "product",
+        entityId: product.id,
+        metadata: { method: "clipboard", surface: "pdp_purchase_box" },
+      });
       toast({ title: "لینک محصول کپی شد", description: url });
     } catch {
       /* user cancelled share */
@@ -167,9 +180,21 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               <ProductVariantSelector
                 variants={product.variants}
                 selected={selectedVariants}
-                onSelect={(name, opt) =>
-                  setSelectedVariants((prev) => ({ ...prev, [name]: opt }))
-                }
+                onSelect={(name, opt) => {
+                  setSelectedVariants((prev) => ({ ...prev, [name]: opt }));
+                  trackActivity({
+                    eventType: "product_variant_select",
+                    entityType: "product",
+                    entityId: product.id,
+                    value: opt.priceAdjustment ?? 0,
+                    metadata: {
+                      variantName: name,
+                      optionName: opt.name,
+                      surface: "pdp",
+                      inStock: opt.isAvailable !== false && opt.stockQuantity !== 0,
+                    },
+                  });
+                }}
                 compact
               />
             </>

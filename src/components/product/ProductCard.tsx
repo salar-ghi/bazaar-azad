@@ -24,6 +24,7 @@ import { toImageSrc } from "@/lib/base64";
 import { prefetchProduct } from "@/lib/route-prefetch";
 import { resolveColorHex } from "@/lib/category-mappers";
 import { extractProductCardHighlights } from "@/lib/filters/engine";
+import { trackActivity, useImpression } from "@/lib/activity";
 
 interface ProductCardProps {
   product: Product;
@@ -179,13 +180,53 @@ const ProductCard: React.FC<ProductCardProps> = ({
     return entries.map(([, opt]) => opt.name).join(" / ");
   }, [selectedOptions]);
 
-  const goToProduct = () =>
+  const cardRef = useImpression<HTMLElement>(
+    () => {
+      trackActivity({
+        eventType: "product_impression",
+        entityType: "product",
+        entityId: product.id,
+        value: finalPrice,
+        priority: "low",
+        dedupeKey: `imp:product:${product.id}`,
+        dedupeScope: "route",
+        metadata: {
+          category: product.category,
+          brand: product.brand,
+          hasDiscount: isDiscount,
+          discountPercentage: computedDiscountPct,
+          inStock: !isOutOfStock,
+          mode,
+          hasIntroduction: Boolean(product.hasIntroduction),
+        },
+      });
+    },
+    { key: product.id },
+  );
+
+  const goToProduct = () => {
+    trackActivity({
+      eventType: "product_click",
+      entityType: "product",
+      entityId: product.id,
+      value: finalPrice,
+      metadata: {
+        category: product.category,
+        brand: product.brand,
+        hasDiscount: isDiscount,
+        discountPercentage: computedDiscountPct,
+        inStock: !isOutOfStock,
+        mode,
+        selectedVariants: selectedVariantSummary || undefined,
+      },
+    });
     navigate(`/product/${product.id}`, {
       state:
         Object.keys(selectedOptions).length > 0
           ? { selectedVariants: selectedOptions }
           : undefined,
     });
+  };
   const handlePrefetch = () => prefetchProduct(queryClient, product.id);
 
   const stop = (e: React.MouseEvent) => {
@@ -201,6 +242,18 @@ const ProductCard: React.FC<ProductCardProps> = ({
     stop(e);
     const key = typeof v === "string" ? v : v.name;
     setSelectedOptions((prev) => ({ ...prev, [key]: opt }));
+    trackActivity({
+      eventType: "product_variant_select",
+      entityType: "product",
+      entityId: product.id,
+      value: opt.priceAdjustment ?? 0,
+      metadata: {
+        variantName: key,
+        optionName: opt.name,
+        surface: "card",
+        inStock: opt.isAvailable !== false && opt.stockQuantity !== 0,
+      },
+    });
   };
 
   const handleAddToBasket = async (e: React.MouseEvent) => {
@@ -278,6 +331,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
+      ref={cardRef}
       dir="rtl"
       itemScope
       itemType="https://schema.org/Product"
