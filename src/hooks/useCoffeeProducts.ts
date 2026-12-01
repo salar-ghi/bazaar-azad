@@ -11,7 +11,8 @@ export function useCoffeeProducts() {
   return useQuery<CategoryPageData>({
     queryKey: ["coffee-products"],
     queryFn: ({ signal }) => fetchCoffeeProducts(signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
@@ -22,7 +23,8 @@ export function useCoffeeSubCategory(sub?: string) {
     queryKey: ["coffee-subcategory", sub],
     enabled: Boolean(sub),
     queryFn: ({ signal }) => fetchCoffeeSubCategory(sub!, signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }

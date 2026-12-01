@@ -344,8 +344,63 @@ export function fetchCategoryData(slug: string, signal?: AbortSignal) {
 
 // ---------- Product ----------------------------------------------------------
 
+export type ServerProductSort = "price_asc" | "price_desc" | "newest" | "popular" | "rating";
+
+export interface ProductQueryParams {
+  categorySlug?: string;
+  categoryId?: number;
+  page?: number;
+  pageSize?: number;
+  sort?: ServerProductSort;
+}
+
+export interface PaginatedProductsResponse {
+  items: ApiProduct[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
 export function fetchAllProducts(signal?: AbortSignal) {
   return apiFetch<ApiProduct[]>(`${PRODUCT_API_BASE}/products`, undefined, signal);
+}
+
+/**
+ * Server-side filtered/sorted/paginated product query:
+ * `GET /api/Product/products?categorySlug=...&page=1&pageSize=24&sort=price_asc|price_desc`
+ * Uses each product's PricingStrategy on the backend and normalizes both
+ * paginated `{ items, totalCount, page, pageSize }` and plain array payloads.
+ */
+export async function fetchProductsPage(
+  params: ProductQueryParams,
+  signal?: AbortSignal,
+): Promise<PaginatedProductsResponse> {
+  const qs = new URLSearchParams();
+  if (params.categorySlug) qs.set("categorySlug", params.categorySlug);
+  if (params.categoryId) qs.set("categoryId", String(params.categoryId));
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params.sort) qs.set("sort", params.sort);
+
+  const query = qs.toString();
+  const url = query ? `${PRODUCT_API_BASE}/products?${query}` : `${PRODUCT_API_BASE}/products`;
+  const raw = await apiFetch<ApiProduct[] | Partial<PaginatedProductsResponse>>(url, undefined, signal);
+
+  if (Array.isArray(raw)) {
+    return {
+      items: raw,
+      totalCount: raw.length,
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? raw.length,
+    };
+  }
+  const items = Array.isArray(raw?.items) ? raw.items : [];
+  return {
+    items,
+    totalCount: typeof raw?.totalCount === "number" ? raw.totalCount : items.length,
+    page: typeof raw?.page === "number" ? raw.page : (params.page ?? 1),
+    pageSize: typeof raw?.pageSize === "number" ? raw.pageSize : (params.pageSize ?? items.length),
+  };
 }
 
 export function fetchProductById(id: number | string, signal?: AbortSignal) {

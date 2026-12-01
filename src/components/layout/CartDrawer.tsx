@@ -21,6 +21,7 @@ const CartDrawer = () => {
   const handleOpen = () => {
     setHasOpened(true);
     setOpen(true);
+    void useBasketStore.getState().hydrateBasket();
   };
 
   return (

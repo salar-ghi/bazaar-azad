@@ -15,7 +15,8 @@ export function usePerfumeProducts() {
   return useQuery<CategoryPageData>({
     queryKey: ["perfume-products"],
     queryFn: ({ signal }) => fetchPerfumeProducts(signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
@@ -26,7 +27,8 @@ export function usePerfumeSubCategory(sub?: string) {
     queryKey: ["perfume-subcategory", sub],
     enabled: Boolean(sub),
     queryFn: ({ signal }) => fetchPerfumeSubCategory(sub!, signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
@@ -36,7 +38,8 @@ export function useSportsProducts() {
   return useQuery<CategoryPageData>({
     queryKey: ["sports-products"],
     queryFn: ({ signal }) => fetchSportsProducts(signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
@@ -47,7 +50,8 @@ export function useSportsSubCategory(sub?: string) {
     queryKey: ["sports-subcategory", sub],
     enabled: Boolean(sub),
     queryFn: ({ signal }) => fetchSportsSubCategory(sub!, signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }

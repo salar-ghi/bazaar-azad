@@ -12,9 +12,11 @@
 import {
   fetchCategoryData,
   fetchAllProducts,
+  fetchProductsPage,
   searchProductsByCategory,
   type ApiProduct,
   type CategoryApiResponse,
+  type ProductQueryParams,
 } from "@/lib/api";
 import { mapApiProduct } from "@/lib/category-mappers";
 import type { Product } from "@/types/product";
@@ -175,7 +177,7 @@ async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
 
 // Short-lived in-flight & TTL cache for full-catalog fallback so concurrent or
 // chained sub-category lookups never download `/api/Product/products` twice.
-const CATALOG_CACHE_TTL_MS = 60 * 1000;
+const CATALOG_CACHE_TTL_MS = 20 * 1000;
 let cachedCatalog: { data: Product[]; expiresAt: number } | null = null;
 let inflightCatalog: Promise<Product[]> | null = null;
 
@@ -257,4 +259,29 @@ export async function fetchSubCategoryProducts(
     return own.products;
   }
   return products;
+}
+
+export interface CategoryProductsPageResult {
+  products: Product[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * Delegates category sorting (`price_asc` / `price_desc`) and pagination
+ * directly to `GET /api/Product/products?categorySlug=...&page=...&pageSize=...&sort=...`
+ * so ordering uses each product's backend PricingStrategy.
+ */
+export async function fetchCategoryProductsPage(
+  params: ProductQueryParams,
+  signal?: AbortSignal,
+): Promise<CategoryProductsPageResult> {
+  const res = await fetchProductsPage(params, signal);
+  return {
+    products: res.items.map((p) => mapApiProduct(p)),
+    totalCount: res.totalCount,
+    page: res.page,
+    pageSize: res.pageSize,
+  };
 }

@@ -48,8 +48,9 @@ export function useHomeData(explicitDevice?: BannerDevice) {
   return useQuery<HomeApiResponse>({
     queryKey: ["home-data", device],
     queryFn: ({ signal }) => fetchHomeData(device, signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
     gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: true,
     placeholderData: keepPreviousData,
     retry: 1,
   });

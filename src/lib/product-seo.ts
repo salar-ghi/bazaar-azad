@@ -38,8 +38,9 @@ export function buildProductDescription(product: Product): string {
     product.rating && product.rating > 0
       ? ` امتیاز ${product.rating.toFixed(1)} از ۵.`
       : '';
-  const short = product.description
-    ? product.description.replace(/\s+/g, ' ').slice(0, 90).trim()
+  const rawIntro = product.introSummary || product.description;
+  const short = rawIntro
+    ? rawIntro.replace(/\s+/g, ' ').slice(0, 90).trim()
     : `خرید ${product.name} با ضمانت اصالت و ارسال سریع در bazarAzad.`;
   const base = `${short} ${brand}دسته ${cat}. ${priceLine}${rating}`.trim();
   return base.slice(0, 160);

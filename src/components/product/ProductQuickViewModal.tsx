@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   GitCompare,
@@ -292,10 +293,22 @@ const ProductQuickViewModal = ({
                 {product.name}
               </h2>
 
-              {product.description && (
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
-                  {product.description}
-                </p>
+              {(product.introSummary || product.description) && (
+                <div className="space-y-1.5">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
+                    {product.introSummary || product.description}
+                  </p>
+                  {product.hasIntroduction && (
+                    <button
+                      type="button"
+                      onClick={handleViewDetails}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      مشاهده معرفی کامل
+                    </button>
+                  )}
+                </div>
               )}
 
               {/* Interactive Product Variants */}

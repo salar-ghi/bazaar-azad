@@ -76,6 +76,6 @@ export function prefetchProduct(
   void queryClient.prefetchQuery({
     queryKey: ["product-full", idKey],
     queryFn: ({ signal }) => fetchFullProduct(productId, signal),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
   });
 }

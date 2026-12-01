@@ -18,6 +18,7 @@ import Footer from '@/components/layout/Footer';
 import ProductCarousel from '@/components/home/ProductCarousel';
 import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
+import { ProductIntroductionRenderer } from '@/components/product/ProductIntroductionRenderer';
 import ProductImageSection from '@/components/product/ProductImageSection';
 import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
@@ -105,6 +106,13 @@ const ProductDetails = () => {
   // "Show all attributes" jumps to the specs tab instead of opening a dialog.
   const goToSpecs = () => {
     setActiveTab('specs');
+    requestAnimationFrame(() => {
+      tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const goToIntro = () => {
+    setActiveTab('description');
     requestAnimationFrame(() => {
       tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -373,11 +381,24 @@ const ProductDetails = () => {
                     </button>
                   )}
 
-                  {/* Short description */}
-                  {product.description && (
-                    <p className="text-[11px] sm:text-xs text-gray-600 leading-relaxed line-clamp-4 border-t border-gray-100 pt-3.5">
-                      {product.description}
-                    </p>
+                  {/* Short description / intro summary */}
+                  {(product.introSummary || product.description) && (
+                    <div className="border-t border-gray-100 pt-3.5 space-y-2">
+                      <p className="text-[11px] sm:text-xs text-gray-600 leading-relaxed line-clamp-4">
+                        {product.introSummary || product.description}
+                      </p>
+                      {product.hasIntroduction && (
+                        <button
+                          type="button"
+                          onClick={goToIntro}
+                          className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-primary hover:underline"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          مشاهده معرفی کامل
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   )}
 
                 </div>
@@ -444,13 +465,10 @@ const ProductDetails = () => {
               {/* Description Tab — fully backend driven */}
               <TabsContent value="description" className="p-4 md:p-8">
                 <div className="space-y-6" dir="rtl">
-                  {product.description ? (
-                    <p className="text-gray-700 leading-loose whitespace-pre-line text-xs sm:text-sm">
-                      {product.description}
-                    </p>
-                  ) : (
-                    <p className="text-gray-500 text-xs sm:text-sm">توضیحاتی برای این محصول ثبت نشده است.</p>
-                  )}
+                  <ProductIntroductionRenderer
+                    blocks={product.contentBlocks}
+                    description={product.description}
+                  />
 
                   {(product.features?.length ?? 0) > 0 && (
                     <div className="rounded-2xl border border-gray-200 shadow-sm bg-white p-4 sm:p-5">

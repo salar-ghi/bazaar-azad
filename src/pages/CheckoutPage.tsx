@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -94,11 +94,18 @@ const CheckoutPage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const basketItems = useBasketStore((state) => state.items);
+  const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
   const updateQuantity = useBasketStore((state) => state.updateQuantity);
   const removeItem = useBasketStore((state) => state.removeItem);
   const clearBasket = useBasketStore((state) => state.clearBasket);
   const user = useUserStore((state) => state.user);
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const addSavedAddress = useUserStore((state) => state.addAddress);
+
+  // Sync basket with backend on mount so cached items always use the latest PricingStrategy prices before checkout.
+  useEffect(() => {
+    void hydrateBasket(isAuthenticated ? user?.id : null);
+  }, [hydrateBasket, isAuthenticated, user?.id]);
 
   const savedAddresses = user?.addresses ?? [];
   const defaultSavedAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];

@@ -2,6 +2,7 @@ import React, { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  BookOpen,
   Check,
   Eye,
   GitCompare,
@@ -169,6 +170,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const showNewBadge = isNewProduct(product) && !product.badge;
   const hasRating = typeof product.rating === "number" && product.rating > 0;
   const secondaryImage = product.additionalImages?.[0];
+  const cardIntro =
+    product.introSummary || (isCatalog ? product.description : undefined);
 
   const selectedVariantSummary = useMemo(() => {
     const entries = Object.entries(selectedOptions);
@@ -458,6 +461,26 @@ const ProductCard: React.FC<ProductCardProps> = ({
         >
           {product.name}
         </h3>
+
+        {/* Subtle Intro Excerpt + Full Intro Indicator */}
+        {cardIntro && (
+          <p
+            className={cn(
+              "mt-1 text-slate-500 leading-relaxed",
+              isCatalog
+                ? "line-clamp-2 text-[10.5px] sm:text-[11px]"
+                : "line-clamp-1 text-[10px]",
+            )}
+          >
+            {cardIntro}
+          </p>
+        )}
+        {isCatalog && product.hasIntroduction && (
+          <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-md bg-primary/[0.07] px-1.5 py-0.5 text-[9.5px] font-bold text-primary">
+            <BookOpen className="h-2.5 w-2.5" />
+            معرفی کامل
+          </span>
+        )}
 
         {/* Interactive Variants Strip (Color Swatches + Size/Capacity Chips) */}
         {(colorSwatches.length > 0 || (isCatalog && chipOptions.length > 0)) && (

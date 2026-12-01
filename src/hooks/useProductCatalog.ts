@@ -22,7 +22,8 @@ export function useAllProducts(enabled = true) {
       const res = await fetchAllProducts(signal);
       return (res ?? []).map((p: ApiProduct) => mapApiProduct(p));
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }
@@ -86,7 +87,8 @@ export function useSimilarProducts(
         .filter((p: ApiProduct) => p.id !== excludeId)
         .map((p: ApiProduct) => mapApiProduct(p));
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 }

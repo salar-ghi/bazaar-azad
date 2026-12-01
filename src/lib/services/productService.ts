@@ -19,6 +19,7 @@ import {
   fetchStockByProductId,
   fetchVariantsByProductId,
   fetchUnitPricesByProductId,
+  fetchProductContentBlocks,
   type ApiProductImage,
   type ApiProductAttribute,
   type ApiProductReview,
@@ -31,10 +32,16 @@ import { toImageSrc } from "@/lib/base64";
 import {
   extractAttributeValueDisplay,
   mapApiProduct,
+  normalizeContentBlocks,
   normalizeProductVariants,
 } from "@/lib/category-mappers";
 import { resolveAttributeValuesToSpecs } from "@/lib/filters/engine";
-import type { Product, ProductAttributeValue, ProductVariant } from "@/types/product";
+import type {
+  Product,
+  ProductAttributeValue,
+  ProductContentBlock,
+  ProductVariant,
+} from "@/types/product";
 
 export interface FullProductData {
   product: Product;
@@ -113,6 +120,7 @@ export async function fetchFullProduct(
     dimensionsRaw,
     variants,
     unitPrices,
+    contentBlocksRaw,
   ] = await Promise.all([
     !needsFallback || detailImages.length
       ? Promise.resolve(detailImages)
@@ -160,6 +168,9 @@ export async function fetchFullProduct(
           [] as ApiProductUnitPrice[],
         )
       : Promise.resolve([] as ApiProductUnitPrice[]),
+    needsFallback && !((apiProduct as any)?.contentBlocks?.length)
+      ? safe(fetchProductContentBlocks(productId, signal), [] as ProductContentBlock[])
+      : Promise.resolve([] as ProductContentBlock[]),
   ]);
 
 
@@ -262,6 +273,16 @@ export async function fetchFullProduct(
 
   const stock = firstOrNull(stockRaw);
 
+  const fallbackBlocks = normalizeContentBlocks(contentBlocksRaw);
+  const contentBlocks = mapped.contentBlocks?.length
+    ? mapped.contentBlocks
+    : fallbackBlocks.length
+    ? fallbackBlocks
+    : undefined;
+  const hasIntroduction = Boolean(mapped.hasIntroduction || contentBlocks?.length);
+  const introSummary =
+    mapped.introSummary || contentBlocks?.find((b) => b.text)?.text?.slice(0, 160);
+
   const product: Product = {
     ...mapped,
     image: finalPrimary || mapped.image,
@@ -271,6 +292,9 @@ export async function fetchFullProduct(
       Object.keys(specifications).length > 0 ? specifications : mapped.specifications,
     attributeValues: resolvedAttributeValues ?? mapped.attributeValues,
     variants: normalizedVariants.length ? normalizedVariants : mapped.variants,
+    contentBlocks,
+    hasIntroduction,
+    introSummary: introSummary || undefined,
     rating: Number(ratingAvg.toFixed(1)),
     reviewCount: reviews.length || mapped.reviewCount,
     stockQuantity:

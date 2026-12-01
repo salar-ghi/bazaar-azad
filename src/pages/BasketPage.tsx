@@ -16,7 +16,6 @@ import LazySection from '@/components/common/LazySection';
 import { useAllProducts, useCachedCatalogProducts } from '@/hooks/useProductCatalog';
 import { useToast } from '@/hooks/use-toast';
 import { toImageSrc } from '@/lib/base64';
-import { getBasketOwnerId } from '@/lib/services/basketService';
 
 const DeferredBasketSuggestions: React.FC<{ excludeIds: Set<number> }> = ({ excludeIds }) => {
   const cachedCatalog = useCachedCatalogProducts();
@@ -45,7 +44,6 @@ const BasketPage = () => {
 
   const basketItems = useBasketStore(state => state.items);
   const isLoading = useBasketStore(state => state.isLoading);
-  const ownerId = useBasketStore(state => state.ownerId);
   const hydrateBasket = useBasketStore(state => state.hydrateBasket);
   const updateQuantity = useBasketStore(state => state.updateQuantity);
   const removeItem = useBasketStore(state => state.removeItem);
@@ -53,13 +51,10 @@ const BasketPage = () => {
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
   const userId = useUserStore(state => state.user?.id);
 
-  // Avoid redundant network round-trip when App bootstrap already synced this owner's basket.
+  // Always hydrate on BasketPage mount so cached localStorage items reflect live backend PricingStrategy prices.
   useEffect(() => {
-    const targetOwner = getBasketOwnerId(isAuthenticated ? userId : null);
-    if (ownerId !== targetOwner) {
-      void hydrateBasket(isAuthenticated ? userId : null);
-    }
-  }, [hydrateBasket, isAuthenticated, userId, ownerId]);
+    void hydrateBasket(isAuthenticated ? userId : null);
+  }, [hydrateBasket, isAuthenticated, userId]);
 
   const basketIds = new Set(basketItems.map((item) => item.id));
 

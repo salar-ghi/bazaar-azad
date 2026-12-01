@@ -12,8 +12,11 @@ import type {
   ApiCategory,
 } from "@/lib/api";
 import type {
+  PricingStrategy,
   Product,
   ProductAttributeValue,
+  ProductContentBlock,
+  ProductContentBlockType,
   ProductVariant,
   ProductVariantOption,
   ProductVariantType,
@@ -239,6 +242,69 @@ export function extractAttributeValueDisplay(a: any): string | undefined {
   return undefined;
 }
 
+export function normalizeContentBlocks(raw: unknown): ProductContentBlock[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  return raw
+    .map((b: any, idx: number): ProductContentBlock | null => {
+      if (!b || typeof b !== "object") return null;
+      const type = String(b.type ?? "paragraph").trim().toLowerCase() as ProductContentBlockType;
+      const text = typeof b.text === "string" ? b.text.trim() : undefined;
+      const rawImg = b.image ?? b.imageUrl;
+      const image = rawImg ? toImageSrc(String(rawImg), "image/webp", "") : undefined;
+      const caption = typeof b.caption === "string" ? b.caption.trim() : undefined;
+      if (type !== "divider" && !text && !image) return null;
+      return {
+        id: b.id ? String(b.id) : `block-${idx}`,
+        type,
+        text: text || undefined,
+        image: image || undefined,
+        caption: caption || undefined,
+        sortOrder: typeof b.sortOrder === "number" ? b.sortOrder : idx,
+      };
+    })
+    .filter((b): b is ProductContentBlock => b !== null)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+}
+
+function resolveFallbackPrice(
+  strategy: string | undefined,
+  prices?: Array<{
+    amount?: number;
+    sellingPrice?: number;
+    quantity?: number;
+    soldQuantity?: number;
+    effectiveDate?: string;
+  }>,
+): number {
+  if (!Array.isArray(prices) || prices.length === 0) return 0;
+  const normalized = prices
+    .map((b, i) => ({
+      amount: Number(b.amount ?? b.sellingPrice ?? 0),
+      remaining: Math.max(Number(b.quantity ?? 0) - Number(b.soldQuantity ?? 0), 0),
+      ts: b.effectiveDate ? Date.parse(b.effectiveDate) || 0 : i,
+    }))
+    .filter((b) => b.amount > 0);
+  if (!normalized.length) return 0;
+  const available = normalized.filter((b) => b.remaining > 0);
+  const pool = available.length ? available : normalized;
+  switch ((strategy ?? "fifo").toLowerCase()) {
+    case "latest":
+    case "lifo":
+      return [...pool].sort((a, b) => b.ts - a.ts)[0].amount;
+    case "highest":
+      return Math.max(...pool.map((b) => b.amount));
+    case "lowest":
+      return Math.min(...pool.map((b) => b.amount));
+    case "average": {
+      const totalQty = pool.reduce((s, b) => s + (b.remaining || 1), 0);
+      const weighted = pool.reduce((s, b) => s + b.amount * (b.remaining || 1), 0);
+      return totalQty > 0 ? Math.round(weighted / totalQty) : pool[0].amount;
+    }
+    default: // fifo
+      return [...pool].sort((a, b) => a.ts - b.ts)[0].amount;
+  }
+}
+
 export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
   // Backend responses vary:
   //   - legacy: imageBase64 / imageUrl / additionalImages*
@@ -264,12 +330,11 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
   const image = gallery[0] ?? toImageSrc(undefined);
   const additionalImages = gallery.slice(1);
 
-  // Price: prefer explicit `price`, then first entry of backend `prices[]`.
-  const priceArr = (p as any).prices as Array<{ amount?: number }> | undefined;
+  // Price: prefer explicit `price`, then strategy-aware resolution from backend `prices[]`.
   const price =
     typeof p.price === "number" && p.price > 0
       ? p.price
-      : Number(priceArr?.[0]?.amount ?? 0);
+      : resolveFallbackPrice(p.pricingStrategy, (p as any).prices);
 
   const originalPrice =
     typeof p.originalPrice === "number" && p.originalPrice > price
@@ -352,6 +417,11 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     (p as any).stockQuantity ?? (p as any).stock?.quantity ?? undefined;
 
   const variants = normalizeProductVariants((p as any).variants);
+  const contentBlocks = normalizeContentBlocks((p as any).contentBlocks);
+  const introSummary =
+    (p as any).introSummary || contentBlocks.find((b) => b.text)?.text?.slice(0, 160);
+  const hasIntroduction = Boolean((p as any).hasIntroduction || contentBlocks.length > 0);
+  const pricingStrategy = (p as any).pricingStrategy as PricingStrategy | undefined;
 
   const isFastDelivery = Boolean(
     p.isFastDelivery ?? (p as any).isExpressDelivery ?? (p as any).fastDelivery,
@@ -394,6 +464,10 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     availability: (p as any).availability,
     isFastDelivery: isFastDelivery || undefined,
     sellerRating,
+    pricingStrategy,
+    hasIntroduction,
+    introSummary: introSummary || undefined,
+    contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
   };
 };
 

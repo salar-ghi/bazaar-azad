@@ -53,15 +53,28 @@ function pickProductImage(item: ApiBasketItem & Record<string, any>): string {
 
 export function mapApiBasketItem(item: ApiBasketItem & Record<string, any>): BasketItem {
   const product: Record<string, any> = (item.product ?? {}) as Record<string, any>;
-  const unitPrice = Number(item.unitPrice ?? item.price ?? product.discountPrice ?? product.price ?? 0);
-  const price = Number(product.price ?? item.price ?? item.unitPrice ?? unitPrice);
+  const unitPrice = Number(
+    item.unitPrice ?? item.price ?? product.discountPrice ?? product.price ?? 0,
+  );
+  const rawProductPrice = Number(product.price ?? 0);
+  // Trust backend strategy-resolved unitPrice when item.product.price is absent (or lower).
+  const price =
+    rawProductPrice > 0 && rawProductPrice >= unitPrice ? rawProductPrice : unitPrice;
+  const discountPrice =
+    typeof product.discountPrice === 'number' &&
+    product.discountPrice > 0 &&
+    product.discountPrice < price
+      ? product.discountPrice
+      : unitPrice > 0 && unitPrice < price
+      ? unitPrice
+      : undefined;
 
   return {
     id: Number(item.productId ?? product.id),
     basketItemId: item.id == null ? undefined : Number(item.id),
     name: String(item.productName ?? item.name ?? product.name ?? ''),
     price,
-    discountPrice: product.discountPrice ?? (unitPrice && unitPrice !== price ? unitPrice : undefined),
+    discountPrice,
     image: pickProductImage(item),
     rating: Number(product.rating ?? 0),
     reviewCount: product.reviewCount,
