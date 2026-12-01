@@ -249,4 +249,67 @@ describe("activity tracking SDK", () => {
       expect(size).toBeLessThanOrEqual(maxBytes);
     }
   });
+
+  test("caps low-priority impressions per route and suppresses them on constrained networks without affecting purchases", async () => {
+    const sent = [];
+    const tracker = createActivityTracker({
+      batchSize: 50,
+      flushIntervalMs: 60_000,
+      maxLowPriorityPerRoute: 3,
+      isDisabled: () => false,
+      isLowPrioritySuppressed: () => false,
+      transport: async (payload) => {
+        sent.push(payload);
+        return { ok: true, status: 202, retryable: false };
+      },
+    });
+
+    tracker.trackPageView("/category/electronics");
+    for (let i = 1; i <= 10; i++) {
+      tracker.track({
+        eventType: "product_impression",
+        entityType: "product",
+        entityId: i,
+        dedupeKey: `imp:product:${i}`,
+      });
+    }
+    // Critical purchase must never be capped
+    tracker.track({
+      eventType: "purchase",
+      entityType: "order",
+      entityId: 777,
+      value: 250000,
+    });
+    await tracker.flush();
+
+    const impressions = sent[0].events.filter((e) => e.eventType === "product_impression");
+    expect(impressions.length).toBe(3);
+    expect(sent[0].events.some((e) => e.eventType === "purchase" && e.entityId === "777")).toBe(true);
+
+    // Navigating to a new route resets the per-route impression cap
+    sent.length = 0;
+    tracker.trackPageView("/category/perfume");
+    tracker.track({ eventType: "product_impression", entityType: "product", entityId: 99 });
+    await tracker.flush();
+    expect(sent[0].events.filter((e) => e.eventType === "product_impression").length).toBe(1);
+
+    // Constrained network suppresses low-priority impressions while preserving normal/critical events
+    const slowSent = [];
+    const slowTracker = createActivityTracker({
+      batchSize: 50,
+      flushIntervalMs: 60_000,
+      isDisabled: () => false,
+      isLowPrioritySuppressed: () => true,
+      transport: async (payload) => {
+        slowSent.push(payload);
+        return { ok: true, status: 202, retryable: false };
+      },
+    });
+    slowTracker.track({ eventType: "product_impression", entityType: "product", entityId: 1 });
+    slowTracker.track({ eventType: "add_to_cart", entityType: "product", entityId: 1, value: 100 });
+    await slowTracker.flush();
+
+    expect(slowSent[0].events.some((e) => e.eventType === "product_impression")).toBe(false);
+    expect(slowSent[0].events.some((e) => e.eventType === "add_to_cart")).toBe(true);
+  });
 });

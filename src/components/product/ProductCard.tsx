@@ -192,12 +192,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
         dedupeScope: "route",
         metadata: {
           category: product.category,
-          brand: product.brand,
           hasDiscount: isDiscount,
-          discountPercentage: computedDiscountPct,
           inStock: !isOutOfStock,
           mode,
-          hasIntroduction: Boolean(product.hasIntroduction),
         },
       });
     },

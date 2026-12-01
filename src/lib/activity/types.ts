@@ -31,8 +31,10 @@ export type ActivityEventType =
   | "remove_from_cart"
   | "cart_view"
   | "checkout_step"
+  | "checkout_friction"
   | "promo_code_attempt"
   | "purchase"
+  | "web_vitals"
   | "user_identify";
 
 export type ActivityEntityType =
@@ -43,6 +45,7 @@ export type ActivityEntityType =
   | "search"
   | "cart"
   | "checkout"
+  | "performance"
   | "user";
 
 export type ActivityPriority = "low" | "normal" | "critical";

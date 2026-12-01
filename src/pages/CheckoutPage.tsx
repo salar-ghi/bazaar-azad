@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -108,6 +108,9 @@ const CheckoutPage = () => {
     void hydrateBasket(isAuthenticated ? user?.id : null);
   }, [hydrateBasket, isAuthenticated, user?.id]);
 
+  const checkoutChoicesRef = useRef({ shippingMethod, paymentMethod });
+  checkoutChoicesRef.current = { shippingMethod, paymentMethod };
+
   // Track checkout funnel step progression (for drop-off analysis).
   useEffect(() => {
     const basketState = useBasketStore.getState();
@@ -126,11 +129,11 @@ const CheckoutPage = () => {
       metadata: {
         step,
         stepName: stepNames[step] ?? String(step),
-        shippingMethod,
-        paymentMethod,
+        shippingMethod: checkoutChoicesRef.current.shippingMethod,
+        paymentMethod: checkoutChoicesRef.current.paymentMethod,
       },
     });
-  }, [step, shippingMethod, paymentMethod]);
+  }, [step]);
 
   const savedAddresses = user?.addresses ?? [];
   const defaultSavedAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
@@ -218,6 +221,16 @@ const CheckoutPage = () => {
       if (!ok) {
         const firstInvalid = stepFields.find((f) => form.getFieldState(f).invalid);
         if (firstInvalid) form.setFocus(firstInvalid);
+        trackActivity({
+          eventType: 'checkout_friction',
+          entityType: 'checkout',
+          entityId: '1',
+          metadata: {
+            stage: 'validation',
+            step: 1,
+            invalidField: firstInvalid ?? 'unknown',
+          },
+        });
         toast.error('لطفاً خطاهای فرم را برطرف کنید', {
           description: 'فیلدهای قرمز را کامل و صحیح پر کنید.',
         });
@@ -294,6 +307,19 @@ const CheckoutPage = () => {
       toast.success('سفارش شما با موفقیت ثبت شد');
       navigate('/order-complete');
     } catch (error) {
+      trackActivity({
+        eventType: 'checkout_friction',
+        entityType: 'checkout',
+        entityId: '3',
+        value: getTotalPrice() + shippingCost,
+        metadata: {
+          stage: 'submit',
+          step: 3,
+          shippingMethod,
+          paymentMethod,
+          itemCount: basketItems.length,
+        },
+      });
       toast.error('خطا در ثبت سفارش', {
         description: error instanceof Error ? error.message : 'امکان ثبت سفارش وجود ندارد.',
       });

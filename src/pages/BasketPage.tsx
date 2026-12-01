@@ -54,16 +54,23 @@ const BasketPage = () => {
 
   // Always hydrate on BasketPage mount so cached localStorage items reflect live backend PricingStrategy prices.
   useEffect(() => {
-    void hydrateBasket(isAuthenticated ? userId : null);
-    const basketState = useBasketStore.getState();
-    trackActivity({
-      eventType: 'cart_view',
-      entityType: 'cart',
-      value: basketState.getTotalPrice(),
-      quantity: basketState.getItemsCount(),
-      dedupeKey: 'cart_view:page',
-      metadata: { surface: 'page' },
-    });
+    let active = true;
+    void (async () => {
+      await hydrateBasket(isAuthenticated ? userId : null);
+      if (!active) return;
+      const basketState = useBasketStore.getState();
+      trackActivity({
+        eventType: 'cart_view',
+        entityType: 'cart',
+        value: basketState.getTotalPrice(),
+        quantity: basketState.getItemsCount(),
+        dedupeKey: 'cart_view:page',
+        metadata: { surface: 'page' },
+      });
+    })();
+    return () => {
+      active = false;
+    };
   }, [hydrateBasket, isAuthenticated, userId]);
 
   const basketIds = new Set(basketItems.map((item) => item.id));
@@ -234,7 +241,21 @@ const BasketPage = () => {
                     </Button>
                   </div>
 
-                  <Link to={isAuthenticated ? '/checkout' : '/auth/login?redirect=/checkout'}>
+                  <Link
+                    to={isAuthenticated ? '/checkout' : '/auth/login?redirect=/checkout'}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        trackActivity({
+                          eventType: 'checkout_step',
+                          entityType: 'checkout',
+                          entityId: '0',
+                          value: getTotalPrice(),
+                          quantity: basketItems.reduce((sum, i) => sum + i.quantity, 0),
+                          metadata: { step: 0, stepName: 'auth_gate', requiresLogin: true },
+                        });
+                      }
+                    }}
+                  >
                     <Button className="w-full h-9 text-xs">ادامه فرآیند خرید</Button>
                   </Link>
 

@@ -35,6 +35,19 @@ export function isAutomatedBot(): boolean {
   return BOT_UA_RE.test(ua);
 }
 
+/** Detects Data-Saver or 2G links so low-priority impressions never compete with critical assets. */
+export function isConstrainedNetwork(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (
+    navigator as {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  return conn.effectiveType === "slow-2g" || conn.effectiveType === "2g";
+}
+
 export function getAnonymousId(): string {
   if (typeof window === "undefined") return memoryAnonId ?? (memoryAnonId = `anon-${generateUuid()}`);
   try {

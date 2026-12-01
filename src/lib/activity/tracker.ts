@@ -4,6 +4,7 @@ import {
   getOrRotateSession,
   getSessionContext,
   isAutomatedBot,
+  isConstrainedNetwork,
   sanitizeMetadata,
 } from "./session";
 import { sendActivityBatch } from "./transport";
@@ -28,6 +29,8 @@ export interface ActivityTrackerConfig {
   flushIntervalMs?: number;
   /** Hard upper bound on in-memory ring buffer so memory never grows unbounded. */
   maxQueueSize?: number;
+  /** Max low-priority impression events recorded per route visit (protects backend write volume). */
+  maxLowPriorityPerRoute?: number;
   /** Consecutive failures before tripping the circuit breaker. */
   circuitFailureThreshold?: number;
   /** Cooldown (ms) when circuit trips on transient errors. */
@@ -39,12 +42,14 @@ export interface ActivityTrackerConfig {
   getCurrentPath?: () => string;
   now?: () => number;
   isDisabled?: () => boolean;
+  isLowPrioritySuppressed?: () => boolean;
 }
 
 const CRITICAL_EVENTS = new Set<ActivityEventType>([
   "purchase",
   "add_to_cart",
   "checkout_step",
+  "checkout_friction",
   "user_identify",
   "session_start",
 ]);
@@ -52,6 +57,8 @@ const CRITICAL_EVENTS = new Set<ActivityEventType>([
 const LOW_PRIORITY_EVENTS = new Set<ActivityEventType>([
   "product_impression",
   "banner_impression",
+  "product_engagement",
+  "web_vitals",
 ]);
 
 function defaultPriority(eventType: ActivityEventType): ActivityPriority {
@@ -62,16 +69,17 @@ function defaultPriority(eventType: ActivityEventType): ActivityPriority {
 
 function scheduleIdle(fn: () => void): void {
   if (typeof window !== "undefined" && typeof (window as any).requestIdleCallback === "function") {
-    (window as any).requestIdleCallback(fn, { timeout: 2000 });
+    (window as any).requestIdleCallback(fn, { timeout: 4000 });
   } else {
     setTimeout(fn, 0);
   }
 }
 
 export function createActivityTracker(config: ActivityTrackerConfig = {}) {
-  const batchSize = config.batchSize ?? 15;
-  const flushIntervalMs = config.flushIntervalMs ?? 10_000;
+  const batchSize = config.batchSize ?? 25;
+  const flushIntervalMs = config.flushIntervalMs ?? 15_000;
   const maxQueueSize = config.maxQueueSize ?? 100;
+  const maxLowPriorityPerRoute = config.maxLowPriorityPerRoute ?? 36;
   const circuitFailureThreshold = config.circuitFailureThreshold ?? 3;
   const circuitCooldownMs = config.circuitCooldownMs ?? 120_000;
   const missingEndpointCooldownMs = config.missingEndpointCooldownMs ?? 300_000;
@@ -82,6 +90,7 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
     (() => (typeof window !== "undefined" ? window.location.pathname : activePath || "/"));
   const now = config.now ?? (() => Date.now());
   const isDisabled = config.isDisabled ?? isAutomatedBot;
+  const isLowPrioritySuppressed = config.isLowPrioritySuppressed ?? isConstrainedNetwork;
 
   let queue: QueuedItem[] = [];
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -89,6 +98,7 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
   let consecutiveFailures = 0;
   let circuitOpenUntil = 0;
   let started = false;
+  let routeLowPriorityCount = 0;
 
   const routeDedupe = new Set<string>();
   const sessionDedupe = new Set<string>();
@@ -204,6 +214,18 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
     try {
       if (isDisabled()) return;
 
+      const resolvedPriority = input.priority ?? defaultPriority(input.eventType);
+      if (resolvedPriority === "low") {
+        // Respect Data-Saver / 2G connections and cap per-route impression flood
+        if (isLowPrioritySuppressed()) return;
+        if (
+          (input.eventType === "product_impression" || input.eventType === "banner_impression") &&
+          routeLowPriorityCount >= maxLowPriorityPerRoute
+        ) {
+          return;
+        }
+      }
+
       if (input.dedupeKey) {
         const set = input.dedupeScope === "session" ? sessionDedupe : routeDedupe;
         if (set.has(input.dedupeKey)) return;
@@ -211,9 +233,13 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
         set.add(input.dedupeKey);
       }
 
+      if (input.eventType === "product_impression" || input.eventType === "banner_impression") {
+        routeLowPriorityCount++;
+      }
+
       const path = input.path ?? getCurrentPath();
       ensureSessionStarted(path);
-      enqueueInternal({ ...input, path });
+      enqueueInternal({ ...input, priority: resolvedPriority, path });
     } catch {
       // Never allow telemetry errors to affect user interactions
     }
@@ -268,8 +294,9 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
         }
       }
 
-      // Reset route-scoped dedup keys so revisiting a route tracks fresh impressions
+      // Reset route-scoped dedup keys and impression budget so revisiting a route tracks cleanly
       routeDedupe.clear();
+      routeLowPriorityCount = 0;
       activePath = path;
       activePathEnteredAt = ts;
 

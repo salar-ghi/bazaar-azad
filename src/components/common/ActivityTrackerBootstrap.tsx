@@ -3,9 +3,11 @@ import { useLocation } from "react-router-dom";
 import { useUserStore } from "@/store/userStore";
 import {
   identifyUser,
+  observeLandingVitals,
   registerActivityUserResolver,
   startActivityTracker,
   stopActivityTracker,
+  trackActivity,
   trackPageView,
 } from "@/lib/activity";
 
@@ -46,7 +48,28 @@ const ActivityTrackerBootstrap = () => {
         : null;
     });
     startActivityTracker();
-    return () => stopActivityTracker();
+    const stopVitals = observeLandingVitals((report) => {
+      trackActivity({
+        eventType: "web_vitals",
+        entityType: "performance",
+        value: report.lcpMs ?? report.domInteractiveMs ?? report.ttfbMs,
+        priority: "low",
+        dedupeKey: "web_vitals:landing",
+        dedupeScope: "session",
+        metadata: {
+          ttfbMs: report.ttfbMs,
+          domInteractiveMs: report.domInteractiveMs,
+          loadMs: report.loadMs,
+          lcpMs: report.lcpMs,
+          cls: report.cls,
+          effectiveType: report.effectiveType,
+        },
+      });
+    });
+    return () => {
+      stopVitals();
+      stopActivityTracker();
+    };
   }, []);
 
   useEffect(() => {

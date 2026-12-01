@@ -17,8 +17,11 @@ export {
   getOrRotateSession,
   getSessionContext,
   isAutomatedBot,
+  isConstrainedNetwork,
   sanitizeMetadata,
 } from "./session";
+export { observeLandingVitals } from "./vitals";
+export type { LandingVitalsReport } from "./vitals";
 export { chunkPayloadByBytes, MAX_BATCH_BYTES, sendActivityBatch } from "./transport";
 export type {
   ActivityBatchPayload,
