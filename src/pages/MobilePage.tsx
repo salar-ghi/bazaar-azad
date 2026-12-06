@@ -19,7 +19,7 @@ import FacetSidebar from "@/components/filters/FacetSidebar";
 import ElectronicsCategories from "@/components/electronics/ElectronicsCategories";
 import ElectronicsProductGrid from "@/components/electronics/ElectronicsProductGrid";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
-import { electronicsProducts, mobileCategories } from "@/data/electronics-data";
+import { mobileCategories } from "@/data/electronics-data";
 import { useSubCategoryProducts } from "@/hooks/useCategoryProducts";
 import { useFacetedFilters } from "@/hooks/useFacetedFilters";
 import { filterAndSortProducts } from "@/lib/filters/sort";
@@ -36,8 +36,7 @@ const MobilePage = () => {
 
   const mobileProducts = useMemo(() => {
     if (isLoading) return [];
-    if (apiProducts && apiProducts.length) return apiProducts;
-    return electronicsProducts.filter((product) => product.category === "mobile");
+    return apiProducts ?? [];
   }, [apiProducts, isLoading]);
 
   const brandScoped = useMemo(() => {

@@ -11,7 +11,6 @@ import ProductCard from "@/components/product/ProductCard";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { featuredProducts } from "@/data/mock-data";
 import { buildItemListJsonLd, buildListingKeywords } from "@/lib/product-seo";
 import { categorySeo } from "@/lib/seo-config";
 import { useCategoryProducts } from "@/hooks/useCategoryProducts";
@@ -86,11 +85,8 @@ const CategoryPage = () => {
 
   const baseProducts = useMemo(() => {
     if (isLoading) return [];
-    if (apiData?.products && apiData.products.length > 0) return apiData.products;
-    return featuredProducts.filter(
-      (p) => p.category.toLowerCase() === category.toLowerCase(),
-    );
-  }, [apiData, category, isLoading]);
+    return apiData?.products ?? [];
+  }, [apiData, isLoading]);
 
   // Dynamic store-panel EAV category attributes + product variants for ANY category route
   const facets = useFacetedFilters(category, baseProducts);

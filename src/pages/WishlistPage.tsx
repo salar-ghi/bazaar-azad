@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart, ShoppingCart, Share2, Trash2, ArrowRight, Star } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -9,53 +10,116 @@ import { Button } from '@/components/ui/button';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
-import { featuredProducts } from '@/data/mock-data';
-import { electronicsProducts } from '@/data/electronics-data';
-import { booksProducts } from '@/data/books-data';
-import { toysProducts } from '@/data/toys-data';
+import { fetchProductDetailById, type HomeApiResponse } from '@/lib/api';
+import { mapApiProduct } from '@/lib/category-mappers';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
+import type { CategoryPageData } from '@/lib/services/categoryService';
+import type { FullProductData } from '@/lib/services/productService';
 import WishlistShareModal from '@/components/wishlist/WishlistShareModal';
 import { Product } from '@/types/product';
 import { toImageSrc } from '@/lib/base64';
 
-// Combine all products for lookup
-const allProducts = [...featuredProducts, ...electronicsProducts, ...booksProducts, ...toysProducts];
-
 const WishlistPage = () => {
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const [isShareModalOpen, setIsShareModalOpen] = React.useState(false);
-  const { items, removeItem, clearWishlist, addItem: addToWishlist } = useWishlistStore();
+  const { items: rawItems, removeItem, clearWishlist, addItem: addToWishlist } = useWishlistStore();
+  const items = useMemo(() => filterOutMockProducts(rawItems), [rawItems]);
   const { addItem: addToBasket } = useBasketStore();
   const { toast } = useToast();
 
-  // Check for shared wishlist via URL params
-  const sharedIds = searchParams.get('ids');
-  const sharedProducts = useMemo(() => {
-    if (!sharedIds) return null;
-    const ids = sharedIds.split(',').map(Number);
-    return ids.map(id => allProducts.find(p => p.id === id)).filter(Boolean) as Product[];
-  }, [sharedIds]);
+  // Check for shared wishlist via URL params and resolve live API products
+  const sharedIdsParam = searchParams.get('ids');
+  const sharedIds = useMemo(() => {
+    if (!sharedIdsParam) return null;
+    const parsed = sharedIdsParam
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    return Array.from(new Set(parsed));
+  }, [sharedIdsParam]);
 
-  const displayItems = sharedProducts || items;
-  const isSharedWishlist = !!sharedProducts;
+  const { data: sharedProducts } = useQuery<Product[]>({
+    queryKey: ['shared-wishlist', sharedIds?.join(',') ?? ''],
+    enabled: Boolean(sharedIds && sharedIds.length > 0),
+    staleTime: 5 * 60 * 1000,
+    queryFn: async ({ signal }) => {
+      if (!sharedIds?.length) return [];
+      const cachedById = new Map<number, Product>();
+      for (const p of queryClient.getQueryData<Product[]>(['products-all']) ?? []) {
+        cachedById.set(p.id, p);
+      }
+      for (const [, home] of queryClient.getQueriesData<HomeApiResponse>({ queryKey: ['home-data'] })) {
+        for (const c of home?.productCarousels ?? []) {
+          for (const raw of c.products ?? []) {
+            if (!cachedById.has(raw.id)) cachedById.set(raw.id, mapApiProduct(raw));
+          }
+        }
+      }
+      for (const prefix of [['category-products'], ['perfume-products'], ['coffee-products'], ['sports-products']]) {
+        for (const [, data] of queryClient.getQueriesData<CategoryPageData>({ queryKey: prefix })) {
+          for (const p of data?.products ?? []) {
+            if (!cachedById.has(p.id)) cachedById.set(p.id, p);
+          }
+        }
+      }
+      const results = await Promise.all(
+        sharedIds.map(async (id) => {
+          const full = queryClient.getQueryData<FullProductData>(['product-full', String(id)]);
+          if (full?.product) return full.product;
+          const cached = cachedById.get(id);
+          if (cached) return cached;
+          try {
+            return mapApiProduct((await fetchProductDetailById(id, signal)) as any);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      return filterOutMockProducts(results.filter((p): p is Product => Boolean(p)));
+    },
+  });
+
+  const isSharedWishlist = Boolean(sharedIdsParam);
+  const displayItems = isSharedWishlist ? (sharedProducts ?? []) : items;
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('fa-IR').format(price);
   };
 
-  const handleAddToCart = (product: Product) => {
-    addToBasket(product);
-    toast({
-      title: "به سبد اضافه شد",
-      description: product.name,
-    });
+  const handleAddToCart = async (product: Product) => {
+    if (isMockProduct(product)) return;
+    try {
+      await addToBasket(product);
+      toast({
+        title: "به سبد اضافه شد",
+        description: product.name,
+      });
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleAddAllToCart = () => {
-    displayItems.forEach(item => addToBasket(item));
-    toast({
-      title: "همه به سبد اضافه شدند",
-      description: `${displayItems.length} محصول به سبد خرید اضافه شد`,
-    });
+  const handleAddAllToCart = async () => {
+    const validItems = filterOutMockProducts(displayItems);
+    const results = await Promise.allSettled(validItems.map((item) => addToBasket(item)));
+    const addedCount = results.filter((r) => r.status === 'fulfilled').length;
+    if (addedCount > 0) {
+      toast({
+        title: "همه به سبد اضافه شدند",
+        description: `${addedCount} محصول به سبد خرید اضافه شد`,
+      });
+    } else {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleRemoveItem = (productId: number) => {
@@ -67,7 +131,7 @@ const WishlistPage = () => {
   };
 
   const handleAddSharedToWishlist = () => {
-    if (sharedProducts) {
+    if (sharedProducts && sharedProducts.length > 0) {
       sharedProducts.forEach(product => addToWishlist(product));
       toast({
         title: "اضافه شد",

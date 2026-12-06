@@ -11,14 +11,18 @@
  */
 import {
   fetchCategoryData,
+  fetchAllCategoriesCached,
   fetchAllProducts,
   fetchProductsPage,
+  findCategoryBySlug,
   searchProductsByCategory,
   type ApiProduct,
+  type BackendCategory,
   type CategoryApiResponse,
   type ProductQueryParams,
 } from "@/lib/api";
 import { mapApiProduct } from "@/lib/category-mappers";
+import { filterOutMockProducts } from "@/lib/mock-guard";
 import type { Product } from "@/types/product";
 
 export interface CategoryPageData {
@@ -144,6 +148,20 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   cycling: ["bike", "دوچرخه", "cycling", "رکاب"],
   outdoor: ["کوهنوردی", "outdoor", "کمپینگ", "طبیعت‌گردی", "چادر"],
   supplements: ["مکمل", "پروتئین", "supplement", "ویتامین"],
+
+  // Supermarket & Vegetables
+  supermarket: [
+    "supermarket",
+    "grocery",
+    "سوپرمارکت",
+    "خواربار",
+    "مواد غذایی",
+    "لبنیات",
+    "شیر",
+    "ماست",
+    "پنیر",
+  ],
+  vegetables: ["vegetables", "fruit", "میوه", "سبزیجات", "سبزی", "تره‌بار"],
 };
 
 function matches(product: Product, keywords: string[]): boolean {
@@ -188,7 +206,7 @@ async function getMappedCatalogCached(signal?: AbortSignal): Promise<Product[]> 
   if (!inflightCatalog) {
     inflightCatalog = safe(fetchAllProducts(signal), [] as ApiProduct[])
       .then((all) => {
-        const mapped = (all ?? []).map((p) => mapApiProduct(p));
+        const mapped = filterOutMockProducts((all ?? []).map((p) => mapApiProduct(p)));
         if (mapped.length > 0) {
           cachedCatalog = { data: mapped, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
         }
@@ -201,9 +219,27 @@ async function getMappedCatalogCached(signal?: AbortSignal): Promise<Product[]> 
   return inflightCatalog;
 }
 
+function collectCategoryTreeIds(
+  rootId: number,
+  categories: BackendCategory[],
+): Set<number> {
+  const ids = new Set<number>([rootId]);
+  const queue = [rootId];
+  while (queue.length > 0) {
+    const parentId = queue.shift()!;
+    for (const cat of categories) {
+      if (cat.parentId === parentId && !ids.has(cat.id)) {
+        ids.add(cat.id);
+        queue.push(cat.id);
+      }
+    }
+  }
+  return ids;
+}
+
 /**
  * Loads all products for a category page, trying the dedicated category
- * endpoint first and falling back to the cached catalog filtered by slug.
+ * endpoint first and falling back to the cached catalog filtered strictly by slug/hierarchy.
  */
 export async function fetchCategoryProducts(
   slug: string,
@@ -214,20 +250,37 @@ export async function fetchCategoryProducts(
     undefined as unknown as CategoryApiResponse,
   );
 
-  const fromCategory = (raw?.products ?? []).map((p: ApiProduct) =>
-    mapApiProduct(p),
+  const fromCategory = filterOutMockProducts(
+    (raw?.products ?? []).map((p: ApiProduct) => mapApiProduct(p)),
   );
   if (fromCategory.length) return { products: fromCategory, raw };
 
   // Carousels on the category payload may also hold products.
-  const fromCarousels = (raw?.carousels ?? []).flatMap((c) =>
-    (c.products ?? []).map((p) => mapApiProduct(p)),
+  const fromCarousels = filterOutMockProducts(
+    (raw?.carousels ?? []).flatMap((c) =>
+      (c.products ?? []).map((p) => mapApiProduct(p)),
+    ),
   );
   if (fromCarousels.length) return { products: fromCarousels, raw };
 
+  const normalizedSlug = decodeURIComponent(slug || "").trim().toLowerCase();
   const mapped = await getMappedCatalogCached(signal);
-  const filtered = filterProductsBySlug(mapped, slug);
-  return { products: filtered.length ? filtered : mapped, raw };
+  if (!normalizedSlug || normalizedSlug === "all") {
+    return { products: mapped, raw };
+  }
+
+  const categories = await fetchAllCategoriesCached(signal);
+  const matchedCategory = findCategoryBySlug(normalizedSlug, categories);
+  if (matchedCategory) {
+    const allowedIds = collectCategoryTreeIds(matchedCategory.id, categories);
+    const byCategoryId = mapped.filter(
+      (p) => p.categoryId != null && allowedIds.has(p.categoryId),
+    );
+    if (byCategoryId.length) return { products: byCategoryId, raw };
+  }
+
+  const filtered = filterProductsBySlug(mapped, normalizedSlug);
+  return { products: filtered, raw };
 }
 
 /** Loads products of a backend category id (used for sub-categories). */
@@ -239,7 +292,7 @@ export async function fetchProductsByCategoryId(
     searchProductsByCategory(categoryId, signal),
     [] as ApiProduct[],
   );
-  return (res ?? []).map((p) => mapApiProduct(p));
+  return filterOutMockProducts((res ?? []).map((p) => mapApiProduct(p)));
 }
 
 /** Loads a sub-category (e.g. `mobile` under `electronics`). */
@@ -253,12 +306,11 @@ export async function fetchSubCategoryProducts(
   if (scoped.length) return scoped;
 
   // If the parent had its own dedicated payload, try the sub-category endpoint.
-  // If we already fell back to the full catalog, avoid re-fetching the catalog.
   if (raw?.products?.length || raw?.carousels?.length) {
     const own = await fetchCategoryProducts(subSlug, signal);
     return own.products;
   }
-  return products;
+  return [];
 }
 
 export interface CategoryProductsPageResult {

@@ -163,29 +163,9 @@ interface BannerSectionProps {
   items?: ApiBannerItem[];
 }
 
-const defaultBanners: ApiBannerItem[] = [
-  {
-    id: 'electronics',
-    title: 'تخفیف ویژه محصولات دیجیتال',
-    description: 'تا ۵۰٪ تخفیف روی موبایل و لپ‌تاپ‌های برتر',
-    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800&auto=format&fit=crop',
-    link: '/category/electronics',
-    backgroundColor: 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90',
-  },
-  {
-    id: 'perfume',
-    title: 'کالکشن عطر و مراقبت پوست',
-    description: 'برندهای اصل عطر و محصولات تخصصی مراقبت پوست',
-    imageUrl: 'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=800&auto=format&fit=crop',
-    link: '/category/perfume',
-    position: 'left',
-    backgroundColor: 'bg-gradient-to-r from-rose-500/90 to-pink-500/90',
-  },
-];
-
 const BannerSection: React.FC<BannerSectionProps> = ({ items }) => {
-  const data = items && items.length > 0 ? items : defaultBanners;
-  const [first, second, third] = [data[0], data[1], data[2]];
+  if (!items || items.length === 0) return null;
+  const [first, second, third] = [items[0], items[1], items[2]];
 
   return (
     <section className="py-8">

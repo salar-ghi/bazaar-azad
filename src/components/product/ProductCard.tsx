@@ -25,6 +25,7 @@ import { prefetchProduct } from "@/lib/route-prefetch";
 import { resolveColorHex } from "@/lib/category-mappers";
 import { extractProductCardHighlights } from "@/lib/filters/engine";
 import { trackActivity, useImpression } from "@/lib/activity";
+import { isMockProduct } from "@/lib/mock-guard";
 
 interface ProductCardProps {
   product: Product;
@@ -180,8 +181,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
     return entries.map(([, opt]) => opt.name).join(" / ");
   }, [selectedOptions]);
 
+  const isBlockedMock = isMockProduct(product);
+
   const cardRef = useImpression<HTMLElement>(
     () => {
+      if (isBlockedMock) return;
       trackActivity({
         eventType: "product_impression",
         entityType: "product",
@@ -202,6 +206,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   );
 
   const goToProduct = () => {
+    if (isBlockedMock) return;
     trackActivity({
       eventType: "product_click",
       entityType: "product",
@@ -224,7 +229,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
           : undefined,
     });
   };
-  const handlePrefetch = () => prefetchProduct(queryClient, product.id);
+  const handlePrefetch = () => {
+    if (isBlockedMock) return;
+    prefetchProduct(queryClient, product.id);
+  };
 
   const stop = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -255,7 +263,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleAddToBasket = async (e: React.MouseEvent) => {
     stop(e);
-    if (isOutOfStock) return;
+    if (isOutOfStock || isBlockedMock) return;
     try {
       const productToAdd: Product =
         variantAdjustment !== 0
@@ -285,6 +293,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     stop(e);
+    if (isBlockedMock) return;
     if (onToggleFavorite) {
       onToggleFavorite(product);
       return;
@@ -298,6 +307,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleToggleCompare = (e: React.MouseEvent) => {
     stop(e);
+    if (isBlockedMock) return;
     if (isInCompareStore) {
       removeFromCompare(product.id);
       toast({
@@ -323,8 +333,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleQuickViewClick = (e: React.MouseEvent) => {
     stop(e);
+    if (isBlockedMock) return;
     onQuickView?.(product);
   };
+
+  if (isBlockedMock) return null;
 
   return (
     <article

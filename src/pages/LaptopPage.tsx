@@ -19,7 +19,7 @@ import FacetSidebar from "@/components/filters/FacetSidebar";
 import ElectronicsCategories from "@/components/electronics/ElectronicsCategories";
 import ElectronicsProductGrid from "@/components/electronics/ElectronicsProductGrid";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
-import { electronicsProducts, laptopCategories } from "@/data/electronics-data";
+import { laptopCategories } from "@/data/electronics-data";
 import { useSubCategoryProducts } from "@/hooks/useCategoryProducts";
 import { useFacetedFilters } from "@/hooks/useFacetedFilters";
 import { filterAndSortProducts } from "@/lib/filters/sort";
@@ -44,8 +44,7 @@ const LaptopPage = () => {
 
   const laptopProducts = useMemo(() => {
     if (isLoading) return [];
-    if (apiProducts && apiProducts.length) return apiProducts;
-    return electronicsProducts.filter((product) => product.category === "laptop");
+    return apiProducts ?? [];
   }, [apiProducts, isLoading]);
 
   const useCaseScoped = useMemo(() => {

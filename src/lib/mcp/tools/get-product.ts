@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { featuredProducts } from "../../../data/mock-data";
+import { fetchMcpJson, type McpProductSummary } from "../api-client";
 
 export default defineTool({
   name: "get_product",
@@ -11,11 +11,16 @@ export default defineTool({
     id: z.number().int().describe("Product id"),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: ({ id }) => {
-    const product = featuredProducts.find((p) => p.id === id);
+  handler: async ({ id }) => {
+    const product = await fetchMcpJson<McpProductSummary>(`/Product/products/${id}`);
     if (!product) {
       return {
-        content: [{ type: "text", text: `No product found with id ${id}` }],
+        content: [
+          {
+            type: "text",
+            text: `No live product found with id ${id} (server offline or product does not exist).`,
+          },
+        ],
         isError: true,
       };
     }

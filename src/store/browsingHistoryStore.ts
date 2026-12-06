@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Product } from '@/types/product';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
 interface BrowsingHistoryStore {
   viewedProducts: Product[];
@@ -17,6 +18,7 @@ export const useBrowsingHistoryStore = create<BrowsingHistoryStore>()(
       viewedProducts: [],
 
       addToHistory: (product: Product) => {
+        if (isMockProduct(product)) return;
         set((state) => {
           // Remove if already exists to move it to front
           const filtered = state.viewedProducts.filter((p) => p.id !== product.id);
@@ -34,6 +36,14 @@ export const useBrowsingHistoryStore = create<BrowsingHistoryStore>()(
     }),
     {
       name: 'browsing-history-storage',
+      merge: (persistedState, currentState) => {
+        const incoming = (persistedState ?? {}) as Partial<BrowsingHistoryStore>;
+        return {
+          ...currentState,
+          ...incoming,
+          viewedProducts: filterOutMockProducts(incoming.viewedProducts ?? currentState.viewedProducts),
+        };
+      },
     }
   )
 );

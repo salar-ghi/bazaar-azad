@@ -7,7 +7,9 @@ import { useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';import { toImageSrc } from '@/lib/base64';
+import { Button } from '@/components/ui/button';
+import { toImageSrc } from '@/lib/base64';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
 
 interface ToysProductGridProps {
@@ -19,19 +21,29 @@ const ToysProductGrid: React.FC<ToysProductGridProps> = ({ products }) => {
   const { addItem: addToCompare, isInCompare, items: compareItems } = useCompareStore();
   const { toast } = useToast();
 
-  const handleAddToCart = (e: React.MouseEvent, product: Product) => {
+  const handleAddToCart = async (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
     e.stopPropagation();
-    addItem(product);
-    toast({
-      title: "به سبد اضافه شد",
-      description: product.name,
-    });
+    if (isMockProduct(product)) return;
+    try {
+      await addItem(product);
+      toast({
+        title: "به سبد اضافه شد",
+        description: product.name,
+      });
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleAddToCompare = (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isMockProduct(product)) return;
     
     if (isInCompare(product.id)) {
       toast({
@@ -77,9 +89,11 @@ const ToysProductGrid: React.FC<ToysProductGridProps> = ({ products }) => {
     'from-indigo-500/90 via-blue-500/80 to-cyan-500/90',
   ];
 
+  const safeProducts = filterOutMockProducts(products);
+
   return (
     <div className="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4">
-      {products.map((product, index) => (
+      {safeProducts.map((product, index) => (
         <Link
           key={product.id}
           to={`/product/${product.id}`}

@@ -6,6 +6,7 @@ import {
   type CreateOrderRequest,
 } from '@/lib/api';
 import { toImageSrc } from '@/lib/base64';
+import { isMockProduct } from '@/lib/mock-guard';
 import type { BasketItem } from '@/lib/services/basketService';
 import type { UserOrder } from '@/store/userStore';
 
@@ -43,6 +44,13 @@ export async function submitOrder(params: {
   totalPrice?: number;
   signal?: AbortSignal;
 }): Promise<UserOrder> {
+  if (!params.items.length) {
+    throw new Error('سبد خرید خالی است.');
+  }
+  const mockItem = params.items.find((item) => isMockProduct(item));
+  if (mockItem) {
+    throw new Error(`محصول آزمایشی یا نامعتبر (شناسه ${String(mockItem.id)}) امکان ثبت سفارش ندارد.`);
+  }
   const payload: CreateOrderRequest = {
     userId: params.userId,
     items: params.items.map((item) => ({

@@ -23,7 +23,6 @@ import { useFacetedFilters } from "@/hooks/useFacetedFilters";
 import { filterAndSortProducts } from "@/lib/filters/sort";
 import { useCategoryProducts } from "@/hooks/useCategoryProducts";
 import {
-  beautyCatalog,
   beautySubCategories,
   isSkincareProduct,
 } from "@/data/beauty-data";
@@ -50,26 +49,24 @@ const BeautyPage: React.FC = () => {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
-  const { data: apiData } = useCategoryProducts("beauty");
+  const { data: apiData, isLoading } = useCategoryProducts("beauty");
   const catalogSource = useMemo(
-    () => (apiData?.products?.length ? apiData.products : beautyCatalog),
+    () => (apiData?.products?.length ? apiData.products : []),
     [apiData],
   );
 
   const scopedProducts = useMemo(() => {
     if (activeSub === "all") return catalogSource;
     if (activeSub === "skincare") {
-      const skin = catalogSource.filter(isSkincareProduct);
-      return skin.length ? skin : catalogSource;
+      return catalogSource.filter(isSkincareProduct);
     }
     const keywords = SUB_CATEGORY_KEYWORDS[activeSub] ?? [];
     if (!keywords.length) return catalogSource;
-    const hit = catalogSource.filter((p) =>
+    return catalogSource.filter((p) =>
       keywords.some(
         (k) => p.name.includes(k) || (p.description ?? "").includes(k),
       ),
     );
-    return hit.length ? hit : catalogSource;
   }, [activeSub, catalogSource]);
 
   const facets = useFacetedFilters("beauty", scopedProducts);
@@ -191,7 +188,21 @@ const BeautyPage: React.FC = () => {
           onReset={handleReset}
         >
           <div className="space-y-8">
-            {filteredProducts.length > 0 ? (
+            {isLoading ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-2xl border border-rose-100 bg-white p-3 space-y-3"
+                  >
+                    <div className="aspect-square bg-slate-200/80 animate-pulse rounded-xl" />
+                    <div className="h-3.5 bg-slate-200/80 animate-pulse rounded w-1/3" />
+                    <div className="h-4 bg-slate-200/80 animate-pulse rounded w-3/4" />
+                    <div className="h-8 bg-slate-100 animate-pulse rounded-xl w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
                 {filteredProducts.map((product) => (
                   <ProductCard
@@ -206,7 +217,7 @@ const BeautyPage: React.FC = () => {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-rose-200 bg-white/80 p-8 text-center text-sm font-semibold text-rose-900/70">
-                محصولی با این فیلترها یافت نشد. فیلترها را تغییر دهید.
+                در حال حاضر کالایی با این فیلترها موجود نیست یا در انتظار ثبت توسط ادمین است.
               </div>
             )}
 

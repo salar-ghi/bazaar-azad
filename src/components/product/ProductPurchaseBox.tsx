@@ -14,6 +14,7 @@ import { useBasketStore } from "@/store/basketStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { cn } from "@/lib/utils";
 import { trackActivity } from "@/lib/activity";
+import { isMockProduct } from "@/lib/mock-guard";
 
 interface ProductPurchaseBoxProps {
   product: Product;
@@ -81,7 +82,15 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   const finalPrice = Math.max(0, baseFinal + variantAdjustment);
   const isDiscount = originalPrice > finalPrice;
 
-  const handleAddToBasket = () => {
+  const handleAddToBasket = async () => {
+    if (isMockProduct(product)) {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "این محصول معتبر نیست.",
+        variant: "destructive",
+      });
+      return;
+    }
     const productToAdd: Product =
       variantAdjustment !== 0
         ? {
@@ -93,16 +102,25 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
     const summary = Object.values(selectedVariants)
       .map((o) => o.name)
       .join(" / ");
-    addToBasket(productToAdd, quantity);
-    toast({
-      title: "به سبد خرید افزوده شد",
-      description: summary
-        ? `${product.name} (${summary}) با موفقیت به سبد خرید اضافه شد.`
-        : `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
-    });
+    try {
+      await addToBasket(productToAdd, quantity);
+      toast({
+        title: "به سبد خرید افزوده شد",
+        description: summary
+          ? `${product.name} (${summary}) با موفقیت به سبد خرید اضافه شد.`
+          : `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
+      });
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleToggleWishlist = () => {
+    if (isMockProduct(product)) return;
     toggleWishlist(product);
     toast({
       title: isWishlisted ? "از علاقه‌مندی‌ها حذف شد" : "به علاقه‌مندی‌ها اضافه شد",

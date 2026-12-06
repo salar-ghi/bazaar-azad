@@ -9,21 +9,15 @@ import ToysBanner from '@/components/toys/ToysBanner';
 import ToysCategories from '@/components/toys/ToysCategories';
 import ToysPromoStrip from '@/components/toys/ToysPromoStrip';
 import ToysProductGrid from '@/components/toys/ToysProductGrid';
-import { toysProducts } from '@/data/toys-data';
 import { Input } from '@/components/ui/input';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
+import { useCategoryProducts } from '@/hooks/useCategoryProducts';
 
 const ToysPage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data: apiData } = useCategoryData('toys');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
-    [apiData],
-  );
-  const sourceProducts = apiProducts ?? toysProducts;
+  const { data: apiData, isLoading } = useCategoryProducts('toys');
+  const sourceProducts = useMemo(() => apiData?.products ?? [], [apiData]);
 
   const filteredProducts = useMemo(() => {
     return sourceProducts.filter(product => {
@@ -68,7 +62,19 @@ const ToysPage: React.FC = () => {
           </p>
         </div>
 
-        <ToysProductGrid products={filteredProducts} />
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-[340px] rounded-2xl bg-white/80 animate-pulse border border-purple-100" />
+            ))}
+          </div>
+        ) : filteredProducts.length > 0 ? (
+          <ToysProductGrid products={filteredProducts} />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-purple-200 bg-white/80 p-10 text-center text-sm font-semibold text-purple-900/70">
+            در حال حاضر اسباب‌بازی‌ای با این فیلترها موجود نیست یا در انتظار ثبت توسط ادمین است.
+          </div>
+        )}
       </main>
 
       <Footer />

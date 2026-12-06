@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { toImageSrc } from "@/lib/base64";
 import { useNavigate } from "react-router-dom";
 import { trackActivity } from "@/lib/activity";
+import { isMockProduct } from "@/lib/mock-guard";
 
 interface ProductQuickViewModalProps {
   product: Product | null;
@@ -62,7 +63,7 @@ const ProductQuickViewModal = ({
   }, [product]);
 
   useEffect(() => {
-    if (!isOpen || !product) return;
+    if (!isOpen || !product || isMockProduct(product)) return;
     const effectivePrice =
       product.discountPrice && product.discountPrice > 0
         ? product.discountPrice
@@ -106,7 +107,7 @@ const ProductQuickViewModal = ({
       .slice(0, 4);
   }, [product]);
 
-  if (!product) return null;
+  if (!product || isMockProduct(product)) return null;
 
   const inWishlist = isInWishlist(product.id);
   const inCompare = isInCompare(product.id);
@@ -132,7 +133,8 @@ const ProductQuickViewModal = ({
   const formatPrice = (price: number) =>
     new Intl.NumberFormat("fa-IR").format(price);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
+    if (isMockProduct(product)) return;
     const productToAdd: Product =
       variantAdjustment !== 0
         ? {
@@ -144,14 +146,22 @@ const ProductQuickViewModal = ({
     const summary = Object.values(selectedVariants)
       .map((o) => o.name)
       .join(" / ");
-    addItem(productToAdd, quantity);
-    toast({
-      title: "به سبد اضافه شد",
-      description: summary
-        ? `${product.name} (${summary}) - تعداد: ${quantity}`
-        : `${product.name} - تعداد: ${quantity}`,
-    });
-    setQuantity(1);
+    try {
+      await addItem(productToAdd, quantity);
+      toast({
+        title: "به سبد اضافه شد",
+        description: summary
+          ? `${product.name} (${summary}) - تعداد: ${quantity}`
+          : `${product.name} - تعداد: ${quantity}`,
+      });
+      setQuantity(1);
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleToggleWishlist = () => {

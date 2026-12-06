@@ -8,7 +8,7 @@ import { useWishlistStore } from '@/store/wishlistStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 import { useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
-import { allProducts } from '@/data/mock-data';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 import { cn } from '@/lib/utils';
 import { toImageSrc } from '@/lib/base64';
 
@@ -16,11 +16,7 @@ interface ProductRecommendationsProps {
   currentProductId: number;
   currentCategory: string;
   currentBrand?: string;
-  /**
-   * Product pool used to compute recommendations. When omitted the
-   * component falls back to the local mock catalog so it still renders
-   * in offline / early-render scenarios.
-   */
+  /** Product pool used to compute recommendations. */
   productsPool?: Product[];
 }
 
@@ -48,7 +44,7 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
     const historyCategories = [...new Set(viewedProducts.map((p) => p.category))];
     const historyBrands = [...new Set(viewedProducts.map((p) => p.brand).filter(Boolean))];
 
-    const pool = productsPool && productsPool.length > 0 ? productsPool : allProducts;
+    const pool = filterOutMockProducts(productsPool ?? []);
     pool.forEach((product) => {
       if (seen.has(product.id)) return;
 
@@ -120,24 +116,34 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
 
   // Recently viewed products (excluding current)
   const recentlyViewed = useMemo(() => {
-    return viewedProducts
+    return filterOutMockProducts(viewedProducts)
       .filter((p) => p.id !== currentProductId)
       .slice(0, 6);
   }, [viewedProducts, currentProductId]);
 
-  const handleAddToCart = (product: Product, e: React.MouseEvent) => {
+  const handleAddToCart = async (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addItem(product);
-    toast({
-      title: 'به سبد خرید اضافه شد',
-      description: product.name,
-    });
+    if (isMockProduct(product)) return;
+    try {
+      await addItem(product);
+      toast({
+        title: 'به سبد خرید اضافه شد',
+        description: product.name,
+      });
+    } catch {
+      toast({
+        title: 'خطا در افزودن به سبد خرید',
+        description: 'لطفاً دوباره تلاش کنید.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleToggleWishlist = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isMockProduct(product)) return;
     toggleItem(product);
     toast({
       title: isInWishlist(product.id) ? 'از علاقه‌مندی‌ها حذف شد' : 'به علاقه‌مندی‌ها اضافه شد',

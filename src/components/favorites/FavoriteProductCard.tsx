@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HeartOff, Search, ShoppingCart } from 'lucide-react';
 import { Product } from '@/types/product';
-import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+import { cn } from '@/lib/utils';
+import { toImageSrc } from '@/lib/base64';
+import { isMockProduct } from '@/lib/mock-guard';
 
 
 interface FavoriteProductCardProps {
@@ -24,6 +26,8 @@ const FavoriteProductCard: React.FC<FavoriteProductCardProps> = ({
   isSelected,
   viewType
 }) => {
+  if (isMockProduct(product)) return null;
+
   if (viewType === 'list') {
     return (
       <Card className="overflow-hidden group transition-all duration-300 hover:shadow-md">

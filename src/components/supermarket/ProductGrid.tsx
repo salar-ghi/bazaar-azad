@@ -9,7 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { useBasketStore } from '@/store/basketStore';
-import { useCompareStore } from '@/store/compareStore';import { toImageSrc } from '@/lib/base64';
+import { useCompareStore } from '@/store/compareStore';
+import { toImageSrc } from '@/lib/base64';
+import { isMockProduct } from '@/lib/mock-guard';
 
 
 interface ProductGridProps {
@@ -28,16 +30,25 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
   const inCompare = isInCompare(product.id);
   
   const isDiscount = product.discountPrice && product.discountPrice < product.price;
+
+  if (isMockProduct(product)) return null;
   
-  const handleAddToBasket = (e: React.MouseEvent) => {
+  const handleAddToBasket = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addToBasket(product, quantity);
-    
-    toast({
-      title: "محصول به سبد خرید اضافه شد",
-      description: `${product.name} با موفقیت به سبد خرید افزوده شد.`,
-    });
+    try {
+      await addToBasket(product, quantity);
+      toast({
+        title: "محصول به سبد خرید اضافه شد",
+        description: `${product.name} با موفقیت به سبد خرید افزوده شد.`,
+      });
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
   
   const handleToggleFavorite = (e: React.MouseEvent) => {

@@ -13,7 +13,7 @@ import FacetSidebar from "@/components/filters/FacetSidebar";
 import { useFacetedFilters } from "@/hooks/useFacetedFilters";
 import { filterAndSortProducts } from "@/lib/filters/sort";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
-import { electronicsCategories, electronicsProducts } from "@/data/electronics-data";
+import { electronicsCategories } from "@/data/electronics-data";
 import { Product } from "@/types/product";
 import { useCategoryProducts } from "@/hooks/useCategoryProducts";
 import { filterProductsBySlug } from "@/lib/services/categoryService";
@@ -29,7 +29,7 @@ const ElectronicsPage = () => {
   const apiProducts = apiData?.products?.length ? apiData.products : undefined;
 
   const baseProducts = useMemo(
-    () => (isLoading ? [] : (apiProducts ?? electronicsProducts)),
+    () => (isLoading ? [] : (apiProducts ?? [])),
     [apiProducts, isLoading],
   );
 

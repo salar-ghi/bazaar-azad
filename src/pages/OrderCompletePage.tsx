@@ -1,15 +1,24 @@
 
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CheckCircle, Clock, Printer, Home } from 'lucide-react';
 
+interface OrderCompleteState {
+  orderId?: number | string;
+  orderDate?: string;
+}
+
 const OrderCompletePage = () => {
-  const orderNumber = "ORD-" + Math.floor(100000 + Math.random() * 900000);
-  const orderDate = new Date().toLocaleDateString('fa-IR');
+  const location = useLocation();
+  const state = (location.state as OrderCompleteState | null) ?? null;
+  const orderNumber = state?.orderId ? `ORD-${state.orderId}` : 'ثبت‌شده';
+  const orderDate = state?.orderDate
+    ? new Date(state.orderDate).toLocaleDateString('fa-IR')
+    : new Date().toLocaleDateString('fa-IR');
   
   return (
     <div className="min-h-screen flex flex-col">

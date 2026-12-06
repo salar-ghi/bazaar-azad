@@ -139,4 +139,8 @@ export interface Product {
   hasIntroduction?: boolean;
   introSummary?: string;
   contentBlocks?: ProductContentBlock[];
+  /** Provenance marker: 'api' for backend-sourced records, 'mock' for legacy/sample records. */
+  source?: "api" | "mock";
+  /** Explicit mock flag; mock products must never be rendered or sent to backend APIs. */
+  isMock?: boolean;
 }

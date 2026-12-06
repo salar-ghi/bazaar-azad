@@ -468,6 +468,8 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     hasIntroduction,
     introSummary: introSummary || undefined,
     contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
+    source: "api",
+    isMock: false,
   };
 };
 

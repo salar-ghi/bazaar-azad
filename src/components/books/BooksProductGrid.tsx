@@ -8,7 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
+import { cn } from '@/lib/utils';
+import { toImageSrc } from '@/lib/base64';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
 
 interface BooksProductGridProps {
@@ -16,6 +18,7 @@ interface BooksProductGridProps {
 }
 
 const BooksProductGrid: React.FC<BooksProductGridProps> = ({ products }) => {
+  const safeProducts = filterOutMockProducts(products);
   const { addItem } = useBasketStore();
   const { addItem: addToCompare, isInCompare, items: compareProducts } = useCompareStore();
   const [favorites, setFavorites] = useState<number[]>([]);
@@ -34,19 +37,29 @@ const BooksProductGrid: React.FC<BooksProductGridProps> = ({ products }) => {
     });
   };
 
-  const handleAddToCart = (product: Product, e: React.MouseEvent) => {
+  const handleAddToCart = async (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addItem(product, 1);
-    toast({
-      title: "به سبد خرید اضافه شد",
-      description: product.name,
-    });
+    if (isMockProduct(product)) return;
+    try {
+      await addItem(product, 1);
+      toast({
+        title: "به سبد خرید اضافه شد",
+        description: product.name,
+      });
+    } catch {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleAddToCompare = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isMockProduct(product)) return;
     
     if (isInCompare(product.id)) {
       toast({
@@ -83,7 +96,7 @@ const BooksProductGrid: React.FC<BooksProductGridProps> = ({ products }) => {
 
   return (
     <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
-      {products.map((product, index) => (
+      {safeProducts.map((product, index) => (
         <Link
           key={product.id}
           to={`/product/${product.id}`}

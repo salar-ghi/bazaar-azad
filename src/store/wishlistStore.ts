@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Product } from '@/types/product';
 import { trackActivity } from '@/lib/activity';
+import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
 interface WishlistStore {
   items: Product[];
@@ -20,6 +21,7 @@ export const useWishlistStore = create<WishlistStore>()(
       items: [],
 
       addItem: (product: Product) => {
+        if (isMockProduct(product)) return;
         set((state) => {
           if (state.items.find((item) => item.id === product.id)) {
             return state;
@@ -44,6 +46,7 @@ export const useWishlistStore = create<WishlistStore>()(
         if (removing) {
           removeItem(product.id);
         } else {
+          if (isMockProduct(product)) return;
           addItem(product);
         }
         trackActivity({
@@ -78,6 +81,14 @@ export const useWishlistStore = create<WishlistStore>()(
     }),
     {
       name: 'wishlist-storage',
+      merge: (persistedState, currentState) => {
+        const incoming = (persistedState ?? {}) as Partial<WishlistStore>;
+        return {
+          ...currentState,
+          ...incoming,
+          items: filterOutMockProducts(incoming.items ?? currentState.items),
+        };
+      },
     }
   )
 );

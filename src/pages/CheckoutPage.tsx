@@ -305,7 +305,12 @@ const CheckoutPage = () => {
       });
       await clearBasket();
       toast.success('سفارش شما با موفقیت ثبت شد');
-      navigate('/order-complete');
+      navigate('/order-complete', {
+        state: {
+          orderId: createdOrder.id,
+          orderDate: createdOrder.orderDate,
+        },
+      });
     } catch (error) {
       trackActivity({
         eventType: 'checkout_friction',

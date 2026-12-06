@@ -4,6 +4,7 @@ import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import ProductCard from '@/components/product/ProductCard';
+import { filterOutMockProducts } from '@/lib/mock-guard';
 import type { Product } from '@/types/product';
 
 interface ProductCarouselProps {
@@ -23,6 +24,9 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
   compact = false,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const safeProducts = filterOutMockProducts(products);
+
+  if (safeProducts.length === 0) return null;
 
   // In RTL, scrolling "next" (visually left) means a NEGATIVE scrollLeft delta.
   const scroll = (direction: 'left' | 'right') => {
@@ -116,7 +120,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div className="flex gap-3 sm:gap-4 min-w-max px-3 sm:px-4 pb-3 pt-1">
-            {products.map((product) => (
+            {safeProducts.map((product) => (
               <div
                 key={product.id}
                 className={cn(

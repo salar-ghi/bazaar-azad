@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
@@ -11,21 +11,14 @@ import DiscountedProductsSection from '@/components/supermarket/DiscountedProduc
 import NewProductsSection from '@/components/supermarket/NewProductsSection';
 import ProductsSection from '@/components/supermarket/ProductsSection';
 import SecondPromotionalBanner from '@/components/supermarket/SecondPromotionalBanner';
-import { groceryProducts } from '@/data/supermarket-data';
-import { useCategoryData } from '@/hooks/useCategoryData';
-import { mapApiProduct } from '@/lib/category-mappers';
-import { useMemo } from 'react';
+import { useCategoryProducts } from '@/hooks/useCategoryProducts';
 
 const SupermarketPage = () => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [sortOption, setSortOption] = useState<string>('popularity');
 
-  const { data: apiData } = useCategoryData('supermarket');
-  const apiProducts = useMemo(
-    () => apiData?.products?.map(mapApiProduct),
-    [apiData],
-  );
-  const sourceProducts = apiProducts ?? groceryProducts;
+  const { data: apiData } = useCategoryProducts('supermarket');
+  const sourceProducts = useMemo(() => apiData?.products ?? [], [apiData]);
 
   // Filter products based on active category
   const filteredProducts = activeCategory === 'all' 
@@ -49,8 +42,10 @@ const SupermarketPage = () => {
   });
   
   // Get featured products for special sections
-  const discountedProducts = groceryProducts.filter(p => p.discountPrice !== null);
-  const newProducts = groceryProducts.filter(p => p.isNew);
+  const discountedProducts = sourceProducts.filter(
+    (p) => p.discountPrice != null && p.discountPrice > 0 && p.discountPrice < p.price,
+  );
+  const newProducts = sourceProducts.filter((p) => p.isNew);
   
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -74,7 +69,9 @@ const SupermarketPage = () => {
         </section>
         
         {/* Special Offers Carousel - With Vertical Title */}
-        <DiscountedProductsSection products={discountedProducts} />
+        {discountedProducts.length > 0 && (
+          <DiscountedProductsSection products={discountedProducts} />
+        )}
         
         {/* Promotional Banner */}
         <section className="py-8">
@@ -96,7 +93,9 @@ const SupermarketPage = () => {
         <SecondPromotionalBanner />
         
         {/* New Products Section - With Vertical Title */}
-        <NewProductsSection products={newProducts} />
+        {newProducts.length > 0 && (
+          <NewProductsSection products={newProducts} />
+        )}
       </main>
       
       <Footer />

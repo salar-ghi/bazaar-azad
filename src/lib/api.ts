@@ -761,7 +761,7 @@ const CATEGORIES_CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedCategories: { data: BackendCategory[]; expiresAt: number } | null = null;
 let inflightCategories: Promise<BackendCategory[]> | null = null;
 
-async function fetchAllCategoriesCached(signal?: AbortSignal): Promise<BackendCategory[]> {
+export async function fetchAllCategoriesCached(signal?: AbortSignal): Promise<BackendCategory[]> {
   if (cachedCategories && Date.now() < cachedCategories.expiresAt) {
     return cachedCategories.data;
   }

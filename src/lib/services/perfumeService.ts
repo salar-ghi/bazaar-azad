@@ -32,8 +32,7 @@ export async function fetchPerfumeSubCategory(
   signal?: AbortSignal,
 ): Promise<Product[]> {
   const { products } = await fetchPerfumeProducts(signal);
-  const scoped = filterProductsBySlug(products, sub);
-  return scoped.length ? scoped : products;
+  return filterProductsBySlug(products, sub);
 }
 
 /** Perfume products for a numeric backend category id. */

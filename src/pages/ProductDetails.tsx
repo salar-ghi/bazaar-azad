@@ -33,7 +33,6 @@ import {
   buildBreadcrumbJsonLd,
   buildProductKeywords,
 } from '@/lib/product-seo';
-import { allProducts } from '@/data/mock-data';
 import { useReviewStore } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 import { useWishlistStore } from '@/store/wishlistStore';
@@ -106,8 +105,7 @@ const ProductDetails = () => {
 
   // Fetch live product from backend (seeded with cached summary via placeholderData for instant paint).
   const { data: fullData, isLoading } = useProductData(id);
-  const mockProduct = allProducts.find(p => p.id === Number(id));
-  const product = fullData?.product ?? mockProduct;
+  const product = fullData?.product;
 
   const productMetaRef = useRef<{
     id: number;
@@ -723,32 +721,38 @@ const ProductDetails = () => {
           </LazySection>
 
           {/* Related Products — deferred until scrolled near viewport */}
-          <LazySection minHeight={360} rootMargin="300px 0px">
-            <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
-                <Link 
-                  to={`/category/${product.category}`} 
-                  className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
-                >
-                  مشاهده همه
-                  <ChevronLeft className="h-4 w-4" />
-                </Link>
-              </div>
-              <ProductCarousel 
-                compact
-                title="" 
-                viewAllLink={`/category/${product.category}`}
-                products={(
-                  apiSimilar && apiSimilar.length > 0
-                    ? apiSimilar
-                    : (cachedCatalog.length ? cachedCatalog : allProducts).filter(
-                        (p) => p.id !== product.id && p.category === product.category,
-                      )
-                ).slice(0, 8)}
-              />
-            </div>
-          </LazySection>
+          {(() => {
+            const relatedProducts = (
+              apiSimilar && apiSimilar.length > 0
+                ? apiSimilar
+                : cachedCatalog.filter(
+                    (p) => p.id !== product.id && p.category === product.category,
+                  )
+            ).slice(0, 8);
+            if (relatedProducts.length === 0) return null;
+            return (
+              <LazySection minHeight={360} rootMargin="300px 0px">
+                <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
+                    <Link
+                      to={`/category/${product.category}`}
+                      className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
+                    >
+                      مشاهده همه
+                      <ChevronLeft className="h-4 w-4" />
+                    </Link>
+                  </div>
+                  <ProductCarousel
+                    compact
+                    title=""
+                    viewAllLink={`/category/${product.category}`}
+                    products={relatedProducts}
+                  />
+                </div>
+              </LazySection>
+            );
+          })()}
         </div>
       </main>
       

@@ -16,7 +16,6 @@ import { useFacetedFilters } from "@/hooks/useFacetedFilters";
 import { filterAndSortProducts } from "@/lib/filters/sort";
 import CategoryShell from "@/components/category/CategoryShell";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
-import { coffeeProducts } from "@/data/coffee-data";
 import { useCoffeeProducts } from "@/hooks/useCoffeeProducts";
 import type { Product } from "@/types/product";
 
@@ -40,10 +39,8 @@ const CoffeePage = () => {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
-  const { data: apiData } = useCoffeeProducts();
-  const apiProducts = apiData?.products;
-  const sourceProducts =
-    apiProducts && apiProducts.length > 0 ? apiProducts : coffeeProducts;
+  const { data: apiData, isLoading } = useCoffeeProducts();
+  const sourceProducts = apiData?.products ?? [];
   const facets = useFacetedFilters("coffee", sourceProducts);
 
   const filteredAndSortedProducts = useMemo(() => {
@@ -180,14 +177,30 @@ const CoffeePage = () => {
                 </div>
               ))}
 
-              {productChunks.length === 0 && (
-                <>
-                  <div className="rounded-2xl border border-dashed border-amber-200 bg-white/80 p-8 text-center text-sm font-semibold text-amber-900/70">
-                    کالایی با این فیلترها پیدا نشد. فیلترها را تغییر دهید.
-                  </div>
-                  <CoffeeBanner />
-                  <CoffeeAromaSection />
-                </>
+              {isLoading ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 my-4">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="rounded-2xl border border-amber-100 bg-white p-3 space-y-3"
+                    >
+                      <div className="aspect-square bg-slate-200/80 animate-pulse rounded-xl" />
+                      <div className="h-3.5 bg-slate-200/80 animate-pulse rounded w-1/3" />
+                      <div className="h-4 bg-slate-200/80 animate-pulse rounded w-3/4" />
+                      <div className="h-8 bg-slate-100 animate-pulse rounded-xl w-full" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                productChunks.length === 0 && (
+                  <>
+                    <div className="rounded-2xl border border-dashed border-amber-200 bg-white/80 p-8 text-center text-sm font-semibold text-amber-900/70">
+                      در حال حاضر کالایی با این فیلترها موجود نیست یا در انتظار ثبت توسط ادمین است.
+                    </div>
+                    <CoffeeBanner />
+                    <CoffeeAromaSection />
+                  </>
+                )
               )}
             </div>
           </CategoryShell>

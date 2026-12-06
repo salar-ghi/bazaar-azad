@@ -8,20 +8,31 @@ import { useToast } from '@/hooks/use-toast';
 import WishlistShareModal from './WishlistShareModal';
 import { cn } from '@/lib/utils';
 import { toImageSrc } from '@/lib/base64';
+import { filterOutMockProducts } from '@/lib/mock-guard';
 
 const WishlistFloatingButton = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const { items, removeItem, clearWishlist } = useWishlistStore();
+  const { items: rawItems, removeItem, clearWishlist } = useWishlistStore();
+  const items = filterOutMockProducts(rawItems);
   const { addItem } = useBasketStore();
   const { toast } = useToast();
 
-  const handleAddAllToCart = () => {
-    items.forEach(item => addItem(item));
-    toast({
-      title: "همه به سبد اضافه شدند",
-      description: `${items.length} محصول به سبد خرید اضافه شد`,
-    });
+  const handleAddAllToCart = async () => {
+    const results = await Promise.allSettled(items.map((item) => addItem(item)));
+    const addedCount = results.filter((r) => r.status === 'fulfilled').length;
+    if (addedCount > 0) {
+      toast({
+        title: "همه به سبد اضافه شدند",
+        description: `${addedCount} محصول به سبد خرید اضافه شد`,
+      });
+    } else {
+      toast({
+        title: "خطا در افزودن به سبد خرید",
+        description: "لطفاً دوباره تلاش کنید.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleRemoveItem = (productId: number, e: React.MouseEvent) => {

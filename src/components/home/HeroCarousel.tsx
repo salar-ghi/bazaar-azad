@@ -17,25 +17,8 @@ interface HeroCarouselProps {
   items?: CarouselItem[];
 }
 
-const defaultCarouselItems: CarouselItem[] = [
-  {
-    id: 1,
-    imageUrl:
-      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=1200&auto=format&fit=crop',
-    title: 'محصولات دیجیتال و موبایل',
-    link: '/category/electronics',
-  },
-  {
-    id: 2,
-    imageUrl:
-      'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=1200&auto=format&fit=crop',
-    title: 'مجموعه عطر و ادکلن اصل',
-    link: '/category/perfume',
-  },
-];
-
 const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
-  const carouselItems = items && items.length > 0 ? items : defaultCarouselItems;
+  const carouselItems = items ?? [];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const touchStartX = useRef<number | null>(null);
@@ -80,7 +63,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
   };
 
   useEffect(() => {
-    if (currentIndex >= count) {
+    if (count > 0 && currentIndex >= count) {
       setCurrentIndex(0);
     }
   }, [count, currentIndex]);
@@ -122,6 +105,8 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
     touchStartX.current = null;
     setIsAutoPlaying(true);
   };
+
+  if (count === 0) return null;
 
   return (
     <div

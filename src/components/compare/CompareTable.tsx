@@ -8,36 +8,51 @@ interface CompareTableProps {
   products: Product[];
 }
 
+const STATIC_SPEC_ROWS = [
+  { id: 'price', name: 'قیمت', type: 'price' as const },
+  { id: 'rating', name: 'امتیاز کاربران', type: 'rating' as const },
+  { id: 'brand', name: 'برند', type: 'text' as const },
+];
+
 const CompareTable: React.FC<CompareTableProps> = ({ products }) => {
-  // All unique specifications
+  const dynamicSpecKeys = Array.from(
+    new Set(
+      products.flatMap((product) => [
+        ...Object.keys(product.specifications ?? {}),
+        ...Object.keys(product.specs ?? {}),
+        ...Object.keys(product.attributes ?? {}),
+      ]),
+    ),
+  );
+
   const allSpecs = [
-    { id: 'price', name: 'قیمت', type: 'price' },
-    { id: 'rating', name: 'امتیاز کاربران', type: 'rating' },
-    { id: 'brand', name: 'برند', type: 'text' },
-    { id: 'model', name: 'مدل', type: 'text' },
-    { id: 'color', name: 'رنگ', type: 'text' },
-    { id: 'warranty', name: 'گارانتی', type: 'text' },
-    { id: 'memory', name: 'حافظه داخلی', type: 'text' },
-    { id: 'ram', name: 'رم', type: 'text' },
-    { id: 'camera', name: 'دوربین', type: 'text' },
-    { id: 'battery', name: 'باتری', type: 'text' },
-    { id: 'display', name: 'صفحه نمایش', type: 'text' },
+    ...STATIC_SPEC_ROWS,
+    ...dynamicSpecKeys.map((key) => ({ id: key, name: key, type: 'text' as const })),
   ];
 
   // Helper functions for rendering different spec types
-  const renderSpecValue = (product: Product, spec: any) => {
+  const renderSpecValue = (
+    product: Product,
+    spec: { id: string; name: string; type: 'price' | 'rating' | 'boolean' | 'text' },
+  ) => {
     switch (spec.type) {
-      case 'price':
+      case 'price': {
+        const hasDiscount =
+          typeof product.discountPrice === 'number' &&
+          product.discountPrice > 0 &&
+          product.discountPrice < product.price;
+        const effectivePrice = hasDiscount ? product.discountPrice! : product.price;
         return (
           <div className="font-bold text-primary">
-            {product.price.toLocaleString()} تومان
-            {product.discountPrice && (
+            {effectivePrice.toLocaleString('fa-IR')} تومان
+            {hasDiscount && (
               <div className="text-xs text-gray-500 line-through">
-                {product.discountPrice.toLocaleString()} تومان
+                {product.price.toLocaleString('fa-IR')} تومان
               </div>
             )}
           </div>
         );
+      }
       case 'rating':
         return (
           <div className="flex items-center gap-1">
@@ -46,25 +61,23 @@ const CompareTable: React.FC<CompareTableProps> = ({ products }) => {
           </div>
         );
       case 'boolean':
-        return product[spec.id] ? (
+        return (product as unknown as Record<string, unknown>)[spec.id] ? (
           <Check className="h-5 w-5 text-green-500 mx-auto" />
         ) : (
           <Minus className="h-5 w-5 text-gray-300 mx-auto" />
         );
-      default:
-        // Mock data for specs that don't exist in our data model
-        const mockData = {
-          brand: ['اپل', 'سامسونگ', 'شیائومی', 'هواوی'],
-          model: ['iPhone 13', 'Galaxy S21', 'Mi 11', 'P40 Pro'],
-          color: ['مشکی', 'سفید', 'آبی', 'قرمز'],
-          warranty: ['۱۸ ماه', '۲۴ ماه', '۱۲ ماه', '۶ ماه'],
-          memory: ['128GB', '256GB', '64GB', '512GB'],
-          ram: ['8GB', '6GB', '4GB', '12GB'],
-          camera: ['48MP', '64MP', '12MP', '108MP'],
-          battery: ['5000mAh', '4500mAh', '4000mAh', '3500mAh'],
-          display: ['6.1 اینچ OLED', '6.4 اینچ AMOLED', '6.7 اینچ LCD', '6.2 اینچ OLED'],
-        };
-        return mockData[spec.id as keyof typeof mockData]?.[product.id % 4] || '-';
+      default: {
+        if (spec.id === 'brand') {
+          return product.brand || '-';
+        }
+        const value =
+          product.specifications?.[spec.id] ??
+          product.specs?.[spec.id] ??
+          product.attributes?.[spec.id];
+        return value !== undefined && value !== null && String(value).trim() !== ''
+          ? String(value)
+          : '-';
+      }
     }
   };
 

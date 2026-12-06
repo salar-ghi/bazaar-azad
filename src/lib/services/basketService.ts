@@ -9,6 +9,7 @@ import {
   type ApiBasketItem,
 } from '@/lib/api';
 import { toImageSrc } from '@/lib/base64';
+import { assertNotMockProduct, isMockProduct } from '@/lib/mock-guard';
 import type { Product } from '@/types/product';
 
 const GUEST_BASKET_KEY = 'bazarAzad-guest-basket-id';
@@ -92,11 +93,15 @@ export function mapApiBasketItem(item: ApiBasketItem & Record<string, any>): Bas
     availability: product.availability,
     quantity: Number(item.quantity ?? 0),
     unitPrice,
+    source: 'api' as const,
+    isMock: false,
   };
 }
 
 export function mapApiBasket(basket: ApiBasket): BasketItem[] {
-  return (basket.items ?? []).map((item) => mapApiBasketItem(item)).filter((item) => item.id > 0 && item.quantity > 0);
+  return (basket.items ?? [])
+    .map((item) => mapApiBasketItem(item))
+    .filter((item) => item.id > 0 && item.quantity > 0 && !isMockProduct(item));
 }
 
 export async function loadBasket(owner: BasketOwner, signal?: AbortSignal): Promise<BasketItem[]> {
@@ -109,12 +114,16 @@ function isApiBasketPayload(res: unknown): res is ApiBasket {
 }
 
 export async function addItemToBasket(owner: BasketOwner, product: Product, quantity = 1): Promise<BasketItem[]> {
+  assertNotMockProduct(product);
   const ownerId = getBasketOwnerId(owner);
   const res = await addBasketItem(ownerId, { productId: product.id, quantity });
   return isApiBasketPayload(res) ? mapApiBasket(res) : loadBasket(ownerId);
 }
 
 export async function setBasketItemQuantity(owner: BasketOwner, productId: number, quantity: number): Promise<BasketItem[]> {
+  if (!Number.isInteger(productId) || productId <= 0) {
+    throw new Error(`Invalid product ID: ${String(productId)}`);
+  }
   const ownerId = getBasketOwnerId(owner);
   const res =
     quantity <= 0
@@ -124,6 +133,9 @@ export async function setBasketItemQuantity(owner: BasketOwner, productId: numbe
 }
 
 export async function removeItemFromBasket(owner: BasketOwner, productId: number): Promise<BasketItem[]> {
+  if (!Number.isInteger(productId) || productId <= 0) {
+    throw new Error(`Invalid product ID: ${String(productId)}`);
+  }
   const ownerId = getBasketOwnerId(owner);
   const res = await removeBasketItem(ownerId, productId);
   return isApiBasketPayload(res) ? mapApiBasket(res) : loadBasket(ownerId);

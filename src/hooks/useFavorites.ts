@@ -4,6 +4,7 @@ import { mapApiProduct } from '@/lib/category-mappers';
 import type { CategoryPageData } from '@/lib/services/categoryService';
 import type { FullProductData } from '@/lib/services/productService';
 import { useWishlistStore } from '@/store/wishlistStore';
+import { filterOutMockProducts } from '@/lib/mock-guard';
 import type { Product } from '@/types/product';
 
 /**
@@ -13,7 +14,8 @@ import type { Product } from '@/types/product';
  */
 export function useFavorites() {
   const queryClient = useQueryClient();
-  const items = useWishlistStore((state) => state.items);
+  const rawItems = useWishlistStore((state) => state.items);
+  const items = filterOutMockProducts(rawItems);
   const ids = items.map((item) => item.id);
   const key = ids.join(',');
 

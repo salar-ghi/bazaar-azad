@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { Product } from '@/types/product';
 import { trackActivity } from '@/lib/activity';
+import { isMockProduct } from '@/lib/mock-guard';
 
 interface CompareStore {
   items: Product[];
@@ -18,6 +19,9 @@ export const useCompareStore = create<CompareStore>((set, get) => ({
   items: [],
   
   addItem: (product: Product) => {
+    if (isMockProduct(product)) {
+      return false;
+    }
     const state = get();
     
     // Check if already in compare
@@ -80,6 +84,9 @@ export const useCompareStore = create<CompareStore>((set, get) => ({
   },
   
   canAdd: (product: Product) => {
+    if (isMockProduct(product)) {
+      return false;
+    }
     const state = get();
     
     if (state.items.length >= MAX_COMPARE_ITEMS) {

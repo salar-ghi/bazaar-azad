@@ -1,20 +1,16 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { z } from "zod";
-import { featuredProducts } from "../../../data/mock-data";
+import { fetchMcpJson, type McpCategorySummary } from "../api-client";
 
 export default defineTool({
   name: "list_categories",
   title: "List categories",
   description:
-    "List all product categories currently available in the bazarAzad catalog, with product counts.",
+    "List all live product categories currently available in the bazarAzad backend catalog.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: () => {
-    const counts = new Map<string, number>();
-    for (const p of featuredProducts) {
-      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-    }
-    const categories = Array.from(counts.entries()).map(([slug, count]) => ({ slug, count }));
+  handler: async () => {
+    const raw = await fetchMcpJson<McpCategorySummary[]>("/Category/categories");
+    const categories = Array.isArray(raw) ? raw : [];
     return {
       content: [{ type: "text", text: JSON.stringify(categories, null, 2) }],
       structuredContent: { categories },

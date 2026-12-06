@@ -13,6 +13,7 @@ import {
 } from '@/lib/services/basketService';
 import { useUserStore } from '@/store/userStore';
 import { trackActivity } from '@/lib/activity';
+import { assertNotMockProduct, filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
 interface BasketStore {
   items: BasketItem[];
@@ -45,7 +46,12 @@ export const useBasketStore = create<BasketStore>()(
 
       hydrateBasket: async (userId) => {
         const ownerId = getBasketOwnerId(userId ?? currentUserId());
-        set({ isLoading: true, error: null, ownerId });
+        set((state) => ({
+          isLoading: true,
+          error: null,
+          ownerId,
+          items: filterOutMockProducts(state.items),
+        }));
         try {
           const items = await loadBasket(ownerId);
           set({ items, isLoading: false, ownerId });
@@ -55,6 +61,7 @@ export const useBasketStore = create<BasketStore>()(
       },
 
       addItem: async (product: Product, quantity = 1) => {
+        assertNotMockProduct(product);
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
         set((state) => {
@@ -95,6 +102,15 @@ export const useBasketStore = create<BasketStore>()(
       updateQuantity: async (productId: number, quantity: number) => {
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
+        const existing = previous.find((i) => i.id === productId);
+        if ((existing && isMockProduct(existing)) || !Number.isInteger(productId) || productId <= 0) {
+          set({
+            ownerId,
+            error: null,
+            items: previous.filter((item) => item.id !== productId && !isMockProduct(item)),
+          });
+          return;
+        }
         set((state) => ({
           ownerId,
           error: null,
@@ -104,7 +120,6 @@ export const useBasketStore = create<BasketStore>()(
               : state.items.map((item) => (item.id === productId ? { ...item, quantity } : item)),
         }));
         try {
-          const existing = previous.find((i) => i.id === productId);
           const items = await setBasketItemQuantity(ownerId, productId, quantity);
           set({ items, ownerId });
           if (existing) {
@@ -129,13 +144,21 @@ export const useBasketStore = create<BasketStore>()(
       removeItem: async (productId: number) => {
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
+        const existing = previous.find((i) => i.id === productId);
+        if ((existing && isMockProduct(existing)) || !Number.isInteger(productId) || productId <= 0) {
+          set({
+            ownerId,
+            error: null,
+            items: previous.filter((item) => item.id !== productId && !isMockProduct(item)),
+          });
+          return;
+        }
         set((state) => ({
           ownerId,
           error: null,
           items: state.items.filter((item) => item.id !== productId),
         }));
         try {
-          const existing = previous.find((i) => i.id === productId);
           const items = await removeItemFromBasket(ownerId, productId);
           set({ items, ownerId });
           if (existing) {
@@ -180,6 +203,14 @@ export const useBasketStore = create<BasketStore>()(
     {
       name: 'bazarAzad-basket-cache',
       partialize: (state) => ({ items: state.items, ownerId: state.ownerId }),
+      merge: (persistedState, currentState) => {
+        const incoming = (persistedState ?? {}) as Partial<BasketStore>;
+        return {
+          ...currentState,
+          ...incoming,
+          items: filterOutMockProducts(incoming.items ?? currentState.items),
+        };
+      },
     },
   ),
 );
