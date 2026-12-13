@@ -424,8 +424,9 @@ const CheckoutPage = () => {
                                   return (
                                     <div
                                       key={addr.id}
+                                      dir="rtl"
                                       onClick={() => handleSelectSavedAddress(addr)}
-                                      className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                                      className={`p-4 rounded-xl border cursor-pointer text-right transition-all ${
                                         isSelected
                                           ? 'border-primary bg-primary/5 ring-1 ring-primary shadow-sm'
                                           : 'hover:border-gray-400 bg-white'
@@ -439,12 +440,12 @@ const CheckoutPage = () => {
                                           </span>
                                         )}
                                       </div>
-                                      <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
+                                      <p dir="rtl" className="text-xs text-gray-600 text-right line-clamp-2 leading-relaxed">
                                         {addr.state}، {addr.city}، {addr.address}
                                       </p>
-                                      <div className="mt-2 text-[11px] text-gray-400 flex items-center gap-1">
+                                      <div dir="rtl" className="mt-2 text-[11px] text-gray-400 flex items-center gap-1">
                                         <span>کدپستی:</span>
-                                        <span>{addr.zipCode}</span>
+                                        <span dir="ltr" className="inline-block font-mono">{addr.zipCode}</span>
                                       </div>
                                     </div>
                                   );
@@ -574,7 +575,7 @@ const CheckoutPage = () => {
                                 <FormItem>
                                   <FormLabel>استان <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
-                                    <Input maxLength={50} placeholder="استان" {...field} />
+                                    <Input dir="rtl" className="text-right" maxLength={50} placeholder="استان" {...field} />
                                   </FormControl>
                                   <FormMessage />
                                 </FormItem>
@@ -587,7 +588,7 @@ const CheckoutPage = () => {
                                 <FormItem>
                                   <FormLabel>شهر <span className="text-destructive">*</span></FormLabel>
                                   <FormControl>
-                                    <Input maxLength={50} placeholder="شهر" {...field} />
+                                    <Input dir="rtl" className="text-right" maxLength={50} placeholder="شهر" {...field} />
                                   </FormControl>
                                   <FormMessage />
                                 </FormItem>
@@ -615,7 +616,13 @@ const CheckoutPage = () => {
                               <FormItem>
                                 <FormLabel>آدرس کامل <span className="text-destructive">*</span></FormLabel>
                                 <FormControl>
-                                  <Textarea maxLength={300} className="min-h-[100px]" placeholder="خیابان، کوچه، پلاک، واحد" {...field} />
+                                  <Textarea
+                                    dir="rtl"
+                                    maxLength={300}
+                                    className="min-h-[100px] text-right"
+                                    placeholder="خیابان، کوچه، پلاک، واحد"
+                                    {...field}
+                                  />
                                 </FormControl>
                                 <FormMessage />
                               </FormItem>

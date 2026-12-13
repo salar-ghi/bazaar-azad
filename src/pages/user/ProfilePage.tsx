@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -19,9 +19,16 @@ const ProfilePage: React.FC = () => {
   const user = useUserStore(state => state.user);
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
   const logout = useUserStore(state => state.logout);
+  const hydrateProfile = useUserStore(state => state.hydrateProfile);
   const [activeTab, setActiveTab] = useState('profile');
 
   useAuthGuard();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      void hydrateProfile();
+    }
+  }, [hydrateProfile, isAuthenticated]);
 
   if (!isAuthenticated) {
     return <Navigate to="/auth/login?redirect=/user/profile" />;
@@ -102,7 +109,7 @@ const ProfilePage: React.FC = () => {
             {/* Main Content */}
             <div className="lg:col-span-3 justify-start" dir='rtl'>
               <Card className="p-6" dir='rtl' >
-                <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <Tabs dir="rtl" value={activeTab} onValueChange={setActiveTab}>
                   <TabsList className="mb-6 justify-start" dir='rtl'>
                     <TabsTrigger value="profile">اطلاعات شخصی</TabsTrigger>
                     <TabsTrigger value="orders">سفارش‌ها</TabsTrigger>

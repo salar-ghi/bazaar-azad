@@ -53,12 +53,16 @@ const queryClient = new QueryClient({
 
 const BasketBootstrap = () => {
   const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
+  const hydrateProfile = useUserStore((state) => state.hydrateProfile);
   const userId = useUserStore((state) => state.user?.id);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
 
   useEffect(() => {
     void hydrateBasket(isAuthenticated ? userId : null);
-  }, [hydrateBasket, isAuthenticated, userId]);
+    if (isAuthenticated && userId) {
+      void hydrateProfile();
+    }
+  }, [hydrateBasket, hydrateProfile, isAuthenticated, userId]);
 
   return null;
 };

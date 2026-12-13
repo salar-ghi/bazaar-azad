@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,6 +40,14 @@ const UserProfileInfo: React.FC<UserProfileInfoProps> = ({ user }) => {
       email: user.email || '',
     },
   });
+
+  useEffect(() => {
+    form.reset({
+      name: user.name || '',
+      lastName: user.lastName || '',
+      email: user.email || '',
+    });
+  }, [form, user.id, user.name, user.lastName, user.email]);
 
   const onSubmit = async (data: z.infer<typeof profileSchema>) => {
     setIsLoading(true);
@@ -93,7 +101,13 @@ const UserProfileInfo: React.FC<UserProfileInfoProps> = ({ user }) => {
               <FormItem>
                 <FormLabel>نام</FormLabel>
                 <FormControl>
-                  <Input placeholder="نام خود را وارد کنید" {...field} disabled={isLoading} />
+                  <Input
+                    dir="rtl"
+                    className="text-right"
+                    placeholder="نام خود را وارد کنید"
+                    {...field}
+                    disabled={isLoading}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -107,7 +121,13 @@ const UserProfileInfo: React.FC<UserProfileInfoProps> = ({ user }) => {
               <FormItem>
                 <FormLabel>نام خانوادگی</FormLabel>
                 <FormControl>
-                  <Input placeholder="نام خانوادگی خود را وارد کنید" {...field} disabled={isLoading} />
+                  <Input
+                    dir="rtl"
+                    className="text-right"
+                    placeholder="نام خانوادگی خود را وارد کنید"
+                    {...field}
+                    disabled={isLoading}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -121,7 +141,14 @@ const UserProfileInfo: React.FC<UserProfileInfoProps> = ({ user }) => {
               <FormItem>
                 <FormLabel>ایمیل</FormLabel>
                 <FormControl>
-                  <Input placeholder="user@example.com" type="email" dir="ltr" {...field} disabled={isLoading} />
+                  <Input
+                    placeholder="user@example.com"
+                    type="email"
+                    dir="ltr"
+                    className="text-left"
+                    {...field}
+                    disabled={isLoading}
+                  />
                 </FormControl>
                 <FormDescription>برای دریافت فاکتور و اطلاع‌رسانی سفارش‌ها استفاده می‌شود.</FormDescription>
                 <FormMessage />

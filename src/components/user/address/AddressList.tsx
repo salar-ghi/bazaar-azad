@@ -33,8 +33,15 @@ const AddressList: React.FC<AddressListProps> = ({
   }
 
   return (
-    <div className="space-y-4">
-      <RadioGroup value={selectedAddress?.id.toString() || ''}>
+    <div className="space-y-4 text-right" dir="rtl">
+      <RadioGroup
+        dir="rtl"
+        value={selectedAddress?.id.toString() || ''}
+        onValueChange={(val) => {
+          const found = addresses.find((a) => a.id.toString() === val);
+          if (found) onSelectAddress(found);
+        }}
+      >
         {addresses.map((address) => (
           <AddressCard
             key={address.id}

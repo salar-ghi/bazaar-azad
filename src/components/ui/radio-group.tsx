@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils"
 const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
->(({ className, ...props }, ref) => {
+>(({ className, dir = "rtl", ...props }, ref) => {
   return (
     <RadioGroupPrimitive.Root
+      dir={dir}
       className={cn("grid gap-2", className)}
       {...props}
       ref={ref}

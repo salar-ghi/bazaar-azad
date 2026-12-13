@@ -272,14 +272,44 @@ export interface ApiOrder {
 
 export interface ApiUserAddress {
   id?: number;
-  userId?: string;
+  userId?: string | number;
   fullName?: string;
+  recipientName?: string;
   street?: string;
+  address?: string;
   city: string;
-  state: string;
-  zipCode: string;
+  state?: string;
+  province?: string;
+  zipCode?: string;
+  postalCode?: string;
   country?: string;
   isPrimary?: boolean;
+  isDefault?: boolean;
+}
+
+export interface ApiUserProfile {
+  id?: string | number;
+  username?: string;
+  userName?: string;
+  phoneNumber?: string;
+  phone?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  family?: string;
+  email?: string;
+  avatar?: string;
+  addresses?: ApiUserAddress[];
+}
+
+export interface ApiUpdateUserProfileRequest {
+  id?: string | number;
+  username?: string;
+  phoneNumber?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
 }
 
 export interface CreateOrderRequest {
@@ -573,28 +603,97 @@ export function fetchOrdersByUserId(
   );
 }
 
-// ---------- User Addresses ---------------------------------------------------
+// ---------- User Profile & Addresses -----------------------------------------
 
-export function fetchUserAddresses(
+function unwrapApiData<T>(payload: T | { data?: T }): T {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data?: T }).data !== undefined
+  ) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
+}
+
+export async function fetchUserProfile(
   userId: string | number,
   signal?: AbortSignal,
-) {
-  return apiFetch<ApiUserAddress[]>(
+): Promise<ApiUserProfile> {
+  const encodedId = encodeURIComponent(String(userId));
+  try {
+    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
+      `${USER_API_BASE}/${encodedId}`,
+      undefined,
+      signal,
+    );
+    return unwrapApiData(raw);
+  } catch {
+    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
+      `${USER_API_BASE}/profile`,
+      undefined,
+      signal,
+    );
+    return unwrapApiData(raw);
+  }
+}
+
+export async function updateUserProfile(
+  userId: string | number,
+  profile: ApiUpdateUserProfileRequest,
+  signal?: AbortSignal,
+): Promise<ApiUserProfile | void> {
+  const encodedId = encodeURIComponent(String(userId));
+  const body = JSON.stringify({
+    id: userId,
+    firstName: profile.firstName ?? profile.name,
+    name: profile.name ?? profile.firstName,
+    lastName: profile.lastName,
+    email: profile.email,
+    phoneNumber: profile.phoneNumber,
+    username: profile.username,
+  });
+  try {
+    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile } | void>(
+      `${USER_API_BASE}/${encodedId}`,
+      { method: "PUT", body },
+      signal,
+    );
+    return raw ? unwrapApiData(raw) : undefined;
+  } catch {
+    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile } | void>(
+      `${USER_API_BASE}/profile`,
+      { method: "PUT", body },
+      signal,
+    );
+    return raw ? unwrapApiData(raw) : undefined;
+  }
+}
+
+export async function fetchUserAddresses(
+  userId: string | number,
+  signal?: AbortSignal,
+): Promise<ApiUserAddress[]> {
+  const raw = await apiFetch<ApiUserAddress[] | { data?: ApiUserAddress[] }>(
     `${USER_API_BASE}/addresses/search/user?userId=${encodeURIComponent(String(userId))}`,
     undefined,
     signal,
   );
+  const unwrapped = unwrapApiData(raw);
+  return Array.isArray(unwrapped) ? unwrapped : [];
 }
 
-export function addUserAddress(
+export async function addUserAddress(
   address: ApiUserAddress,
   signal?: AbortSignal,
-) {
-  return apiFetch<ApiUserAddress>(
+): Promise<ApiUserAddress> {
+  const raw = await apiFetch<ApiUserAddress | { data?: ApiUserAddress }>(
     `${USER_API_BASE}/addresses`,
     { method: "POST", body: JSON.stringify(address) },
     signal,
   );
+  return unwrapApiData(raw);
 }
 
 export function updateUserAddress(
@@ -604,7 +703,7 @@ export function updateUserAddress(
 ) {
   return apiFetch<void>(
     `${USER_API_BASE}/addresses/${id}`,
-    { method: "PUT", body: JSON.stringify(address) },
+    { method: "PUT", body: JSON.stringify({ ...address, id }) },
     signal,
   );
 }

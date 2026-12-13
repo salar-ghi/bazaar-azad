@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,8 +22,21 @@ const UserAddresses: React.FC<UserAddressesProps> = ({ addresses }) => {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedAddress, setSelectedAddress] = useState<UserAddress | null>(null);
+  const [selectedAddress, setSelectedAddress] = useState<UserAddress | null>(
+    () => addresses.find((a) => a.isDefault) ?? addresses[0] ?? null,
+  );
   const [selectedAddressForEdit, setSelectedAddressForEdit] = useState<UserAddress | null>(null);
+
+  useEffect(() => {
+    if (addresses.length === 0) {
+      setSelectedAddress(null);
+      return;
+    }
+    const stillExists = selectedAddress && addresses.find((a) => a.id === selectedAddress.id);
+    if (!stillExists) {
+      setSelectedAddress(addresses.find((a) => a.isDefault) ?? addresses[0]);
+    }
+  }, [addresses, selectedAddress]);
   
   const addAddress = useUserStore(state => state.addAddress);
   const updateAddress = useUserStore(state => state.updateAddress);
@@ -94,9 +107,9 @@ const UserAddresses: React.FC<UserAddressesProps> = ({ addresses }) => {
               افزودن آدرس جدید
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>
+          <DialogContent className="sm:max-w-md text-right" dir="rtl">
+            <DialogHeader className="text-right">
+              <DialogTitle className="text-right">
                 {selectedAddressForEdit ? 'ویرایش آدرس' : 'افزودن آدرس جدید'}
               </DialogTitle>
             </DialogHeader>
