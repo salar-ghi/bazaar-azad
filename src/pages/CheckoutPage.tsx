@@ -19,12 +19,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus, Plus, Minus, Trash2 } from 'lucide-react';
+import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus, Plus, Minus, Trash2, Loader2 } from 'lucide-react';
 import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
-import { submitOrder } from '@/lib/services/orderService';
+import { isSafePaymentUrl, submitOrder } from '@/lib/services/orderService';
 import { trackActivity } from '@/lib/activity';
 import { toast } from 'sonner';
 
@@ -93,12 +93,14 @@ const CheckoutPage = () => {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   const basketItems = useBasketStore((state) => state.items);
   const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
   const updateQuantity = useBasketStore((state) => state.updateQuantity);
   const removeItem = useBasketStore((state) => state.removeItem);
   const clearBasket = useBasketStore((state) => state.clearBasket);
+  const clearLocalBasket = useBasketStore((state) => state.clearLocalBasket);
   const user = useUserStore((state) => state.user);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const addSavedAddress = useUserStore((state) => state.addAddress);
@@ -279,16 +281,41 @@ const CheckoutPage = () => {
     }
 
     setSubmitting(true);
+    let isRedirectingToGateway = false;
     try {
       const orderTotal = getTotalPrice() + shippingCost;
       const itemCount = basketItems.reduce((sum, i) => sum + i.quantity, 0);
-      const createdOrder = await submitOrder({
+      const { order: createdOrder, paymentUrl, authority, expiresAt } = await submitOrder({
         userId: user.id,
         items: basketItems,
         shippingAddress,
         paymentMethod,
         totalPrice: orderTotal,
       });
+
+      if (paymentMethod === 'online') {
+        if (isSafePaymentUrl(paymentUrl)) {
+          isRedirectingToGateway = true;
+          setRedirecting(true);
+          toast.info('در حال انتقال به درگاه پرداخت بانکی...');
+          window.location.assign(paymentUrl);
+          return;
+        }
+        // Order exists on backend without an immediate payment URL; let verification page check & offer retry.
+        navigate(`/order-complete?orderId=${encodeURIComponent(createdOrder.id)}&status=PendingPayment`, {
+          state: {
+            orderId: createdOrder.id,
+            orderDate: createdOrder.orderDate,
+            amount: createdOrder.totalPrice || orderTotal,
+            authority,
+            expiresAt,
+            paymentMethod: 'online',
+          },
+        });
+        return;
+      }
+
+      // Cash on delivery ('cod'): clear basket and show receipt.
       trackActivity({
         eventType: 'purchase',
         entityType: 'order',
@@ -303,12 +330,14 @@ const CheckoutPage = () => {
           productIds: basketItems.map((i) => i.id).slice(0, 10),
         },
       });
-      await clearBasket();
+      await clearBasket().catch(() => clearLocalBasket());
       toast.success('سفارش شما با موفقیت ثبت شد');
-      navigate('/order-complete', {
+      navigate(`/order-complete?orderId=${encodeURIComponent(createdOrder.id)}&status=cod`, {
         state: {
           orderId: createdOrder.id,
           orderDate: createdOrder.orderDate,
+          amount: createdOrder.totalPrice || orderTotal,
+          paymentMethod: 'cod',
         },
       });
     } catch (error) {
@@ -329,7 +358,9 @@ const CheckoutPage = () => {
         description: error instanceof Error ? error.message : 'امکان ثبت سفارش وجود ندارد.',
       });
     } finally {
-      setSubmitting(false);
+      if (!isRedirectingToGateway) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -711,7 +742,7 @@ const CheckoutPage = () => {
                           <div className="space-y-4">
                             {[
                               { id: 'online', title: 'پرداخت آنلاین', desc: 'پرداخت از طریق درگاه بانکی' },
-                              { id: 'cash', title: 'پرداخت در محل', desc: 'پرداخت هنگام دریافت سفارش' },
+                              { id: 'cod', title: 'پرداخت در محل', desc: 'پرداخت هنگام دریافت سفارش' },
                             ].map((option) => (
                               <div
                                 key={option.id}
@@ -762,11 +793,23 @@ const CheckoutPage = () => {
                             مرحله بعد
                           </Button>
                         ) : (
-                          <Button type="submit" disabled={submitting}>
-                            {submitting ? 'در حال ثبت...' : 'ثبت سفارش'}
+                          <Button type="submit" disabled={submitting || redirecting} className="gap-2">
+                            {(submitting || redirecting) && <Loader2 className="h-4 w-4 animate-spin" />}
+                            {redirecting
+                              ? 'در حال انتقال به درگاه پرداخت بانکی...'
+                              : submitting
+                                ? 'در حال ثبت...'
+                                : 'ثبت سفارش'}
                           </Button>
                         )}
                       </div>
+
+                      {redirecting && (
+                        <div className="mt-6 rounded-xl border border-primary/20 bg-primary/5 p-4 text-center text-sm font-medium text-primary flex items-center justify-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                          <span>در حال انتقال به درگاه پرداخت بانکی... لطفاً صفحه را نبندید.</span>
+                        </div>
+                      )}
                     </form>
                   </Form>
                 </div>

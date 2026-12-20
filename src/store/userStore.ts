@@ -28,7 +28,7 @@ export interface UserAddress {
 }
 
 export interface UserOrder {
-  id: number;
+  id: string;
   orderDate: string;
   items: {
     id: number;
@@ -39,7 +39,21 @@ export interface UserOrder {
     quantity: number;
   }[];
   totalPrice: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status:
+    | 'pending'
+    | 'processing'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled'
+    | 'PendingPayment'
+    | 'PaymentFailed'
+    | 'Completed'
+    | (string & {});
+  paymentMethod?: string;
+  refId?: string;
+  paymentUrl?: string;
+  authority?: string;
+  expiresAt?: string;
 }
 
 export interface User {

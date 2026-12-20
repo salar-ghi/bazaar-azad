@@ -25,6 +25,7 @@ interface BasketStore {
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
   clearBasket: () => Promise<void>;
+  clearLocalBasket: () => void;
   getTotalPrice: () => number;
   getItemsCount: () => number;
 }
@@ -190,6 +191,10 @@ export const useBasketStore = create<BasketStore>()(
           set({ items: previous, error: error instanceof Error ? error.message : 'Clear basket failed' });
           throw error;
         }
+      },
+
+      clearLocalBasket: () => {
+        set({ items: [], error: null });
       },
 
       getTotalPrice: () =>

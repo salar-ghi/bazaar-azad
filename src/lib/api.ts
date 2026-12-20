@@ -6,6 +6,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
 export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
+export const PAYMENTS_API_BASE = `${API_BASE_URL}/payments`;
 export const BASKET_API_BASE = `${API_BASE_URL}/Basket`;
 export const USER_API_BASE = `${API_BASE_URL}/User`;
 
@@ -263,11 +264,71 @@ export interface ApiOrder {
   id: number | string;
   userId?: number | string;
   orderDate: string;
-  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled" | string;
+  status:
+    | "pending"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "cancelled"
+    | "PendingPayment"
+    | "PaymentFailed"
+    | "Completed"
+    | (string & {});
   totalPrice: number;
   items: ApiOrderItem[];
   shippingAddress?: string;
   paymentMethod?: string;
+  paymentUrl?: string;
+  authority?: string;
+  refId?: string;
+  expiresAt?: string;
+}
+
+export interface ApiCheckoutResponse {
+  order?: ApiOrder;
+  paymentUrl?: string | null;
+  authority?: string | null;
+  expiresAt?: string | null;
+  // Also supports flat order payload returning gateway fields at top level
+  id?: number | string;
+  userId?: number | string;
+  orderDate?: string;
+  status?: string;
+  totalPrice?: number;
+  items?: ApiOrderItem[];
+  shippingAddress?: string;
+  paymentMethod?: string;
+  refId?: string | null;
+}
+
+export interface ApiOrderPaymentStatus {
+  orderId?: string | number;
+  status?: string;
+  paymentStatus?: string;
+  orderStatus?: string;
+  refId?: string | null;
+  trackingCode?: string | null;
+  authority?: string | null;
+  amount?: number;
+  totalPrice?: number;
+  paidAt?: string | null;
+  orderDate?: string | null;
+  createdAt?: string | null;
+  expiresAt?: string | null;
+  paymentMethod?: string | null;
+  reason?: string | null;
+  failureReason?: string | null;
+  message?: string | null;
+  paymentUrl?: string | null;
+}
+
+export interface ApiRetryPaymentResponse {
+  orderId?: string | number;
+  paymentUrl?: string | null;
+  authority?: string | null;
+  expiresAt?: string | null;
+  status?: string;
+  message?: string;
 }
 
 export interface ApiUserAddress {
@@ -719,29 +780,61 @@ export function deleteUserAddress(
   );
 }
 
-export function createOrder(order: CreateOrderRequest, signal?: AbortSignal) {
-  return apiFetch<ApiOrder>(
+export async function createOrder(
+  order: CreateOrderRequest,
+  signal?: AbortSignal,
+): Promise<ApiCheckoutResponse> {
+  const raw = await apiFetch<ApiCheckoutResponse | { data?: ApiCheckoutResponse }>(
     `${ORDER_API_BASE}/orders`,
     { method: "POST", body: JSON.stringify(order) },
     signal,
   );
+  return unwrapApiData(raw);
+}
+
+export async function fetchOrderPaymentStatus(
+  orderId: string | number,
+  signal?: AbortSignal,
+): Promise<ApiOrderPaymentStatus> {
+  const raw = await apiFetch<
+    ApiOrderPaymentStatus | { data?: ApiOrderPaymentStatus }
+  >(
+    `${PAYMENTS_API_BASE}/orders/${encodeURIComponent(String(orderId))}/status`,
+    undefined,
+    signal,
+  );
+  return unwrapApiData(raw);
+}
+
+export async function postRetryOrderPayment(
+  orderId: string | number,
+  signal?: AbortSignal,
+): Promise<ApiRetryPaymentResponse> {
+  const raw = await apiFetch<
+    ApiRetryPaymentResponse | { data?: ApiRetryPaymentResponse }
+  >(
+    `${PAYMENTS_API_BASE}/orders/${encodeURIComponent(String(orderId))}/retry`,
+    { method: "POST" },
+    signal,
+  );
+  return unwrapApiData(raw);
 }
 
 export function updateOrderStatus(
-  id: number,
+  id: string | number,
   status: string,
   signal?: AbortSignal,
 ) {
   return apiFetch<ApiOrder>(
-    `${ORDER_API_BASE}/orders/${id}/status`,
+    `${ORDER_API_BASE}/orders/${encodeURIComponent(String(id))}/status`,
     { method: "PUT", body: JSON.stringify({ status }) },
     signal,
   );
 }
 
-export function cancelOrder(id: number, signal?: AbortSignal) {
+export function cancelOrder(id: string | number, signal?: AbortSignal) {
   return apiFetch<void>(
-    `${ORDER_API_BASE}/orders/${id}`,
+    `${ORDER_API_BASE}/orders/${encodeURIComponent(String(id))}`,
     { method: "DELETE" },
     signal,
   );

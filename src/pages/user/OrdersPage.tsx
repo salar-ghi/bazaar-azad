@@ -12,7 +12,7 @@ import { useUserStore, type UserOrder } from '@/store/userStore';
 import { Package, Eye, Calendar, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { toImageSrc } from '@/lib/base64';
-import { loadUserOrders } from '@/lib/services/orderService';
+import { getOrderStatusLabel, loadUserOrders } from '@/lib/services/orderService';
 import {
 
 
@@ -73,19 +73,28 @@ const OrdersPage = () => {
 
   // Helper function to get badge color based on status
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return <Badge variant="outline">در انتظار تأیید</Badge>;
-      case 'processing':
-        return <Badge className="bg-blue-500">در حال پردازش</Badge>;
-      case 'shipped':
-        return <Badge className="bg-yellow-500">ارسال شده</Badge>;
-      case 'delivered':
-        return <Badge className="bg-green-500">تحویل شده</Badge>;
+    const label = getOrderStatusLabel(status);
+    switch (status.trim().toLowerCase()) {
+      case 'pendingpayment':
+      case 'pending_payment':
+        return <Badge className="bg-amber-500">{label}</Badge>;
+      case 'paymentfailed':
+      case 'payment_failed':
       case 'cancelled':
-        return <Badge variant="destructive">لغو شده</Badge>;
+      case 'canceled':
+        return <Badge variant="destructive">{label}</Badge>;
+      case 'completed':
+      case 'paid':
+      case 'succeeded':
+      case 'verified':
+      case 'delivered':
+        return <Badge className="bg-green-500">{label}</Badge>;
+      case 'processing':
+        return <Badge className="bg-blue-500">{label}</Badge>;
+      case 'shipped':
+        return <Badge className="bg-yellow-500">{label}</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{label}</Badge>;
     }
   };
 
@@ -131,6 +140,9 @@ const OrdersPage = () => {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">همه سفارش‌ها</SelectItem>
+                      <SelectItem value="PendingPayment">در انتظار پرداخت</SelectItem>
+                      <SelectItem value="PaymentFailed">پرداخت ناموفق</SelectItem>
+                      <SelectItem value="Completed">پرداخت‌شده</SelectItem>
                       <SelectItem value="pending">در انتظار تأیید</SelectItem>
                       <SelectItem value="processing">در حال پردازش</SelectItem>
                       <SelectItem value="shipped">ارسال شده</SelectItem>
@@ -157,8 +169,11 @@ const OrdersPage = () => {
                     <div className="flex flex-wrap justify-between items-center gap-2">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                         <CardTitle className="text-base font-medium flex items-center">
-                          <Package className="h-4 w-4 ml-1" />
-                          سفارش #{order.id}
+                          <Package className="h-4 w-4 ml-1 shrink-0" />
+                          سفارش{' '}
+                          <span dir="ltr" className="font-mono text-xs mr-1">
+                            #{order.id}
+                          </span>
                         </CardTitle>
                         <span className="text-sm text-gray-500">
                           {format(parseISO(order.orderDate), 'yyyy/MM/dd')}
@@ -211,7 +226,7 @@ const OrdersPage = () => {
                       
                       <div className="flex justify-between items-center pt-3 border-t mt-3">
                         <Button variant="ghost" size="sm" asChild>
-                          <Link to={`/user/orders/${order.id}`} className="flex items-center gap-1">
+                          <Link to={`/user/orders/${encodeURIComponent(order.id)}`} className="flex items-center gap-1">
                             <Eye className="h-4 w-4" />
                             <span>مشاهده جزئیات</span>
                           </Link>

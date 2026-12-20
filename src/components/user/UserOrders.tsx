@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Package, ChevronRight, Eye } from 'lucide-react';
 import { UserOrder } from '@/store/userStore';
+import { getOrderStatusLabel } from '@/lib/services/orderService';
 import { cn } from '@/lib/utils';import { toImageSrc } from '@/lib/base64';
 
 
@@ -18,19 +19,28 @@ interface UserOrdersProps {
 const UserOrders: React.FC<UserOrdersProps> = ({ orders }) => {
   // Helper function to get badge color based on status
   const getStatusBadge = (status: UserOrder['status']) => {
-    switch (status) {
-      case 'pending':
-        return <Badge variant="outline">در انتظار تأیید</Badge>;
-      case 'processing':
-        return <Badge className="bg-blue-500">در حال پردازش</Badge>;
-      case 'shipped':
-        return <Badge className="bg-yellow-500">ارسال شده</Badge>;
-      case 'delivered':
-        return <Badge className="bg-green-500">تحویل شده</Badge>;
+    const label = getOrderStatusLabel(status);
+    switch (String(status).trim().toLowerCase()) {
+      case 'pendingpayment':
+      case 'pending_payment':
+        return <Badge className="bg-amber-500">{label}</Badge>;
+      case 'paymentfailed':
+      case 'payment_failed':
       case 'cancelled':
-        return <Badge variant="destructive">لغو شده</Badge>;
+      case 'canceled':
+        return <Badge variant="destructive">{label}</Badge>;
+      case 'completed':
+      case 'paid':
+      case 'succeeded':
+      case 'verified':
+      case 'delivered':
+        return <Badge className="bg-green-500">{label}</Badge>;
+      case 'processing':
+        return <Badge className="bg-blue-500">{label}</Badge>;
+      case 'shipped':
+        return <Badge className="bg-yellow-500">{label}</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{label}</Badge>;
     }
   };
 
@@ -56,7 +66,7 @@ const UserOrders: React.FC<UserOrdersProps> = ({ orders }) => {
                   <div className="flex items-center gap-3">
                     {getStatusBadge(order.status)}
                     <Button variant="ghost" size="sm" asChild>
-                      <Link to={`/user/orders/${order.id}`} className="flex items-center gap-1">
+                      <Link to={`/user/orders/${encodeURIComponent(order.id)}`} className="flex items-center gap-1">
                         <Eye className="h-4 w-4" />
                         <span className="hidden sm:inline">مشاهده جزئیات</span>
                       </Link>
