@@ -7,6 +7,7 @@ export const HOME_API_URL = `${API_BASE_URL}/Home/Index`;
 export const PRODUCT_API_BASE = `${API_BASE_URL}/Product`;
 export const ORDER_API_BASE = `${API_BASE_URL}/Order`;
 export const PAYMENTS_API_BASE = `${API_BASE_URL}/payments`;
+export const PROMOTION_API_BASE = `${API_BASE_URL}/Promotion`;
 export const BASKET_API_BASE = `${API_BASE_URL}/Basket`;
 export const USER_API_BASE = `${API_BASE_URL}/User`;
 
@@ -379,6 +380,63 @@ export interface CreateOrderRequest {
   totalPrice?: number;
   shippingAddress?: string;
   paymentMethod?: string;
+  discountCode?: string;
+}
+
+export interface ApiCalculateDiscountItem {
+  productId: number;
+  quantity: number;
+  unitPrice: number;
+  categoryId?: number;
+  brandId?: number;
+  category?: string;
+  brand?: string;
+}
+
+export interface ApiCalculateDiscountRequest {
+  code: string;
+  userId?: string | number | null;
+  channel: string;
+  items: ApiCalculateDiscountItem[];
+  shippingCost?: number;
+}
+
+export interface ApiDiscountEligibleLine {
+  productId?: number;
+  discountAmount?: number;
+  discount?: number;
+  lineTotal?: number;
+  discountName?: string;
+  name?: string;
+  reason?: string;
+}
+
+export interface ApiCalculateDiscountResponse {
+  isValid?: boolean;
+  valid?: boolean;
+  applied?: boolean;
+  code?: string;
+  discountCode?: string;
+  discountAmount?: number;
+  totalDiscount?: number;
+  couponDiscount?: number;
+  subtotal?: number;
+  productDiscountAmount?: number;
+  productDiscount?: number;
+  taxAmount?: number;
+  vatAmount?: number;
+  vatRate?: number;
+  taxRate?: number;
+  finalTotal?: number;
+  payableAmount?: number;
+  eligibleLines?: ApiDiscountEligibleLine[];
+  lines?: ApiDiscountEligibleLine[];
+  items?: ApiDiscountEligibleLine[];
+  message?: string;
+  error?: string;
+  reason?: string;
+  reasonCode?: string;
+  errorCode?: string;
 }
 
 // ---------- Low-level fetch helper ------------------------------------------
@@ -778,6 +836,70 @@ export function deleteUserAddress(
     { method: "DELETE" },
     signal,
   );
+}
+
+export async function postCalculateDiscount(
+  payload: ApiCalculateDiscountRequest,
+  signal?: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status: number;
+  data: ApiCalculateDiscountResponse;
+}> {
+  const token = readStoredAuthToken();
+  const url = `${PROMOTION_API_BASE}/discounts/calculate`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (res.status >= 500) {
+    throw new Error(`API ${res.status} ${res.statusText} — ${url}`);
+  }
+
+  let raw: unknown = {};
+  const text = await res.text().catch(() => "");
+  if (text) {
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      raw = { message: text };
+    }
+  }
+
+  const unwrapped = unwrapApiData(
+    (raw && typeof raw === "object" ? raw : {}) as
+      | ApiCalculateDiscountResponse
+      | { data?: ApiCalculateDiscountResponse },
+  );
+
+  // Preserve envelope-level message/error/code if unwrapped inner data lacks them
+  const envelope = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const data: ApiCalculateDiscountResponse = {
+    ...unwrapped,
+    message:
+      unwrapped.message ??
+      (typeof envelope.message === "string" ? envelope.message : undefined),
+    error:
+      unwrapped.error ??
+      (typeof envelope.error === "string" ? envelope.error : undefined),
+    reason:
+      unwrapped.reason ??
+      (typeof envelope.reason === "string" ? envelope.reason : undefined),
+    reasonCode:
+      unwrapped.reasonCode ??
+      unwrapped.errorCode ??
+      (typeof envelope.reasonCode === "string" ? envelope.reasonCode : undefined) ??
+      (typeof envelope.errorCode === "string" ? envelope.errorCode : undefined),
+  };
+
+  return { ok: res.ok, status: res.status, data };
 }
 
 export async function createOrder(

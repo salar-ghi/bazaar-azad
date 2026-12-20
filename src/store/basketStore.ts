@@ -1,6 +1,7 @@
 import { migrateBrandedStorageKey } from '@/lib/branded-storage';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { toast } from 'sonner';
 import type { Product } from '@/types/product';
 import {
   addItemToBasket,
@@ -11,21 +12,55 @@ import {
   setBasketItemQuantity,
   type BasketItem,
 } from '@/lib/services/basketService';
+import {
+  calculateDiscount,
+  mapBasketItemsToDiscountLines,
+  type CalculateDiscountResult,
+  type PromoEligibleLine,
+} from '@/lib/services/promotionService';
 import { useUserStore } from '@/store/userStore';
 import { trackActivity } from '@/lib/activity';
 import { assertNotMockProduct, filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
 
-interface BasketStore {
+interface PromoState {
+  appliedPromoCode: string | null;
+  promoDiscountAmount: number;
+  promoEligibleLines: PromoEligibleLine[];
+  promoMessage: string | null;
+  promoTaxAmount: number | null;
+  promoVatRate: number | null;
+}
+
+const EMPTY_PROMO_STATE: PromoState = {
+  appliedPromoCode: null,
+  promoDiscountAmount: 0,
+  promoEligibleLines: [],
+  promoMessage: null,
+  promoTaxAmount: null,
+  promoVatRate: null,
+};
+
+interface BasketStore extends PromoState {
   items: BasketItem[];
   isLoading: boolean;
   error: string | null;
   ownerId: string | null;
+  promoIsValidating: boolean;
   hydrateBasket: (userId?: string | number | null) => Promise<void>;
   addItem: (product: Product, quantity?: number) => Promise<void>;
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
   clearBasket: () => Promise<void>;
   clearLocalBasket: () => void;
+  applyPromoCode: (
+    code: string,
+    userId?: string | number | null,
+  ) => Promise<CalculateDiscountResult>;
+  revalidatePromoCode: (
+    userId?: string | number | null,
+    options?: { notifyOnClear?: boolean },
+  ) => Promise<void>;
+  clearPromoCode: () => void;
   getTotalPrice: () => number;
   getItemsCount: () => number;
 }
@@ -35,7 +70,20 @@ function currentUserId() {
   return isAuthenticated ? user?.id : null;
 }
 
-migrateBrandedStorageKey('bazarAzad-basket-cache', typeof window === 'undefined' ? undefined : window.localStorage);
+function notifyPromoCleared(reason?: string | null) {
+  if (typeof window === 'undefined') return;
+  toast.warning('کد تخفیف حذف شد', {
+    description:
+      reason || 'کد تخفیف اعمال‌شده دیگر برای سبد خرید یا حساب کاربری شما معتبر نیست.',
+  });
+}
+
+let promoValidationSeq = 0;
+
+migrateBrandedStorageKey(
+  'bazarAzad-basket-cache',
+  typeof window === 'undefined' ? undefined : window.localStorage,
+);
 
 export const useBasketStore = create<BasketStore>()(
   persist(
@@ -44,9 +92,12 @@ export const useBasketStore = create<BasketStore>()(
       isLoading: false,
       error: null,
       ownerId: null,
+      promoIsValidating: false,
+      ...EMPTY_PROMO_STATE,
 
       hydrateBasket: async (userId) => {
-        const ownerId = getBasketOwnerId(userId ?? currentUserId());
+        const resolvedUserId = userId !== undefined ? userId : currentUserId();
+        const ownerId = getBasketOwnerId(resolvedUserId);
         set((state) => ({
           isLoading: true,
           error: null,
@@ -56,8 +107,22 @@ export const useBasketStore = create<BasketStore>()(
         try {
           const items = await loadBasket(ownerId);
           set({ items, isLoading: false, ownerId });
+          if (get().appliedPromoCode) {
+            if (items.length === 0) {
+              set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+            } else {
+              await get().revalidatePromoCode(resolvedUserId, { notifyOnClear: true });
+            }
+          }
         } catch (error) {
-          set({ isLoading: false, error: error instanceof Error ? error.message : 'Basket sync failed' });
+          set({
+            isLoading: false,
+            error: error instanceof Error ? error.message : 'Basket sync failed',
+          });
+          // Still re-validate existing local items when user identity changes
+          if (get().appliedPromoCode && get().items.length > 0) {
+            await get().revalidatePromoCode(resolvedUserId, { notifyOnClear: true });
+          }
         }
       },
 
@@ -72,7 +137,9 @@ export const useBasketStore = create<BasketStore>()(
             error: null,
             items: existingItem
               ? state.items.map((item) =>
-                  item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item,
+                  item.id === product.id
+                    ? { ...item, quantity: item.quantity + quantity }
+                    : item,
                 )
               : [...state.items, { ...product, quantity }],
           };
@@ -94,8 +161,14 @@ export const useBasketStore = create<BasketStore>()(
               pricingStrategy: product.pricingStrategy,
             },
           });
+          if (get().appliedPromoCode) {
+            void get().revalidatePromoCode(currentUserId(), { notifyOnClear: true });
+          }
         } catch (error) {
-          set({ items: previous, error: error instanceof Error ? error.message : 'Add to basket failed' });
+          set({
+            items: previous,
+            error: error instanceof Error ? error.message : 'Add to basket failed',
+          });
           throw error;
         }
       },
@@ -104,7 +177,11 @@ export const useBasketStore = create<BasketStore>()(
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
         const existing = previous.find((i) => i.id === productId);
-        if ((existing && isMockProduct(existing)) || !Number.isInteger(productId) || productId <= 0) {
+        if (
+          (existing && isMockProduct(existing)) ||
+          !Number.isInteger(productId) ||
+          productId <= 0
+        ) {
           set({
             ownerId,
             error: null,
@@ -118,7 +195,9 @@ export const useBasketStore = create<BasketStore>()(
           items:
             quantity <= 0
               ? state.items.filter((item) => item.id !== productId)
-              : state.items.map((item) => (item.id === productId ? { ...item, quantity } : item)),
+              : state.items.map((item) =>
+                  item.id === productId ? { ...item, quantity } : item,
+                ),
         }));
         try {
           const items = await setBasketItemQuantity(ownerId, productId, quantity);
@@ -136,8 +215,18 @@ export const useBasketStore = create<BasketStore>()(
               },
             });
           }
+          if (get().appliedPromoCode) {
+            if (items.length === 0) {
+              set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+            } else {
+              void get().revalidatePromoCode(currentUserId(), { notifyOnClear: true });
+            }
+          }
         } catch (error) {
-          set({ items: previous, error: error instanceof Error ? error.message : 'Update basket failed' });
+          set({
+            items: previous,
+            error: error instanceof Error ? error.message : 'Update basket failed',
+          });
           throw error;
         }
       },
@@ -146,7 +235,11 @@ export const useBasketStore = create<BasketStore>()(
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
         const existing = previous.find((i) => i.id === productId);
-        if ((existing && isMockProduct(existing)) || !Number.isInteger(productId) || productId <= 0) {
+        if (
+          (existing && isMockProduct(existing)) ||
+          !Number.isInteger(productId) ||
+          productId <= 0
+        ) {
           set({
             ownerId,
             error: null,
@@ -175,26 +268,160 @@ export const useBasketStore = create<BasketStore>()(
               },
             });
           }
+          if (get().appliedPromoCode) {
+            if (items.length === 0) {
+              set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+            } else {
+              void get().revalidatePromoCode(currentUserId(), { notifyOnClear: true });
+            }
+          }
         } catch (error) {
-          set({ items: previous, error: error instanceof Error ? error.message : 'Remove from basket failed' });
+          set({
+            items: previous,
+            error: error instanceof Error ? error.message : 'Remove from basket failed',
+          });
           throw error;
         }
       },
 
       clearBasket: async () => {
         const previous = get().items;
+        const previousPromo: PromoState = {
+          appliedPromoCode: get().appliedPromoCode,
+          promoDiscountAmount: get().promoDiscountAmount,
+          promoEligibleLines: get().promoEligibleLines,
+          promoMessage: get().promoMessage,
+          promoTaxAmount: get().promoTaxAmount,
+          promoVatRate: get().promoVatRate,
+        };
         const ownerId = getBasketOwnerId(currentUserId());
-        set({ items: [], error: null, ownerId });
+        promoValidationSeq += 1;
+        set({ items: [], error: null, ownerId, promoIsValidating: false, ...EMPTY_PROMO_STATE });
         try {
           await clearServerBasket(ownerId);
         } catch (error) {
-          set({ items: previous, error: error instanceof Error ? error.message : 'Clear basket failed' });
+          set({
+            items: previous,
+            ...previousPromo,
+            error: error instanceof Error ? error.message : 'Clear basket failed',
+          });
           throw error;
         }
       },
 
       clearLocalBasket: () => {
-        set({ items: [], error: null });
+        promoValidationSeq += 1;
+        set({ items: [], error: null, promoIsValidating: false, ...EMPTY_PROMO_STATE });
+      },
+
+      applyPromoCode: async (code, userId) => {
+        const trimmed = code.trim();
+        const resolvedUserId = userId !== undefined ? userId : currentUserId();
+        const items = get().items;
+        const seq = ++promoValidationSeq;
+
+        set({ promoIsValidating: true });
+        try {
+          const result = await calculateDiscount({
+            code: trimmed,
+            userId: resolvedUserId ?? null,
+            channel: 'online',
+            items: mapBasketItemsToDiscountLines(items),
+          });
+
+          if (seq !== promoValidationSeq) {
+            return result;
+          }
+
+          if (result.valid) {
+            set({
+              appliedPromoCode: result.code || trimmed,
+              promoDiscountAmount: result.discountAmount,
+              promoEligibleLines: result.eligibleLines,
+              promoMessage: result.message,
+              promoTaxAmount: result.taxAmount ?? null,
+              promoVatRate: result.vatRate ?? null,
+              promoIsValidating: false,
+            });
+          } else {
+            set({ promoIsValidating: false });
+          }
+
+          trackActivity({
+            eventType: 'promo_code_attempt',
+            entityType: 'cart',
+            value: get().getTotalPrice(),
+            metadata: {
+              codeLength: trimmed.length,
+              applied: result.valid,
+              discountAmount: result.valid ? result.discountAmount : 0,
+              reasonCode: result.reasonCode,
+            },
+          });
+
+          return result;
+        } catch (error) {
+          if (seq === promoValidationSeq) {
+            set({ promoIsValidating: false });
+          }
+          throw error;
+        }
+      },
+
+      revalidatePromoCode: async (userId, options) => {
+        const activeCode = get().appliedPromoCode;
+        if (!activeCode) return;
+
+        const items = get().items;
+        if (items.length === 0) {
+          promoValidationSeq += 1;
+          set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+          return;
+        }
+
+        const resolvedUserId = userId !== undefined ? userId : currentUserId();
+        const seq = ++promoValidationSeq;
+        set({ promoIsValidating: true });
+
+        try {
+          const result = await calculateDiscount({
+            code: activeCode,
+            userId: resolvedUserId ?? null,
+            channel: 'online',
+            items: mapBasketItemsToDiscountLines(items),
+          });
+
+          if (seq !== promoValidationSeq || get().appliedPromoCode !== activeCode) {
+            return;
+          }
+
+          if (result.valid) {
+            set({
+              appliedPromoCode: result.code || activeCode,
+              promoDiscountAmount: result.discountAmount,
+              promoEligibleLines: result.eligibleLines,
+              promoMessage: result.message,
+              promoTaxAmount: result.taxAmount ?? null,
+              promoVatRate: result.vatRate ?? null,
+              promoIsValidating: false,
+            });
+          } else {
+            set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+            if (options?.notifyOnClear !== false) {
+              notifyPromoCleared(result.message);
+            }
+          }
+        } catch {
+          // Keep current promo state on transient network/5xx errors
+          if (seq === promoValidationSeq) {
+            set({ promoIsValidating: false });
+          }
+        }
+      },
+
+      clearPromoCode: () => {
+        promoValidationSeq += 1;
+        set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
       },
 
       getTotalPrice: () =>
@@ -207,13 +434,55 @@ export const useBasketStore = create<BasketStore>()(
     }),
     {
       name: 'bazarAzad-basket-cache',
-      partialize: (state) => ({ items: state.items, ownerId: state.ownerId }),
+      partialize: (state) => ({
+        items: state.items,
+        ownerId: state.ownerId,
+        appliedPromoCode: state.appliedPromoCode,
+        promoDiscountAmount: state.promoDiscountAmount,
+        promoEligibleLines: state.promoEligibleLines,
+        promoMessage: state.promoMessage,
+        promoTaxAmount: state.promoTaxAmount,
+        promoVatRate: state.promoVatRate,
+      }),
       merge: (persistedState, currentState) => {
         const incoming = (persistedState ?? {}) as Partial<BasketStore>;
+        const cleanItems = filterOutMockProducts(incoming.items ?? currentState.items);
+        const hasItems = cleanItems.length > 0;
+        const appliedPromoCode =
+          hasItems && typeof incoming.appliedPromoCode === 'string' && incoming.appliedPromoCode.trim()
+            ? incoming.appliedPromoCode.trim()
+            : null;
+        const rawDiscount = Number(incoming.promoDiscountAmount ?? 0);
         return {
           ...currentState,
           ...incoming,
-          items: filterOutMockProducts(incoming.items ?? currentState.items),
+          items: cleanItems,
+          promoIsValidating: false,
+          appliedPromoCode,
+          promoDiscountAmount:
+            appliedPromoCode && Number.isFinite(rawDiscount) && rawDiscount > 0
+              ? rawDiscount
+              : 0,
+          promoEligibleLines:
+            appliedPromoCode && Array.isArray(incoming.promoEligibleLines)
+              ? incoming.promoEligibleLines
+              : [],
+          promoMessage:
+            appliedPromoCode && typeof incoming.promoMessage === 'string'
+              ? incoming.promoMessage
+              : null,
+          promoTaxAmount:
+            appliedPromoCode &&
+            incoming.promoTaxAmount != null &&
+            Number.isFinite(incoming.promoTaxAmount)
+              ? incoming.promoTaxAmount
+              : null,
+          promoVatRate:
+            appliedPromoCode &&
+            incoming.promoVatRate != null &&
+            Number.isFinite(incoming.promoVatRate)
+              ? incoming.promoVatRate
+              : null,
         };
       },
     },

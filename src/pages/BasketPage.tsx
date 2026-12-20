@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -7,14 +7,14 @@ import SEO from '@/components/seo/SEO';
 import { pageSeo } from '@/lib/seo-config';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { ShoppingCart, Trash, Plus, Minus, ArrowRight, Info, Loader2 } from 'lucide-react';
+import { ShoppingCart, Trash, Plus, Minus, ArrowRight, Info, Loader2, Tag } from 'lucide-react';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import ProductCarousel from '@/components/home/ProductCarousel';
 import LazySection from '@/components/common/LazySection';
+import PromoCodeBox from '@/components/checkout/PromoCodeBox';
 import { useAllProducts, useCachedCatalogProducts } from '@/hooks/useProductCatalog';
-import { useToast } from '@/hooks/use-toast';
+import { computeOrderBreakdown } from '@/lib/services/promotionService';
 import { toImageSrc } from '@/lib/base64';
 import { trackActivity } from '@/lib/activity';
 
@@ -40,11 +40,13 @@ const DeferredBasketSuggestions: React.FC<{ excludeIds: Set<number> }> = ({ excl
 };
 
 const BasketPage = () => {
-  const { toast } = useToast();
-  const [promoCode, setPromoCode] = useState('');
-
   const basketItems = useBasketStore(state => state.items);
   const isLoading = useBasketStore(state => state.isLoading);
+  const appliedPromoCode = useBasketStore(state => state.appliedPromoCode);
+  const promoDiscountAmount = useBasketStore(state => state.promoDiscountAmount);
+  const promoEligibleLines = useBasketStore(state => state.promoEligibleLines);
+  const promoTaxAmount = useBasketStore(state => state.promoTaxAmount);
+  const promoVatRate = useBasketStore(state => state.promoVatRate);
   const hydrateBasket = useBasketStore(state => state.hydrateBasket);
   const updateQuantity = useBasketStore(state => state.updateQuantity);
   const removeItem = useBasketStore(state => state.removeItem);
@@ -75,33 +77,27 @@ const BasketPage = () => {
 
   const basketIds = new Set(basketItems.map((item) => item.id));
 
-  const getOriginalPrice = () =>
-    basketItems.reduce((total, item) => total + item.price * item.quantity, 0);
-
-  const getDiscount = () => getOriginalPrice() - getTotalPrice();
-
-  const handleApplyPromoCode = () => {
-    if (!promoCode) {
-      toast({
-        title: 'خطا',
-        description: 'لطفاً کد تخفیف را وارد کنید.',
-        variant: 'destructive',
-      });
-      return;
+  const eligibleLineMap = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const line of promoEligibleLines) {
+      if (line.discountAmount > 0) {
+        map.set(line.productId, (map.get(line.productId) ?? 0) + line.discountAmount);
+      }
     }
+    return map;
+  }, [promoEligibleLines]);
 
-    trackActivity({
-      eventType: 'promo_code_attempt',
-      entityType: 'cart',
-      value: getTotalPrice(),
-      metadata: { codeLength: promoCode.trim().length, applied: true },
-    });
-
-    toast({
-      title: 'کد تخفیف اعمال شد',
-      description: 'کد تخفیف با موفقیت اعمال شد.',
-    });
-  };
+  const breakdown = useMemo(
+    () =>
+      computeOrderBreakdown({
+        items: basketItems,
+        couponDiscountAmount: appliedPromoCode ? promoDiscountAmount : 0,
+        shippingCost: 0,
+        taxAmount: appliedPromoCode ? promoTaxAmount : null,
+        vatRate: appliedPromoCode ? promoVatRate : null,
+      }),
+    [appliedPromoCode, basketItems, promoDiscountAmount, promoTaxAmount, promoVatRate],
+  );
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -156,6 +152,12 @@ const BasketPage = () => {
                           </Link>
                           {item.category && (
                             <div className="text-[10px] text-gray-500 mt-0.5">دسته‌بندی: {item.category}</div>
+                          )}
+                          {eligibleLineMap.has(item.id) && (
+                            <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                              <Tag className="h-2.5 w-2.5" />
+                              شامل {eligibleLineMap.get(item.id)!.toLocaleString('fa-IR')} تومان تخفیف کد
+                            </div>
                           )}
 
                           <div className="flex items-center gap-1.5 mt-2">
@@ -213,32 +215,38 @@ const BasketPage = () => {
                   <div className="space-y-2 mb-4 text-[11px] sm:text-xs">
                     <div className="flex justify-between">
                       <span className="text-gray-600">قیمت کالاها ({basketItems.length}):</span>
-                      <span>{getOriginalPrice().toLocaleString()} تومان</span>
+                      <span>{breakdown.originalSubtotal.toLocaleString('fa-IR')} تومان</span>
                     </div>
 
-                    {getDiscount() > 0 && (
+                    {breakdown.productDiscount > 0 && (
                       <div className="flex justify-between text-red-500">
                         <span>تخفیف کالاها:</span>
-                        <span>{getDiscount().toLocaleString()} تومان</span>
+                        <span>-{breakdown.productDiscount.toLocaleString('fa-IR')} تومان</span>
+                      </div>
+                    )}
+
+                    {breakdown.couponDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-600 font-medium">
+                        <span>تخفیف کد ({appliedPromoCode}):</span>
+                        <span>-{breakdown.couponDiscount.toLocaleString('fa-IR')} تومان</span>
+                      </div>
+                    )}
+
+                    {breakdown.taxAmount > 0 && (
+                      <div className="flex justify-between text-gray-600">
+                        <span>مالیات بر ارزش افزوده:</span>
+                        <span>{breakdown.taxAmount.toLocaleString('fa-IR')} تومان</span>
                       </div>
                     )}
 
                     <div className="border-t pt-2 flex justify-between font-bold text-xs sm:text-sm">
                       <span>جمع سبد خرید:</span>
-                      <span>{getTotalPrice().toLocaleString()} تومان</span>
+                      <span>{breakdown.finalTotal.toLocaleString('fa-IR')} تومان</span>
                     </div>
                   </div>
 
-                  <div className="flex gap-2 mb-3">
-                    <Input
-                      placeholder="کد تخفیف"
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      className="h-8 text-[11px]"
-                    />
-                    <Button variant="outline" size="sm" className="text-[11px]" onClick={handleApplyPromoCode}>
-                      اعمال
-                    </Button>
+                  <div className="mb-3">
+                    <PromoCodeBox compact />
                   </div>
 
                   <Link
@@ -249,7 +257,7 @@ const BasketPage = () => {
                           eventType: 'checkout_step',
                           entityType: 'checkout',
                           entityId: '0',
-                          value: getTotalPrice(),
+                          value: breakdown.finalTotal || getTotalPrice(),
                           quantity: basketItems.reduce((sum, i) => sum + i.quantity, 0),
                           metadata: { step: 0, stepName: 'auth_gate', requiresLogin: true },
                         });

@@ -297,6 +297,7 @@ export async function submitOrder(params: {
   items: BasketItem[];
   shippingAddress?: string;
   paymentMethod?: string;
+  discountCode?: string;
   totalPrice?: number;
   signal?: AbortSignal;
 }): Promise<SubmitOrderResult> {
@@ -316,6 +317,7 @@ export async function submitOrder(params: {
         sum + (item.discountPrice ?? item.unitPrice ?? item.price) * item.quantity,
       0,
     );
+  const trimmedDiscountCode = params.discountCode?.trim();
   const payload: CreateOrderRequest = {
     userId: params.userId,
     items: params.items.map((item) => ({
@@ -326,6 +328,7 @@ export async function submitOrder(params: {
     totalPrice: computedTotal,
     shippingAddress: params.shippingAddress,
     paymentMethod: params.paymentMethod,
+    ...(trimmedDiscountCode ? { discountCode: trimmedDiscountCode } : {}),
   };
   const response = await createOrder(payload, params.signal);
   return normalizeCheckoutResponse(response, {

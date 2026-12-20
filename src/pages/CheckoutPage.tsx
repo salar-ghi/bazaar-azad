@@ -19,12 +19,14 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus, Plus, Minus, Trash2, Loader2 } from 'lucide-react';
+import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp, User, UserPlus, Plus, Minus, Trash2, Loader2, Tag } from 'lucide-react';
 import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
+import PromoCodeBox from '@/components/checkout/PromoCodeBox';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
 import { useUserStore } from '@/store/userStore';
 import { isSafePaymentUrl, submitOrder } from '@/lib/services/orderService';
+import { computeOrderBreakdown } from '@/lib/services/promotionService';
 import { trackActivity } from '@/lib/activity';
 import { toast } from 'sonner';
 
@@ -96,6 +98,11 @@ const CheckoutPage = () => {
   const [redirecting, setRedirecting] = useState(false);
 
   const basketItems = useBasketStore((state) => state.items);
+  const appliedPromoCode = useBasketStore((state) => state.appliedPromoCode);
+  const promoDiscountAmount = useBasketStore((state) => state.promoDiscountAmount);
+  const promoEligibleLines = useBasketStore((state) => state.promoEligibleLines);
+  const promoTaxAmount = useBasketStore((state) => state.promoTaxAmount);
+  const promoVatRate = useBasketStore((state) => state.promoVatRate);
   const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
   const updateQuantity = useBasketStore((state) => state.updateQuantity);
   const removeItem = useBasketStore((state) => state.removeItem);
@@ -191,8 +198,27 @@ const CheckoutPage = () => {
     [shippingMethod],
   );
 
-  const getTotalPrice = () =>
-    basketItems.reduce((total, item) => total + (item.discountPrice || item.price) * item.quantity, 0);
+  const eligibleLineMap = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const line of promoEligibleLines) {
+      if (line.discountAmount > 0) {
+        map.set(line.productId, (map.get(line.productId) ?? 0) + line.discountAmount);
+      }
+    }
+    return map;
+  }, [promoEligibleLines]);
+
+  const breakdown = useMemo(
+    () =>
+      computeOrderBreakdown({
+        items: basketItems,
+        couponDiscountAmount: appliedPromoCode ? promoDiscountAmount : 0,
+        shippingCost,
+        taxAmount: appliedPromoCode ? promoTaxAmount : null,
+        vatRate: appliedPromoCode ? promoVatRate : null,
+      }),
+    [appliedPromoCode, basketItems, promoDiscountAmount, promoTaxAmount, promoVatRate, shippingCost],
+  );
 
   const selectRecipient = (value: 'self' | 'other') => {
     form.setValue('recipient', value);
@@ -283,13 +309,14 @@ const CheckoutPage = () => {
     setSubmitting(true);
     let isRedirectingToGateway = false;
     try {
-      const orderTotal = getTotalPrice() + shippingCost;
+      const orderTotal = breakdown.finalTotal;
       const itemCount = basketItems.reduce((sum, i) => sum + i.quantity, 0);
       const { order: createdOrder, paymentUrl, authority, expiresAt } = await submitOrder({
         userId: user.id,
         items: basketItems,
         shippingAddress,
         paymentMethod,
+        discountCode: appliedPromoCode ?? undefined,
         totalPrice: orderTotal,
       });
 
@@ -345,7 +372,7 @@ const CheckoutPage = () => {
         eventType: 'checkout_friction',
         entityType: 'checkout',
         entityId: '3',
-        value: getTotalPrice() + shippingCost,
+        value: breakdown.finalTotal,
         metadata: {
           stage: 'submit',
           step: 3,
@@ -869,6 +896,12 @@ const CheckoutPage = () => {
                                 <span>{item.price.toLocaleString()} تومان</span>
                               )}
                             </div>
+                            {eligibleLineMap.has(item.id) && (
+                              <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                <Tag className="h-2.5 w-2.5" />
+                                شامل {eligibleLineMap.get(item.id)!.toLocaleString('fa-IR')} تومان تخفیف
+                              </div>
+                            )}
                             {/* Quantity Controls in Checkout */}
                             <div className="flex items-center gap-1.5 mt-2">
                               <button
@@ -903,20 +936,58 @@ const CheckoutPage = () => {
 
                   <hr />
 
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span>جمع سبد خرید ({basketItems.length} کالا):</span>
-                      <span>{getTotalPrice().toLocaleString()} تومان</span>
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-gray-700">کد تخفیف</div>
+                    <PromoCodeBox />
+                  </div>
+
+                  <hr />
+
+                  <div className="space-y-2.5 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">جمع کالاها ({basketItems.length} کالا):</span>
+                      <span>{breakdown.originalSubtotal.toLocaleString('fa-IR')} تومان</span>
                     </div>
 
-                    <div className="flex justify-between text-sm">
-                      <span>هزینه ارسال:</span>
-                      <span>{shippingCost.toLocaleString()} تومان</span>
+                    <div className="flex justify-between text-red-500">
+                      <span>تخفیف کالاها:</span>
+                      <span>
+                        {breakdown.productDiscount > 0
+                          ? `-${breakdown.productDiscount.toLocaleString('fa-IR')} تومان`
+                          : '۰ تومان'}
+                      </span>
                     </div>
 
-                    <div className="flex justify-between font-bold mt-4 pt-3 border-t">
+                    <div className="flex justify-between text-emerald-600">
+                      <span className="flex items-center gap-1">
+                        <span>تخفیف کد تخفیف</span>
+                        {appliedPromoCode && (
+                          <span dir="ltr" className="font-mono text-[10px] bg-emerald-50 border border-emerald-200 rounded px-1">
+                            {appliedPromoCode}
+                          </span>
+                        )}
+                        :
+                      </span>
+                      <span>
+                        {breakdown.couponDiscount > 0
+                          ? `-${breakdown.couponDiscount.toLocaleString('fa-IR')} تومان`
+                          : '۰ تومان'}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">هزینه ارسال:</span>
+                      <span>{breakdown.shipping.toLocaleString('fa-IR')} تومان</span>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">مالیات بر ارزش افزوده:</span>
+                      <span>{breakdown.taxAmount.toLocaleString('fa-IR')} تومان</span>
+                    </div>
+
+                    <div className="flex justify-between font-bold text-base mt-3 pt-3 border-t">
                       <span>مبلغ قابل پرداخت:</span>
-                      <span>{(getTotalPrice() + shippingCost).toLocaleString()} تومان</span>
+                      <span>{breakdown.finalTotal.toLocaleString('fa-IR')} تومان</span>
                     </div>
                   </div>
                 </div>
