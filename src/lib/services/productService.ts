@@ -227,16 +227,20 @@ export async function fetchFullProduct(
     if (remoteValues.length) resolvedAttributeValues = remoteValues;
   }
 
-  const needsOptionLookup = Boolean(
-    resolvedAttributeValues?.some(
-      (av) =>
-        av.attributeOptionId != null ||
-        (av.attributeOptionIds && av.attributeOptionIds.length > 0) ||
-        av.intValue != null ||
-        av.decimalValue != null ||
-        !av.attributeName,
-    ),
-  );
+  const hasDetailAttributes =
+    Array.isArray(detail?.attributes) && detail.attributes.length > 0;
+  const needsOptionLookup =
+    !hasDetailAttributes &&
+    Boolean(
+      resolvedAttributeValues?.some(
+        (av) =>
+          av.attributeOptionId != null ||
+          (av.attributeOptionIds && av.attributeOptionIds.length > 0) ||
+          av.intValue != null ||
+          av.decimalValue != null ||
+          !av.attributeName,
+      ),
+    );
 
   if (needsOptionLookup && (mapped.categoryId || mapped.category)) {
     const catDefs = await safe(

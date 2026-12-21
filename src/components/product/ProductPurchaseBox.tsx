@@ -15,6 +15,11 @@ import { useWishlistStore } from "@/store/wishlistStore";
 import { cn } from "@/lib/utils";
 import { trackActivity } from "@/lib/activity";
 import { isMockProduct } from "@/lib/mock-guard";
+import {
+  getEffectiveStock,
+  isProductOptionOutOfStock,
+  isProductOutOfStock,
+} from "@/lib/category-mappers";
 
 interface ProductPurchaseBoxProps {
   product: Product;
@@ -52,20 +57,20 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
     (sum, opt) => sum + (opt.priceAdjustment ?? 0),
     0,
   );
-  const variantStock = Object.values(selectedVariants).reduce<number | undefined>(
-    (minStock, opt) => {
-      if (typeof opt.stockQuantity !== "number") return minStock;
-      return minStock === undefined
-        ? opt.stockQuantity
-        : Math.min(minStock, opt.stockQuantity);
-    },
-    undefined,
-  );
-
-  const effectiveStock = variantStock ?? product.stockQuantity;
+  const effectiveStock = getEffectiveStock(product, selectedVariants);
   const maxQuantity =
-    effectiveStock && effectiveStock > 0 ? effectiveStock : 99;
-  const isOutOfStock = effectiveStock === 0;
+    typeof effectiveStock === "number" && effectiveStock > 0
+      ? effectiveStock
+      : 99;
+  const isOutOfStock = isProductOutOfStock(product, selectedVariants);
+  const normalizedAvailability = product.availability?.toLowerCase();
+  const hasTrackedStockCount =
+    typeof effectiveStock === "number" && effectiveStock > 0;
+  const showStockRow =
+    isOutOfStock ||
+    hasTrackedStockCount ||
+    normalizedAvailability === "available" ||
+    product.isInStock === true;
 
   const baseOriginal =
     product.originalPrice && product.originalPrice > product.price
@@ -172,7 +177,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
             </div>
           </div>
 
-          {typeof effectiveStock === "number" && (
+          {showStockRow && (
             <div className="flex items-center justify-between text-xs md:text-sm">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Package className="h-4 w-4" />
@@ -181,12 +186,14 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               <span
                 className={cn(
                   "font-medium",
-                  effectiveStock > 0 ? "text-emerald-600" : "text-destructive",
+                  !isOutOfStock ? "text-emerald-600" : "text-destructive",
                 )}
               >
-                {effectiveStock > 0
-                  ? `${effectiveStock.toLocaleString("fa-IR")} عدد در انبار`
-                  : "ناموجود"}
+                {isOutOfStock
+                  ? "ناموجود"
+                  : hasTrackedStockCount
+                    ? `${effectiveStock!.toLocaleString("fa-IR")} عدد در انبار`
+                    : "موجود در انبار"}
               </span>
             </div>
           )}
@@ -209,7 +216,10 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
                       variantName: name,
                       optionName: opt.name,
                       surface: "pdp",
-                      inStock: opt.isAvailable !== false && opt.stockQuantity !== 0,
+                      inStock: !isProductOptionOutOfStock(
+                        opt,
+                        product.variants?.find((v) => v.name === name),
+                      ),
                     },
                   });
                 }}

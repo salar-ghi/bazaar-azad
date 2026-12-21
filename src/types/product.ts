@@ -116,6 +116,8 @@ export interface Product {
   supplierName?: string;
   /** Remaining stock quantity from backend */
   stockQuantity?: number;
+  /** Backend stock boolean flag */
+  isInStock?: boolean;
   /** Backend availability flag, e.g. "available" */
   availability?: string;
   // Additional fields for comparison

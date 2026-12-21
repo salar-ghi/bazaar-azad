@@ -21,11 +21,6 @@ export const ProductIntroductionRenderer: React.FC<Props> = ({ blocks, descripti
   }
   return (
     <div className="space-y-6" dir="rtl">
-      {description && (
-        <p className="text-gray-600 leading-loose whitespace-pre-line text-xs sm:text-sm border-b border-gray-100 pb-4">
-          {description}
-        </p>
-      )}
       {blocks!.map((block, idx) => {
         const key = block.id ?? `intro-${idx}`;
         switch (block.type) {
@@ -55,6 +50,7 @@ export const ProductIntroductionRenderer: React.FC<Props> = ({ blocks, descripti
                   src={block.image}
                   alt={block.caption || "تصویر معرفی محصول"}
                   loading="lazy"
+                  decoding="async"
                   className="w-full max-h-[520px] object-contain mx-auto"
                 />
                 {block.caption && (

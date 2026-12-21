@@ -38,6 +38,7 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [], on
           src={images[Math.min(selectedImage, images.length - 1)]}
           alt={productName}
           loading="eager"
+          fetchPriority="high"
           className="w-full h-full object-contain p-6"
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src = '/placeholder.svg';
@@ -64,6 +65,7 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [], on
                     src={image}
                     alt={`${productName} - تصویر ${i + 1}`}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain p-2"
                   />
                 </div>

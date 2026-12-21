@@ -2,7 +2,10 @@ import React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProductVariant, ProductVariantOption } from "@/types/product";
-import { resolveColorHex } from "@/lib/category-mappers";
+import {
+  isProductOptionOutOfStock,
+  resolveColorHex,
+} from "@/lib/category-mappers";
 
 interface ProductVariantSelectorProps {
   variants: ProductVariant[];
@@ -60,8 +63,7 @@ const ProductVariantSelector: React.FC<ProductVariantSelectorProps> = ({
             {isColor ? (
               <div className="flex flex-wrap gap-2">
                 {variant.options.map((opt) => {
-                  const disabled =
-                    opt.isAvailable === false || opt.stockQuantity === 0;
+                  const disabled = isProductOptionOutOfStock(opt, variant);
                   const active = current?.name === opt.name;
                   const hex = resolveColorHex(opt.value, opt.name) ?? "#cbd5e1";
                   const light = isLightHex(hex);
@@ -105,8 +107,7 @@ const ProductVariantSelector: React.FC<ProductVariantSelectorProps> = ({
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {variant.options.map((opt) => {
-                  const disabled =
-                    opt.isAvailable === false || opt.stockQuantity === 0;
+                  const disabled = isProductOptionOutOfStock(opt, variant);
                   const active = current?.name === opt.name;
                   const adj = opt.priceAdjustment ?? 0;
 
@@ -154,7 +155,7 @@ export function getDefaultVariantSelection(
   if (!variants?.length) return initial;
   for (const v of variants) {
     const first =
-      v.options.find((o) => o.isAvailable !== false && o.stockQuantity !== 0) ??
+      v.options.find((o) => !isProductOptionOutOfStock(o, v)) ??
       v.options[0];
     if (first) initial[v.name] = first;
   }

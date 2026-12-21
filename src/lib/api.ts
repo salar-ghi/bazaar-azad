@@ -111,6 +111,9 @@ export interface ApiProduct {
   hasIntroduction?: boolean;
   introSummary?: string;
   contentBlocks?: ProductContentBlock[];
+  stockQuantity?: number;
+  isInStock?: boolean;
+  availability?: string;
   prices?: Array<{
     amount?: number;
     sellingPrice?: number;

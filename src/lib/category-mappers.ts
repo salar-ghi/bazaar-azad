@@ -218,6 +218,69 @@ export function normalizeProductVariants(rawVariants: unknown): ProductVariant[]
   return structured.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 }
 
+/**
+ * Returns true when a variant explicitly tracks per-option stock
+ * (at least one option reports a positive numeric stockQuantity).
+ * Prevents untracked default 0 values from marking available items sold out.
+ */
+export function isVariantStockTracked(variant?: ProductVariant): boolean {
+  if (!variant?.options?.length) return false;
+  return variant.options.some(
+    (o) => typeof o.stockQuantity === "number" && o.stockQuantity > 0,
+  );
+}
+
+export function isProductOptionOutOfStock(
+  option: ProductVariantOption,
+  variant?: ProductVariant,
+): boolean {
+  if (option.isAvailable === false) return true;
+  return option.stockQuantity === 0 && isVariantStockTracked(variant);
+}
+
+export function getEffectiveStock(
+  product: Pick<Product, "stockQuantity" | "variants">,
+  selectedVariants?: Record<string, ProductVariantOption>,
+): number | undefined {
+  const variantsByName = new Map(
+    (product.variants ?? []).map((v) => [v.name, v]),
+  );
+  let variantStock: number | undefined;
+
+  if (selectedVariants) {
+    for (const [variantName, opt] of Object.entries(selectedVariants)) {
+      if (typeof opt.stockQuantity !== "number") continue;
+      const variant = variantsByName.get(variantName);
+      if (opt.stockQuantity === 0 && !isVariantStockTracked(variant)) {
+        continue;
+      }
+      variantStock =
+        variantStock === undefined
+          ? opt.stockQuantity
+          : Math.min(variantStock, opt.stockQuantity);
+    }
+  }
+
+  return variantStock ?? product.stockQuantity;
+}
+
+export function isProductOutOfStock(
+  product: Pick<Product, "isInStock" | "availability" | "stockQuantity" | "variants">,
+  selectedVariants?: Record<string, ProductVariantOption>,
+): boolean {
+  if (product.isInStock === false) return true;
+  const availability = product.availability?.toLowerCase();
+  if (
+    availability === "unavailable" ||
+    availability === "out_of_stock" ||
+    availability === "discontinued"
+  ) {
+    return true;
+  }
+  const effectiveStock = getEffectiveStock(product, selectedVariants);
+  return availability !== "available" && effectiveStock === 0;
+}
+
 /** Extracts a displayable string from a store-panel typed `ProductAttributeValue`. */
 export function extractAttributeValueDisplay(a: any): string | undefined {
   if (!a || typeof a !== "object") return undefined;
@@ -415,6 +478,8 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
 
   const stockQuantity =
     (p as any).stockQuantity ?? (p as any).stock?.quantity ?? undefined;
+  const isInStock =
+    typeof p.isInStock === "boolean" ? p.isInStock : undefined;
 
   const variants = normalizeProductVariants((p as any).variants);
   const contentBlocks = normalizeContentBlocks((p as any).contentBlocks);
@@ -461,6 +526,7 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     brand,
     supplierName,
     stockQuantity: typeof stockQuantity === "number" ? stockQuantity : undefined,
+    isInStock,
     availability: (p as any).availability,
     isFastDelivery: isFastDelivery || undefined,
     sellerRating,

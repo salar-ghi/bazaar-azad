@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,6 @@ import {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ProductCarousel from '@/components/home/ProductCarousel';
-import ProductReviews from '@/components/product/ProductReviews';
 import ProductSpecifications from '@/components/product/ProductSpecifications';
 import { ProductIntroductionRenderer } from '@/components/product/ProductIntroductionRenderer';
 import ProductImageSection from '@/components/product/ProductImageSection';
@@ -24,9 +23,12 @@ import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
 import LazySection from '@/components/common/LazySection';
 
-
-import ProductRecommendations from '@/components/product/ProductRecommendations';
 import SEO from '@/components/seo/SEO';
+
+const ProductReviews = lazy(() => import('@/components/product/ProductReviews'));
+const ProductRecommendations = lazy(
+  () => import('@/components/product/ProductRecommendations'),
+);
 import {
   buildProductDescription,
   buildProductJsonLd,
@@ -44,6 +46,7 @@ import {
 } from '@/hooks/useProductCatalog';
 import type { Product } from '@/types/product';
 import { trackActivity } from '@/lib/activity';
+import { isProductOutOfStock } from '@/lib/category-mappers';
 
 /**
  * Mounted lazily inside <LazySection> so visiting a product page never
@@ -72,12 +75,18 @@ const DeferredRecommendations: React.FC<{
   const pool = apiCatalog && apiCatalog.length > 0 ? apiCatalog : initialPool;
 
   return (
-    <ProductRecommendations
-      currentProductId={currentProductId}
-      currentCategory={currentCategory}
-      currentBrand={currentBrand}
-      productsPool={pool}
-    />
+    <Suspense
+      fallback={
+        <div className="h-[360px] rounded-3xl bg-slate-100/70 animate-pulse" />
+      }
+    >
+      <ProductRecommendations
+        currentProductId={currentProductId}
+        currentCategory={currentCategory}
+        currentBrand={currentBrand}
+        productsPool={pool}
+      />
+    </Suspense>
   );
 };
 
@@ -180,11 +189,7 @@ const ProductDetails = () => {
       product.discountPrice && product.discountPrice > 0
         ? product.discountPrice
         : product.price;
-    const isOutOfStock =
-      product.stockQuantity === 0 ||
-      product.availability === 'out_of_stock' ||
-      product.availability === 'unavailable' ||
-      product.availability === 'discontinued';
+    const isOutOfStock = isProductOutOfStock(product);
 
     trackActivity({
       eventType: 'product_view',
@@ -663,7 +668,15 @@ const ProductDetails = () => {
                   
                   {/* Reviews List */}
                   <div className="lg:col-span-3">
-                    <ProductReviews productId={product.id} />
+                    <LazySection minHeight={260} rootMargin="200px 0px">
+                      <Suspense
+                        fallback={
+                          <div className="h-[260px] rounded-2xl bg-slate-100/70 animate-pulse" />
+                        }
+                      >
+                        <ProductReviews productId={product.id} />
+                      </Suspense>
+                    </LazySection>
                   </div>
                 </div>
               </TabsContent>

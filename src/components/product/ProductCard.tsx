@@ -22,7 +22,12 @@ import { useCompareStore } from "@/store/compareStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { toImageSrc } from "@/lib/base64";
 import { prefetchProduct } from "@/lib/route-prefetch";
-import { resolveColorHex } from "@/lib/category-mappers";
+import {
+  getEffectiveStock,
+  isProductOptionOutOfStock,
+  isProductOutOfStock,
+  resolveColorHex,
+} from "@/lib/category-mappers";
 import { extractProductCardHighlights } from "@/lib/filters/engine";
 import { trackActivity, useImpression } from "@/lib/activity";
 import { isMockProduct } from "@/lib/mock-guard";
@@ -157,16 +162,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
       ? Math.round(((originalPrice - finalPrice) / originalPrice) * 100)
       : undefined);
 
-  const isOutOfStock =
-    product.stockQuantity === 0 ||
-    product.availability === "out_of_stock" ||
-    product.availability === "unavailable" ||
-    product.availability === "discontinued";
+  const effectiveStock = getEffectiveStock(product, selectedOptions);
+  const isOutOfStock = isProductOutOfStock(product, selectedOptions);
   const isLowStock =
     !isOutOfStock &&
-    typeof product.stockQuantity === "number" &&
-    product.stockQuantity > 0 &&
-    product.stockQuantity <= 5;
+    typeof effectiveStock === "number" &&
+    effectiveStock > 0 &&
+    effectiveStock <= 5;
 
   const isWishlisted = isInWishlistStore || product.isFavorite;
   const showNewBadge = isNewProduct(product) && !product.badge;
@@ -256,7 +258,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
         variantName: key,
         optionName: opt.name,
         surface: "card",
-        inStock: opt.isAvailable !== false && opt.stockQuantity !== 0,
+        inStock: !isProductOptionOutOfStock(
+          opt,
+          typeof v === "string"
+            ? product.variants?.find((pv) => pv.name === v)
+            : v,
+        ),
       },
     });
   };
@@ -478,7 +485,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 z-10">
             {isLowStock ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/95 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white shadow-sm backdrop-blur-sm">
-                تنها {fa(product.stockQuantity!)} عدد موجود
+                تنها {fa(effectiveStock!)} عدد موجود
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-500/20 backdrop-blur-md">
