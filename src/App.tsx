@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -53,16 +53,61 @@ const queryClient = new QueryClient({
 
 const BasketBootstrap = () => {
   const hydrateBasket = useBasketStore((state) => state.hydrateBasket);
+  const isMerging = useBasketStore((state) => state.isMerging);
   const hydrateProfile = useUserStore((state) => state.hydrateProfile);
   const userId = useUserStore((state) => state.user?.id);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const isHydratingProfile = useUserStore((state) => state.isHydratingProfile);
+  const profileHydratedForUserId = useUserStore(
+    (state) => state.profileHydratedForUserId,
+  );
+  const [authReady, setAuthReady] = useState(() =>
+    useUserStore.persist.hasHydrated(),
+  );
 
   useEffect(() => {
-    void hydrateBasket(isAuthenticated ? userId : null);
-    if (isAuthenticated && userId) {
-      void hydrateProfile();
+    if (authReady) return;
+    const unsub = useUserStore.persist.onFinishHydration(() => {
+      setAuthReady(true);
+    });
+    if (useUserStore.persist.hasHydrated()) {
+      setAuthReady(true);
     }
-  }, [hydrateBasket, hydrateProfile, isAuthenticated, userId]);
+    return unsub;
+  }, [authReady]);
+
+  useEffect(() => {
+    if (!authReady || isMerging) return;
+
+    const normalizedUserId =
+      userId !== undefined &&
+      userId !== null &&
+      String(userId).trim() !== "" &&
+      String(userId) !== "0"
+        ? String(userId)
+        : null;
+
+    if (isAuthenticated && normalizedUserId) {
+      if (isHydratingProfile) return;
+      if (profileHydratedForUserId !== normalizedUserId) {
+        void hydrateProfile();
+        return;
+      }
+      void hydrateBasket(normalizedUserId);
+      return;
+    }
+
+    void hydrateBasket(null);
+  }, [
+    authReady,
+    isMerging,
+    isAuthenticated,
+    userId,
+    isHydratingProfile,
+    profileHydratedForUserId,
+    hydrateProfile,
+    hydrateBasket,
+  ]);
 
   return null;
 };

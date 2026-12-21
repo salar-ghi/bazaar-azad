@@ -85,6 +85,8 @@ interface UserStore {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isHydratingProfile: boolean;
+  profileHydratedForUserId: string | null;
   savedProfiles: Record<string, SavedUserProfile>;
   login: (phoneNumber: string, password: string) => Promise<void>;
   signup: (username: string, phoneNumber: string, password: string) => Promise<void>;
@@ -283,6 +285,9 @@ function hasValidRemoteUserId(id?: string | number | null): id is string | numbe
   return id !== undefined && id !== null && String(id).trim() !== '' && String(id) !== '0';
 }
 
+let inflightProfilePromise: Promise<void> | null = null;
+let inflightProfileUserId: string | null = null;
+
 migrateBrandedStorageKey('bazarAzad-user', typeof window === 'undefined' ? undefined : window.localStorage);
 
 export const useUserStore = create<UserStore>()(
@@ -291,6 +296,8 @@ export const useUserStore = create<UserStore>()(
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      isHydratingProfile: false,
+      profileHydratedForUserId: null,
       savedProfiles: {},
 
       login: async (phoneNumber, password) => {
@@ -308,13 +315,18 @@ export const useUserStore = create<UserStore>()(
           );
           const saved = findSavedAccountProfile(get().savedProfiles, tokenUser);
           const mergedUser = mergeUserWithSavedProfile(tokenUser, saved);
+          const canHydrate = hasValidRemoteUserId(mergedUser.id);
           set((state) => ({
             user: mergedUser,
             isAuthenticated: true,
             isLoading: false,
+            isHydratingProfile: canHydrate,
+            profileHydratedForUserId: null,
             savedProfiles: upsertSavedProfiles(state.savedProfiles, mergedUser),
           }));
-          void get().hydrateProfile();
+          if (canHydrate) {
+            void get().hydrateProfile();
+          }
         } catch (err) {
           set({ isLoading: false });
           throw err;
@@ -336,13 +348,18 @@ export const useUserStore = create<UserStore>()(
             );
             const saved = findSavedAccountProfile(get().savedProfiles, tokenUser);
             const mergedUser = mergeUserWithSavedProfile(tokenUser, saved);
+            const canHydrate = hasValidRemoteUserId(mergedUser.id);
             set((state) => ({
               user: mergedUser,
               isAuthenticated: true,
               isLoading: false,
+              isHydratingProfile: canHydrate,
+              profileHydratedForUserId: null,
               savedProfiles: upsertSavedProfiles(state.savedProfiles, mergedUser),
             }));
-            void get().hydrateProfile();
+            if (canHydrate) {
+              void get().hydrateProfile();
+            }
           } else {
             set({ isLoading: false });
           }
@@ -354,9 +371,13 @@ export const useUserStore = create<UserStore>()(
 
       logout: () => {
         clearAuthTokens();
+        inflightProfilePromise = null;
+        inflightProfileUserId = null;
         set((state) => ({
           user: null,
           isAuthenticated: false,
+          isHydratingProfile: false,
+          profileHydratedForUserId: null,
           savedProfiles: upsertSavedProfiles(state.savedProfiles, state.user),
         }));
       },
@@ -364,40 +385,75 @@ export const useUserStore = create<UserStore>()(
       hydrateProfile: async () => {
         const current = get().user;
         if (!get().isAuthenticated || !current || !hasValidRemoteUserId(current.id)) {
+          set({ isHydratingProfile: false, profileHydratedForUserId: null });
           return;
         }
         const targetId = String(current.id);
-        try {
-          const { profile, addresses } = await loadRemoteUserData(current.id);
-          set((state) => {
-            if (!state.isAuthenticated || !state.user || String(state.user.id) !== targetId) {
-              return state;
-            }
-            const nextUser: User = {
-              ...state.user,
-              name: profile.name || state.user.name || '',
-              lastName: profile.lastName || state.user.lastName || '',
-              email: profile.email || state.user.email || '',
-              username:
-                profile.username ||
-                state.user.username ||
-                state.user.phoneNumber,
-              phoneNumber: profile.phoneNumber || state.user.phoneNumber,
-              phone: profile.phone || state.user.phone || state.user.phoneNumber,
-              avatar: profile.avatar || state.user.avatar,
-              addresses:
-                addresses && addresses.length > 0
-                  ? addresses
-                  : state.user.addresses,
-            };
-            return {
-              user: nextUser,
-              savedProfiles: upsertSavedProfiles(state.savedProfiles, nextUser),
-            };
-          });
-        } catch {
-          // Keep locally persisted profile when backend profile endpoints are unavailable
+        if (inflightProfilePromise && inflightProfileUserId === targetId) {
+          return inflightProfilePromise;
         }
+
+        inflightProfileUserId = targetId;
+        set({ isHydratingProfile: true });
+
+        const task = (async () => {
+          try {
+            const { profile, addresses } = await loadRemoteUserData(current.id);
+            set((state) => {
+              if (!state.isAuthenticated || !state.user || String(state.user.id) !== targetId) {
+                return state;
+              }
+              const nextUser: User = {
+                ...state.user,
+                name: profile.name || state.user.name || '',
+                lastName: profile.lastName || state.user.lastName || '',
+                email: profile.email || state.user.email || '',
+                username:
+                  profile.username ||
+                  state.user.username ||
+                  state.user.phoneNumber,
+                phoneNumber: profile.phoneNumber || state.user.phoneNumber,
+                phone: profile.phone || state.user.phone || state.user.phoneNumber,
+                avatar: profile.avatar || state.user.avatar,
+                addresses:
+                  addresses && addresses.length > 0
+                    ? addresses
+                    : state.user.addresses,
+              };
+              return {
+                user: nextUser,
+                isHydratingProfile: false,
+                profileHydratedForUserId: targetId,
+                savedProfiles: upsertSavedProfiles(state.savedProfiles, nextUser),
+              };
+            });
+          } catch {
+            // Keep locally persisted profile when backend profile endpoints are unavailable
+            set((state) => {
+              if (!state.isAuthenticated || !state.user || String(state.user.id) !== targetId) {
+                return state;
+              }
+              return {
+                isHydratingProfile: false,
+                profileHydratedForUserId: targetId,
+              };
+            });
+          } finally {
+            if (inflightProfileUserId === targetId) {
+              inflightProfilePromise = null;
+              inflightProfileUserId = null;
+            }
+            set((state) =>
+              state.isHydratingProfile &&
+              (!state.isAuthenticated || !state.user || String(state.user.id) !== targetId)
+                ? { isHydratingProfile: false }
+                : state,
+            );
+          }
+        })();
+
+        inflightProfilePromise = task;
+        return task;
       },
 
       updateUser: (userData) => {

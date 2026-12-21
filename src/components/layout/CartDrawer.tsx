@@ -2,7 +2,12 @@ import React, { lazy, Suspense, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useBasketStore } from '@/store/basketStore';
+import {
+  BASKET_HYDRATE_THROTTLE_MS,
+  useBasketStore,
+} from '@/store/basketStore';
+import { useUserStore } from '@/store/userStore';
+import { getBasketOwnerId } from '@/lib/services/basketService';
 import { trackActivity } from '@/lib/activity';
 
 const loadCartDrawerContent = () => import('./CartDrawerContent');
@@ -30,7 +35,16 @@ const CartDrawer = () => {
       quantity: basketState.getItemsCount(),
       metadata: { surface: 'drawer' },
     });
-    void basketState.hydrateBasket();
+    const userState = useUserStore.getState();
+    const ownerId = getBasketOwnerId(
+      userState.isAuthenticated ? userState.user?.id : null,
+    );
+    const syncedRecently =
+      basketState.lastHydratedOwnerId === ownerId &&
+      Date.now() - basketState.lastHydratedAt < BASKET_HYDRATE_THROTTLE_MS;
+    if (!basketState.isMutating && !basketState.isMerging && !syncedRecently) {
+      void basketState.hydrateBasket();
+    }
   };
 
   return (

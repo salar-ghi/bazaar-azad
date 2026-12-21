@@ -51,14 +51,35 @@ const BasketPage = () => {
   const updateQuantity = useBasketStore(state => state.updateQuantity);
   const removeItem = useBasketStore(state => state.removeItem);
   const getTotalPrice = useBasketStore(state => state.getTotalPrice);
+  const isMerging = useBasketStore(state => state.isMerging);
   const isAuthenticated = useUserStore(state => state.isAuthenticated);
   const userId = useUserStore(state => state.user?.id);
+  const isHydratingProfile = useUserStore(state => state.isHydratingProfile);
+  const profileHydratedForUserId = useUserStore(
+    state => state.profileHydratedForUserId,
+  );
 
-  // Always hydrate on BasketPage mount so cached localStorage items reflect live backend PricingStrategy prices.
+  // Sync on BasketPage mount (respecting auth/profile hydration, merge state, and 15s throttle).
   useEffect(() => {
+    const normalizedUserId =
+      userId !== undefined &&
+      userId !== null &&
+      String(userId).trim() !== '' &&
+      String(userId) !== '0'
+        ? String(userId)
+        : null;
+    if (
+      isMerging ||
+      (isAuthenticated &&
+        normalizedUserId &&
+        (isHydratingProfile || profileHydratedForUserId !== normalizedUserId))
+    ) {
+      return;
+    }
+
     let active = true;
     void (async () => {
-      await hydrateBasket(isAuthenticated ? userId : null);
+      await hydrateBasket(isAuthenticated ? normalizedUserId : null);
       if (!active) return;
       const basketState = useBasketStore.getState();
       trackActivity({
@@ -73,7 +94,14 @@ const BasketPage = () => {
     return () => {
       active = false;
     };
-  }, [hydrateBasket, isAuthenticated, userId]);
+  }, [
+    hydrateBasket,
+    isAuthenticated,
+    userId,
+    isMerging,
+    isHydratingProfile,
+    profileHydratedForUserId,
+  ]);
 
   const basketIds = new Set(basketItems.map((item) => item.id));
 

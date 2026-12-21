@@ -20,6 +20,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LogIn, AlertCircle } from 'lucide-react';
 import { useUserStore } from '@/store/userStore';
+import { useBasketStore } from '@/store/basketStore';
+import { peekGuestBasketId } from '@/lib/services/basketService';
 import { useToast } from '@/hooks/use-toast';
 
 const loginSchema = z.object({
@@ -51,11 +53,37 @@ const LoginPage: React.FC = () => {
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     setLoginError(null);
+    const basketState = useBasketStore.getState();
+    const guestId = peekGuestBasketId();
+    const shouldMergeGuest = Boolean(
+      guestId &&
+        basketState.items.length > 0 &&
+        (!basketState.ownerId || basketState.ownerId === guestId),
+    );
+    if (shouldMergeGuest) {
+      basketState.beginGuestMerge();
+    }
     try {
       await login(data.phoneNumber, data.password);
+      const loggedInUser = useUserStore.getState().user;
+      if (
+        shouldMergeGuest &&
+        guestId &&
+        loggedInUser?.id !== undefined &&
+        loggedInUser?.id !== null &&
+        String(loggedInUser.id).trim() !== '' &&
+        String(loggedInUser.id) !== '0'
+      ) {
+        await useBasketStore.getState().mergeGuestAndHydrate(guestId, loggedInUser.id);
+      } else if (shouldMergeGuest) {
+        useBasketStore.getState().cancelGuestMerge();
+      }
       toast({ title: 'با موفقیت وارد شدید', description: 'به فروشگاه ما خوش آمدید.' });
       navigate(redirectTo);
     } catch (error) {
+      if (shouldMergeGuest) {
+        useBasketStore.getState().cancelGuestMerge();
+      }
       setLoginError('شماره موبایل یا رمز عبور اشتباه است.');
     } finally {
       setIsLoading(false);

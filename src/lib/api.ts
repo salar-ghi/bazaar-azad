@@ -1020,6 +1020,29 @@ export function clearBasket(userId: number | string, signal?: AbortSignal) {
   );
 }
 
+export interface MergeBasketRequest {
+  guestId: string;
+  userId: string;
+}
+
+export function mergeBasket(
+  guestId: string,
+  userId: number | string,
+  signal?: AbortSignal,
+) {
+  return apiFetch<ApiBasket | void>(
+    `${BASKET_API_BASE}/merge`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        guestId: String(guestId).trim(),
+        userId: String(userId).trim(),
+      } satisfies MergeBasketRequest),
+    },
+    signal,
+  );
+}
+
 // ---------- Category attribute metadata (store-panel EAV + fallback) --------
 
 export interface BackendCategory {

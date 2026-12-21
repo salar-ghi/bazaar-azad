@@ -5,9 +5,11 @@ import { toast } from 'sonner';
 import type { Product } from '@/types/product';
 import {
   addItemToBasket,
+  clearGuestBasketId,
   clearServerBasket,
   getBasketOwnerId,
   loadBasket,
+  mergeGuestBasket,
   removeItemFromBasket,
   setBasketItemQuantity,
   type BasketItem,
@@ -40,13 +42,25 @@ const EMPTY_PROMO_STATE: PromoState = {
   promoVatRate: null,
 };
 
+export const BASKET_HYDRATE_THROTTLE_MS = 15_000;
+
 interface BasketStore extends PromoState {
   items: BasketItem[];
   isLoading: boolean;
+  isMutating: boolean;
+  isMerging: boolean;
+  lastHydratedOwnerId: string | null;
+  lastHydratedAt: number;
   error: string | null;
   ownerId: string | null;
   promoIsValidating: boolean;
-  hydrateBasket: (userId?: string | number | null) => Promise<void>;
+  hydrateBasket: (
+    userId?: string | number | null,
+    options?: { force?: boolean },
+  ) => Promise<void>;
+  beginGuestMerge: () => void;
+  cancelGuestMerge: () => void;
+  mergeGuestAndHydrate: (guestId: string, userId: string | number) => Promise<void>;
   addItem: (product: Product, quantity?: number) => Promise<void>;
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
@@ -79,6 +93,41 @@ function notifyPromoCleared(reason?: string | null) {
 }
 
 let promoValidationSeq = 0;
+let basketMutationSeq = 0;
+let activeMutations = 0;
+let hydrateAbortController: AbortController | null = null;
+let inflightHydratePromise: Promise<void> | null = null;
+let inflightHydrateOwnerId: string | null = null;
+
+function isAbortError(error: unknown): boolean {
+  if (error instanceof DOMException) return error.name === 'AbortError';
+  return Boolean(
+    error &&
+      typeof error === 'object' &&
+      'name' in error &&
+      (error as { name?: string }).name === 'AbortError',
+  );
+}
+
+function abortInFlightHydration() {
+  if (hydrateAbortController) {
+    hydrateAbortController.abort();
+    hydrateAbortController = null;
+  }
+  inflightHydratePromise = null;
+  inflightHydrateOwnerId = null;
+}
+
+function beginMutation(): number {
+  basketMutationSeq += 1;
+  activeMutations += 1;
+  abortInFlightHydration();
+  return basketMutationSeq;
+}
+
+function endMutation() {
+  activeMutations = Math.max(0, activeMutations - 1);
+}
 
 migrateBrandedStorageKey(
   'bazarAzad-basket-cache',
@@ -90,50 +139,155 @@ export const useBasketStore = create<BasketStore>()(
     (set, get) => ({
       items: [],
       isLoading: false,
+      isMutating: false,
+      isMerging: false,
+      lastHydratedOwnerId: null,
+      lastHydratedAt: 0,
       error: null,
       ownerId: null,
       promoIsValidating: false,
       ...EMPTY_PROMO_STATE,
 
-      hydrateBasket: async (userId) => {
+      hydrateBasket: async (userId, options) => {
+        const force = Boolean(options?.force);
         const resolvedUserId = userId !== undefined ? userId : currentUserId();
         const ownerId = getBasketOwnerId(resolvedUserId);
+
+        if (!force) {
+          if (activeMutations > 0 || get().isMerging) {
+            return;
+          }
+          if (inflightHydratePromise && inflightHydrateOwnerId === ownerId) {
+            return inflightHydratePromise;
+          }
+          if (
+            get().lastHydratedOwnerId === ownerId &&
+            Date.now() - get().lastHydratedAt < BASKET_HYDRATE_THROTTLE_MS
+          ) {
+            return;
+          }
+        }
+
+        abortInFlightHydration();
+        const controller = new AbortController();
+        hydrateAbortController = controller;
+        inflightHydrateOwnerId = ownerId;
+        const startSeq = basketMutationSeq;
+
         set((state) => ({
           isLoading: true,
           error: null,
           ownerId,
           items: filterOutMockProducts(state.items),
         }));
-        try {
-          const items = await loadBasket(ownerId);
-          set({ items, isLoading: false, ownerId });
-          if (get().appliedPromoCode) {
-            if (items.length === 0) {
-              set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
-            } else {
+
+        const task = (async () => {
+          try {
+            const items = await loadBasket(ownerId, controller.signal);
+            if (
+              controller.signal.aborted ||
+              basketMutationSeq !== startSeq ||
+              hydrateAbortController !== controller
+            ) {
+              return;
+            }
+            set({
+              items,
+              isLoading: false,
+              ownerId,
+              lastHydratedOwnerId: ownerId,
+              lastHydratedAt: Date.now(),
+            });
+            if (get().appliedPromoCode) {
+              if (items.length === 0) {
+                set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
+              } else {
+                await get().revalidatePromoCode(resolvedUserId, { notifyOnClear: true });
+              }
+            }
+          } catch (error) {
+            if (
+              controller.signal.aborted ||
+              basketMutationSeq !== startSeq ||
+              hydrateAbortController !== controller ||
+              isAbortError(error)
+            ) {
+              return;
+            }
+            // Preserve existing local items on network/5xx errors — never wipe them to [].
+            set({
+              isLoading: false,
+              error: error instanceof Error ? error.message : 'Basket sync failed',
+            });
+            // Still re-validate existing local items when user identity changes
+            if (get().appliedPromoCode && get().items.length > 0) {
               await get().revalidatePromoCode(resolvedUserId, { notifyOnClear: true });
             }
+          } finally {
+            if (hydrateAbortController === controller) {
+              hydrateAbortController = null;
+              inflightHydratePromise = null;
+              inflightHydrateOwnerId = null;
+            }
           }
+        })();
+
+        inflightHydratePromise = task;
+        return task;
+      },
+
+      beginGuestMerge: () => {
+        basketMutationSeq += 1;
+        abortInFlightHydration();
+        set({ isMerging: true, isLoading: false, error: null });
+      },
+
+      cancelGuestMerge: () => {
+        set({ isMerging: false });
+      },
+
+      mergeGuestAndHydrate: async (guestId, userId) => {
+        const cleanGuestId = String(guestId).trim();
+        const cleanUserId = String(userId).trim();
+        if (!cleanGuestId || !cleanUserId || cleanGuestId === cleanUserId) {
+          set({ isMerging: false });
+          await get().hydrateBasket(cleanUserId || null, { force: true });
+          return;
+        }
+
+        basketMutationSeq += 1;
+        abortInFlightHydration();
+        set({ isMerging: true, isLoading: true, error: null });
+
+        try {
+          await mergeGuestBasket(cleanGuestId, cleanUserId);
+          clearGuestBasketId();
+          set({ isMerging: false });
+          await get().hydrateBasket(cleanUserId, { force: true });
         } catch (error) {
+          // Keep local items and guest basket ID on merge failure so nothing is wiped.
           set({
+            isMerging: false,
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Basket sync failed',
+            ownerId: cleanUserId,
+            lastHydratedOwnerId: cleanUserId,
+            lastHydratedAt: Date.now(),
+            error: error instanceof Error ? error.message : 'Basket merge failed',
           });
-          // Still re-validate existing local items when user identity changes
-          if (get().appliedPromoCode && get().items.length > 0) {
-            await get().revalidatePromoCode(resolvedUserId, { notifyOnClear: true });
-          }
         }
       },
 
       addItem: async (product: Product, quantity = 1) => {
         assertNotMockProduct(product);
+        const mutationSeq = beginMutation();
         const previous = get().items;
         const ownerId = getBasketOwnerId(currentUserId());
         set((state) => {
           const existingItem = state.items.find((item) => item.id === product.id);
           return {
             ownerId,
+            isLoading: false,
+            isMutating: true,
             error: null,
             items: existingItem
               ? state.items.map((item) =>
@@ -146,7 +300,14 @@ export const useBasketStore = create<BasketStore>()(
         });
         try {
           const items = await addItemToBasket(ownerId, product, quantity);
-          set({ items, ownerId });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items,
+              ownerId,
+              lastHydratedOwnerId: ownerId,
+              lastHydratedAt: Date.now(),
+            });
+          }
           const unitPrice = product.discountPrice ?? product.price;
           trackActivity({
             eventType: 'add_to_cart',
@@ -161,15 +322,20 @@ export const useBasketStore = create<BasketStore>()(
               pricingStrategy: product.pricingStrategy,
             },
           });
-          if (get().appliedPromoCode) {
+          if (mutationSeq === basketMutationSeq && get().appliedPromoCode) {
             void get().revalidatePromoCode(currentUserId(), { notifyOnClear: true });
           }
         } catch (error) {
-          set({
-            items: previous,
-            error: error instanceof Error ? error.message : 'Add to basket failed',
-          });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items: previous,
+              error: error instanceof Error ? error.message : 'Add to basket failed',
+            });
+          }
           throw error;
+        } finally {
+          endMutation();
+          set({ isMutating: activeMutations > 0 });
         }
       },
 
@@ -189,8 +355,11 @@ export const useBasketStore = create<BasketStore>()(
           });
           return;
         }
+        const mutationSeq = beginMutation();
         set((state) => ({
           ownerId,
+          isLoading: false,
+          isMutating: true,
           error: null,
           items:
             quantity <= 0
@@ -201,7 +370,14 @@ export const useBasketStore = create<BasketStore>()(
         }));
         try {
           const items = await setBasketItemQuantity(ownerId, productId, quantity);
-          set({ items, ownerId });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items,
+              ownerId,
+              lastHydratedOwnerId: ownerId,
+              lastHydratedAt: Date.now(),
+            });
+          }
           if (existing) {
             trackActivity({
               eventType: quantity <= 0 ? 'remove_from_cart' : 'update_cart_qty',
@@ -215,7 +391,7 @@ export const useBasketStore = create<BasketStore>()(
               },
             });
           }
-          if (get().appliedPromoCode) {
+          if (mutationSeq === basketMutationSeq && get().appliedPromoCode) {
             if (items.length === 0) {
               set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
             } else {
@@ -223,11 +399,16 @@ export const useBasketStore = create<BasketStore>()(
             }
           }
         } catch (error) {
-          set({
-            items: previous,
-            error: error instanceof Error ? error.message : 'Update basket failed',
-          });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items: previous,
+              error: error instanceof Error ? error.message : 'Update basket failed',
+            });
+          }
           throw error;
+        } finally {
+          endMutation();
+          set({ isMutating: activeMutations > 0 });
         }
       },
 
@@ -247,14 +428,24 @@ export const useBasketStore = create<BasketStore>()(
           });
           return;
         }
+        const mutationSeq = beginMutation();
         set((state) => ({
           ownerId,
+          isLoading: false,
+          isMutating: true,
           error: null,
           items: state.items.filter((item) => item.id !== productId),
         }));
         try {
           const items = await removeItemFromBasket(ownerId, productId);
-          set({ items, ownerId });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items,
+              ownerId,
+              lastHydratedOwnerId: ownerId,
+              lastHydratedAt: Date.now(),
+            });
+          }
           if (existing) {
             trackActivity({
               eventType: 'remove_from_cart',
@@ -268,7 +459,7 @@ export const useBasketStore = create<BasketStore>()(
               },
             });
           }
-          if (get().appliedPromoCode) {
+          if (mutationSeq === basketMutationSeq && get().appliedPromoCode) {
             if (items.length === 0) {
               set({ ...EMPTY_PROMO_STATE, promoIsValidating: false });
             } else {
@@ -276,15 +467,21 @@ export const useBasketStore = create<BasketStore>()(
             }
           }
         } catch (error) {
-          set({
-            items: previous,
-            error: error instanceof Error ? error.message : 'Remove from basket failed',
-          });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items: previous,
+              error: error instanceof Error ? error.message : 'Remove from basket failed',
+            });
+          }
           throw error;
+        } finally {
+          endMutation();
+          set({ isMutating: activeMutations > 0 });
         }
       },
 
       clearBasket: async () => {
+        const mutationSeq = beginMutation();
         const previous = get().items;
         const previousPromo: PromoState = {
           appliedPromoCode: get().appliedPromoCode,
@@ -296,22 +493,51 @@ export const useBasketStore = create<BasketStore>()(
         };
         const ownerId = getBasketOwnerId(currentUserId());
         promoValidationSeq += 1;
-        set({ items: [], error: null, ownerId, promoIsValidating: false, ...EMPTY_PROMO_STATE });
+        set({
+          items: [],
+          isLoading: false,
+          isMutating: true,
+          error: null,
+          ownerId,
+          promoIsValidating: false,
+          ...EMPTY_PROMO_STATE,
+        });
         try {
           await clearServerBasket(ownerId);
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              lastHydratedOwnerId: ownerId,
+              lastHydratedAt: Date.now(),
+            });
+          }
         } catch (error) {
-          set({
-            items: previous,
-            ...previousPromo,
-            error: error instanceof Error ? error.message : 'Clear basket failed',
-          });
+          if (mutationSeq === basketMutationSeq) {
+            set({
+              items: previous,
+              ...previousPromo,
+              error: error instanceof Error ? error.message : 'Clear basket failed',
+            });
+          }
           throw error;
+        } finally {
+          endMutation();
+          set({ isMutating: activeMutations > 0 });
         }
       },
 
       clearLocalBasket: () => {
+        basketMutationSeq += 1;
+        abortInFlightHydration();
         promoValidationSeq += 1;
-        set({ items: [], error: null, promoIsValidating: false, ...EMPTY_PROMO_STATE });
+        set({
+          items: [],
+          isLoading: false,
+          lastHydratedOwnerId: null,
+          lastHydratedAt: 0,
+          error: null,
+          promoIsValidating: false,
+          ...EMPTY_PROMO_STATE,
+        });
       },
 
       applyPromoCode: async (code, userId) => {

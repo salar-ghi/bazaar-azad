@@ -3,6 +3,7 @@ import {
   addBasketItem,
   clearBasket as apiClearBasket,
   fetchBasket,
+  mergeBasket,
   removeBasketItem,
   updateBasketItemQuantity,
   type ApiBasket,
@@ -27,6 +28,26 @@ function getBrowserCryptoId() {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function peekGuestBasketId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    migrateBrandedStorageKey(GUEST_BASKET_KEY, window.localStorage);
+    const existing = window.localStorage.getItem(GUEST_BASKET_KEY);
+    return existing && existing.trim() ? existing.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearGuestBasketId(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(GUEST_BASKET_KEY);
+  } catch {
+    // Storage may be unavailable; ignore cleanly.
+  }
 }
 
 export function getGuestBasketId(): string {
@@ -143,4 +164,18 @@ export async function removeItemFromBasket(owner: BasketOwner, productId: number
 
 export async function clearServerBasket(owner: BasketOwner): Promise<void> {
   await apiClearBasket(getBasketOwnerId(owner));
+}
+
+export async function mergeGuestBasket(
+  guestId: string,
+  userId: number | string,
+  signal?: AbortSignal,
+): Promise<BasketItem[] | null> {
+  const cleanGuestId = String(guestId).trim();
+  const cleanUserId = String(userId).trim();
+  if (!cleanGuestId || !cleanUserId || cleanGuestId === cleanUserId) {
+    return null;
+  }
+  const res = await mergeBasket(cleanGuestId, cleanUserId, signal);
+  return isApiBasketPayload(res) ? mapApiBasket(res) : null;
 }
