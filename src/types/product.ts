@@ -95,6 +95,8 @@ export interface Product {
   originalPrice?: number;
   discount?: number;
   image: string;
+  /** Smaller thumbnail URL for cards, carousels, history, wishlist, and basket */
+  thumbnailUrl?: string;
   /** Extra gallery images (already normalized to displayable src) */
   additionalImages?: string[];
   rating: number;

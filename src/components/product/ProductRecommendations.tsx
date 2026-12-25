@@ -165,8 +165,10 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         {/* Image */}
         <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
           <img
-            src={toImageSrc(product.image)}
+            src={toImageSrc(product.thumbnailUrl || product.image)}
             alt={product.name}
+            width={320}
+            height={320}
             loading="lazy"
             decoding="async"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"

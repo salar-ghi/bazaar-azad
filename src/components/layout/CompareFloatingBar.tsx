@@ -35,9 +35,13 @@ const CompareFloatingBar = () => {
         <div className="flex items-center gap-1">
           {items.map((item) => (
             <div key={item.id} className="relative group">
-              <img 
-                src={toImageSrc(item.image)}
+              <img
+                src={toImageSrc(item.thumbnailUrl || item.image)}
                 alt={item.name}
+                width={48}
+                height={48}
+                loading="lazy"
+                decoding="async"
                 className="w-12 h-12 object-cover rounded-lg border-2 border-white shadow-md"
               />
               <button

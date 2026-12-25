@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { Product } from '@/types/product';
 import { trackActivity } from '@/lib/activity';
 import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
+import { toPersistedProductSummary } from '@/lib/base64';
 
 interface WishlistStore {
   items: Product[];
@@ -81,12 +82,17 @@ export const useWishlistStore = create<WishlistStore>()(
     }),
     {
       name: 'wishlist-storage',
+      partialize: (state) => ({
+        items: state.items.map(toPersistedProductSummary),
+      }),
       merge: (persistedState, currentState) => {
         const incoming = (persistedState ?? {}) as Partial<WishlistStore>;
         return {
           ...currentState,
           ...incoming,
-          items: filterOutMockProducts(incoming.items ?? currentState.items),
+          items: filterOutMockProducts(incoming.items ?? currentState.items).map(
+            toPersistedProductSummary,
+          ),
         };
       },
     }

@@ -35,7 +35,7 @@ import {
   buildBreadcrumbJsonLd,
   buildProductKeywords,
 } from '@/lib/product-seo';
-import { useReviewStore } from '@/store/reviewStore';
+import { useReviewStore, type Review } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useProductData } from '@/hooks/useProductData';
@@ -48,45 +48,83 @@ import type { Product } from '@/types/product';
 import { trackActivity } from '@/lib/activity';
 import { isProductOutOfStock } from '@/lib/category-mappers';
 
+const EMPTY_REVIEWS: Review[] = [];
+
 /**
- * Mounted lazily inside <LazySection> so visiting a product page never
- * eagerly downloads `/api/Product/products` above the fold. Reuses cached
- * home/category/similar products first and only falls back to full catalog
- * when scrolled into view and fewer than 6 products are cached.
+ * Mounted lazily inside <LazySection> so visiting a product page fires strictly
+ * 1 critical API call (`GET /api/Product/products/{id}/detail`) above the fold.
+ * Fetches category peers and (only when < 6 products are cached) the catalog
+ * pool strictly after the user scrolls near the bottom of the page.
  */
-const DeferredRecommendations: React.FC<{
+const DeferredBelowFoldProducts: React.FC<{
   currentProductId: number;
   currentCategory: string;
+  currentCategoryId?: number;
   currentBrand?: string;
-  cachedPool: Product[];
-  similarProducts?: Product[];
-}> = ({ currentProductId, currentCategory, currentBrand, cachedPool, similarProducts }) => {
+}> = ({ currentProductId, currentCategory, currentCategoryId, currentBrand }) => {
+  const cachedPool = useCachedCatalogProducts();
+  const { data: apiSimilar } = useSimilarProducts(currentCategoryId, currentProductId);
+
   const initialPool = useMemo(() => {
     const byId = new Map<number, Product>();
-    for (const p of similarProducts ?? []) byId.set(p.id, p);
+    for (const p of apiSimilar ?? []) byId.set(p.id, p);
     for (const p of cachedPool) {
       if (!byId.has(p.id)) byId.set(p.id, p);
     }
     return Array.from(byId.values());
-  }, [cachedPool, similarProducts]);
+  }, [cachedPool, apiSimilar]);
 
   const needsRemotePool = initialPool.length < 6;
   const { data: apiCatalog } = useAllProducts(needsRemotePool);
   const pool = apiCatalog && apiCatalog.length > 0 ? apiCatalog : initialPool;
 
+  const relatedProducts = useMemo(
+    () =>
+      (apiSimilar && apiSimilar.length > 0
+        ? apiSimilar
+        : cachedPool.filter(
+            (p) => p.id !== currentProductId && p.category === currentCategory,
+          )
+      ).slice(0, 8),
+    [apiSimilar, cachedPool, currentProductId, currentCategory],
+  );
+
   return (
-    <Suspense
-      fallback={
-        <div className="h-[360px] rounded-3xl bg-slate-100/70 animate-pulse" />
-      }
-    >
-      <ProductRecommendations
-        currentProductId={currentProductId}
-        currentCategory={currentCategory}
-        currentBrand={currentBrand}
-        productsPool={pool}
-      />
-    </Suspense>
+    <>
+      <Suspense
+        fallback={
+          <div className="h-[360px] rounded-3xl bg-slate-100/70 animate-pulse" />
+        }
+      >
+        <ProductRecommendations
+          currentProductId={currentProductId}
+          currentCategory={currentCategory}
+          currentBrand={currentBrand}
+          productsPool={pool}
+        />
+      </Suspense>
+
+      {relatedProducts.length > 0 && (
+        <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
+            <Link
+              to={`/category/${currentCategory}`}
+              className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
+            >
+              مشاهده همه
+              <ChevronLeft className="h-4 w-4" />
+            </Link>
+          </div>
+          <ProductCarousel
+            compact
+            title=""
+            viewAllLink={`/category/${currentCategory}`}
+            products={relatedProducts}
+          />
+        </div>
+      )}
+    </>
   );
 };
 
@@ -105,9 +143,7 @@ const categoryNameMap: Record<string, string> = {
 
 const ProductDetails = () => {
   const { id } = useParams();
-  const allReviews = useReviewStore(state => state.reviews);
-  const { addToHistory } = useBrowsingHistoryStore();
-  const wishlistItems = useWishlistStore(state => state.items);
+  const addToHistory = useBrowsingHistoryStore(state => state.addToHistory);
   const toggleWishlist = useWishlistStore(state => state.toggleItem);
   const [activeTab, setActiveTab] = useState('description');
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -115,6 +151,80 @@ const ProductDetails = () => {
   // Fetch live product from backend (seeded with cached summary via placeholderData for instant paint).
   const { data: fullData, isLoading } = useProductData(id);
   const product = fullData?.product;
+  const productIdNum = product?.id ?? -1;
+
+  // Subscribe only to this product's wishlist flag & local reviews so unrelated
+  // store updates never re-render the entire product page.
+  const isLiked = useWishlistStore(state =>
+    productIdNum > 0 ? state.items.some(i => i.id === productIdNum) : false,
+  );
+  const localReviews = useReviewStore(
+    state => (productIdNum > 0 ? state.reviews[productIdNum] : undefined) ?? EMPTY_REVIEWS,
+  );
+
+  const reviews = useMemo(() => {
+    const apiReviews = (fullData?.reviews ?? []).map((r) => ({
+      rating: r.rating ?? 0,
+    }));
+    return [...apiReviews, ...localReviews];
+  }, [fullData?.reviews, localReviews]);
+
+  const averageRating = useMemo(
+    () =>
+      reviews.length > 0
+        ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length
+        : product?.rating || 0,
+    [reviews, product?.rating],
+  );
+
+  const { allSpecEntries, keyFeatures, totalSpecCount } = useMemo(() => {
+    if (!product) {
+      return {
+        allSpecEntries: [] as [string, string][],
+        keyFeatures: [] as [string, string][],
+        totalSpecCount: 0,
+      };
+    }
+    const specSource: Record<string, string> =
+      product.specifications && Object.keys(product.specifications).length > 0
+        ? product.specifications
+        : Object.fromEntries(
+            Object.entries(product.specs ?? {}).map(([k, v]) => [k, String(v)]),
+          );
+    const entries = Object.entries(specSource)
+      .map(([k, v]) => [k, String(v)] as [string, string])
+      .filter(([, v]) => v.trim() !== '');
+    return {
+      allSpecEntries: entries,
+      keyFeatures: entries.slice(0, 4),
+      totalSpecCount: entries.length + (product.features?.length ?? 0),
+    };
+  }, [product]);
+
+  const ratingDistribution = useMemo(
+    () =>
+      [5, 4, 3, 2, 1].map((stars) => ({
+        stars,
+        percentage: reviews.length
+          ? Math.round(
+              (reviews.filter((r) => Math.round(r.rating) === stars).length /
+                reviews.length) *
+                100,
+            )
+          : 0,
+      })),
+    [reviews],
+  );
+
+  const seoMeta = useMemo(() => {
+    if (!product) return null;
+    return {
+      title: `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`,
+      description: buildProductDescription(product),
+      keywords: buildProductKeywords(product),
+      jsonLd: [buildProductJsonLd(product), buildBreadcrumbJsonLd(product)],
+    };
+  }, [product]);
 
   const productMetaRef = useRef<{
     id: number;
@@ -160,13 +270,6 @@ const ProductDetails = () => {
       tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
-
-  // Reuse already-cached catalog items (zero network cost) + targeted category peers.
-  const cachedCatalog = useCachedCatalogProducts();
-  const { data: apiSimilar } = useSimilarProducts(
-    product?.categoryId,
-    product?.id,
-  );
 
   // Scroll to top whenever navigating to a new product so users land on
   // the gallery, not on the bottom of the previous page.
@@ -299,18 +402,6 @@ const ProductDetails = () => {
   );
 
   const categoryName = categoryNameMap[product.category] || product.category;
-  // Reviews: backend reviews (products/{id}/detail) + locally submitted ones.
-  const apiReviews = (fullData?.reviews ?? []).map((r) => ({
-    rating: r.rating ?? 0,
-  }));
-  const reviews = [...apiReviews, ...(allReviews[product.id] || [])];
-  const averageRating = reviews.length > 0 
-    ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
-    : product.rating || 0;
-
-  
-
-  const isLiked = wishlistItems.some(i => i.id === product.id);
   const handleToggleWishlist = () => toggleWishlist(product);
   const handleShare = async () => {
     const url = window.location.href;
@@ -337,49 +428,21 @@ const ProductDetails = () => {
     }
   };
 
-  // Key features prefer real backend specifications over mock `specs`.
-  const specSource: Record<string, string> =
-    product.specifications && Object.keys(product.specifications).length > 0
-      ? product.specifications
-      : Object.fromEntries(
-          Object.entries(product.specs ?? {}).map(([k, v]) => [k, String(v)]),
-        );
-
-  const allSpecEntries = Object.entries(specSource)
-    .map(([k, v]) => [k, String(v)] as [string, string])
-    .filter(([, v]) => v.trim() !== '');
-
-  const keyFeatures: [string, string][] = allSpecEntries.slice(0, 4);
-  const totalSpecCount = allSpecEntries.length + (product.features?.length ?? 0);
-
-  // Rating distribution computed from real reviews
-  const ratingDistribution = [5, 4, 3, 2, 1].map((stars) => ({
-    stars,
-    percentage: reviews.length
-      ? Math.round(
-          (reviews.filter((r) => Math.round(r.rating) === stars).length / reviews.length) * 100,
-        )
-      : 0,
-  }));
-
-  
-  const seoDescription = buildProductDescription(product);
-  const productSchema = buildProductJsonLd(product);
-  const breadcrumbSchema = buildBreadcrumbJsonLd(product);
-  const seoKeywords = buildProductKeywords(product);
-  const seoTitle = `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`;
+  void allSpecEntries;
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-gray-50" dir="rtl">
-      <SEO
-        title={seoTitle}
-        description={seoDescription}
-        path={`/product/${product.id}`}
-        image={product.image}
-        type="product"
-        keywords={seoKeywords}
-        jsonLd={[productSchema, breadcrumbSchema]}
-      />
+      {seoMeta && (
+        <SEO
+          title={seoMeta.title}
+          description={seoMeta.description}
+          path={`/product/${product.id}`}
+          image={product.image}
+          type="product"
+          keywords={seoMeta.keywords}
+          jsonLd={seoMeta.jsonLd}
+        />
+      )}
       <Navbar />
 
 
@@ -722,50 +785,15 @@ const ProductDetails = () => {
             </div>
           </div>
 
-          {/* Smart Recommendations Section — deferred until scrolled near viewport */}
+          {/* Smart Recommendations & Related Products — deferred until scrolled near viewport */}
           <LazySection minHeight={360} rootMargin="300px 0px">
-            <DeferredRecommendations
+            <DeferredBelowFoldProducts
               currentProductId={product.id}
               currentCategory={product.category}
+              currentCategoryId={product.categoryId}
               currentBrand={product.brand}
-              cachedPool={cachedCatalog}
-              similarProducts={apiSimilar}
             />
           </LazySection>
-
-          {/* Related Products — deferred until scrolled near viewport */}
-          {(() => {
-            const relatedProducts = (
-              apiSimilar && apiSimilar.length > 0
-                ? apiSimilar
-                : cachedCatalog.filter(
-                    (p) => p.id !== product.id && p.category === product.category,
-                  )
-            ).slice(0, 8);
-            if (relatedProducts.length === 0) return null;
-            return (
-              <LazySection minHeight={360} rootMargin="300px 0px">
-                <div className="bg-white rounded-3xl shadow-xl overflow-hidden p-4 sm:p-8 mb-8 border border-gray-100 mt-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-sm sm:text-base font-bold text-gray-800">محصولات مشابه</h2>
-                    <Link
-                      to={`/category/${product.category}`}
-                      className="text-primary hover:underline text-xs sm:text-sm font-medium flex items-center gap-1"
-                    >
-                      مشاهده همه
-                      <ChevronLeft className="h-4 w-4" />
-                    </Link>
-                  </div>
-                  <ProductCarousel
-                    compact
-                    title=""
-                    viewAllLink={`/category/${product.category}`}
-                    products={relatedProducts}
-                  />
-                </div>
-              </LazySection>
-            );
-          })()}
         </div>
       </main>
       

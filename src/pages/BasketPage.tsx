@@ -163,9 +163,12 @@ const BasketPage = () => {
                       <div key={item.id} className="py-3 flex items-start gap-3">
                         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-md border bg-white overflow-hidden shrink-0">
                           <img
-                            src={toImageSrc(item.image)}
+                            src={toImageSrc(item.thumbnailUrl || item.image)}
                             alt={item.name}
+                            width={64}
+                            height={64}
                             loading="lazy"
+                            decoding="async"
                             itemProp="image"
                             className="w-full h-full object-contain"
                           />

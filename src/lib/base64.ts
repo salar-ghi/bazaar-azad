@@ -92,3 +92,104 @@ export function toImageSrc(
   if (!cleaned) return fallback;
   return `data:${mimeType};base64,${cleaned}`;
 }
+
+/**
+ * Strips inline Base64 `data:image/...` URIs (and accidental large raw base64 blobs)
+ * before persisting product records into `localStorage` so hydration/serialization
+ * stay fast and never hit storage quota limits.
+ */
+export function stripBase64Image(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const trimmed = String(value).trim();
+  if (!trimmed) return undefined;
+  if (/^data:image\//i.test(trimmed)) return undefined;
+  if (
+    trimmed.length > 512 &&
+    !/^(https?:\/\/|\/|images\/|blob:)/i.test(trimmed) &&
+    /^[A-Za-z0-9+/=\s]+$/.test(trimmed)
+  ) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+/**
+ * Produces a lean, Base64-free product snapshot safe for Zustand `localStorage`
+ * persistence (`browsingHistoryStore`, `wishlistStore`).
+ */
+export function toPersistedProductSummary<
+  T extends {
+    id: number;
+    name: string;
+    price: number;
+    image: string;
+    thumbnailUrl?: string;
+    additionalImages?: string[];
+    contentBlocks?: unknown;
+    attributeValues?: unknown;
+    specifications?: Record<string, string>;
+    attributes?: Record<string, string>;
+    specs?: Record<string, string | number | boolean>;
+    description?: string;
+    features?: string[];
+  },
+>(product: T): T {
+  const safeImage = stripBase64Image(product.image);
+  const safeThumb = stripBase64Image(product.thumbnailUrl);
+  const rest = { ...product };
+  delete rest.additionalImages;
+  delete rest.contentBlocks;
+  delete rest.attributeValues;
+  delete rest.specifications;
+  delete rest.attributes;
+  delete rest.specs;
+  delete rest.features;
+  if (typeof rest.description === "string" && rest.description.length > 180) {
+    rest.description = rest.description.slice(0, 180);
+  }
+  return {
+    ...rest,
+    image: safeImage || safeThumb || "/placeholder.svg",
+    thumbnailUrl: safeThumb,
+  };
+}
+
+/**
+ * Produces a lean, Base64-free basket item snapshot safe for `localStorage`.
+ * Keeps all fields needed by CartDrawer, BasketPage, CheckoutPage, and promo logic.
+ */
+export function toPersistedBasketItem<
+  T extends {
+    id: number;
+    name: string;
+    price: number;
+    image: string;
+    thumbnailUrl?: string;
+    quantity: number;
+    additionalImages?: string[];
+    contentBlocks?: unknown;
+    attributeValues?: unknown;
+    specifications?: Record<string, string>;
+    attributes?: Record<string, string>;
+    specs?: Record<string, string | number | boolean>;
+    description?: string;
+    features?: string[];
+  },
+>(item: T): T {
+  const safeImage = stripBase64Image(item.image);
+  const safeThumb = stripBase64Image(item.thumbnailUrl);
+  const rest = { ...item };
+  delete rest.additionalImages;
+  delete rest.contentBlocks;
+  delete rest.attributeValues;
+  delete rest.specifications;
+  delete rest.attributes;
+  delete rest.specs;
+  delete rest.description;
+  delete rest.features;
+  return {
+    ...rest,
+    image: safeImage || safeThumb || "/placeholder.svg",
+    thumbnailUrl: safeThumb,
+  };
+}

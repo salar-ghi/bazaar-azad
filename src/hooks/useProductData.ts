@@ -75,8 +75,8 @@ export function useProductData(id: string | number | undefined) {
         unitPrices: [],
       };
     },
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 }

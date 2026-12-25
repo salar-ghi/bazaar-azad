@@ -227,9 +227,13 @@ export async function fetchFullProduct(
     if (remoteValues.length) resolvedAttributeValues = remoteValues;
   }
 
+  // When `/products/{id}/detail` succeeds, trust its payload completely (zero
+  // extra calls to `/category-attributes`). Only resolve EAV option definitions
+  // during fallback mode when `/detail` was unavailable.
   const hasDetailAttributes =
     Array.isArray(detail?.attributes) && detail.attributes.length > 0;
   const needsOptionLookup =
+    needsFallback &&
     !hasDetailAttributes &&
     Boolean(
       resolvedAttributeValues?.some(

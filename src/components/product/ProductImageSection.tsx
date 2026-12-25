@@ -104,7 +104,15 @@ const ProductImageSection: React.FC<ProductImageSectionProps> = ({ product }) =>
                             : 'border-gray-200 opacity-70 hover:opacity-100',
                         )}
                       >
-                        <img src={img} alt="" className="h-full w-full object-contain p-1" />
+                        <img
+                          src={img}
+                          alt=""
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-contain p-1"
+                        />
                       </button>
                     ))}
                   </div>

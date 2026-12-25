@@ -23,29 +23,65 @@ export default defineConfig(({ mode }) => ({
   build: {
     cssCodeSplit: true,
     target: "es2020",
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Keep manualChunks strictly for shared framework roots and isolated heavy
-        // route-only vendors. Let Rollup split Radix primitives and Lucide icons
-        // per route so Home never preloads components used only on lazy pages.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
-          if (id.includes("leaflet")) return "vendor-leaflet";
-          if (id.includes("recharts") || id.includes("d3-")) return "vendor-charts";
-          if (id.includes("react-router") || id.includes("@remix-run")) return "vendor-router";
-          if (id.includes("@tanstack/react-query")) return "vendor-query";
-          if (id.includes("react-hook-form") || id.includes("@hookform") || id.includes("/zod/")) {
-            return "vendor-forms";
-          }
-          if (id.includes("embla-carousel")) return "vendor-carousel";
-          if (id.includes("date-fns")) return "vendor-date";
-          if (
-            id.includes("node_modules/react/") ||
-            id.includes("node_modules/react-dom/") ||
-            id.includes("node_modules/scheduler/")
-          ) {
-            return "vendor-react";
-          }
+        // Use Vite 8 / Rolldown native `codeSplitting.groups` with
+        // `includeDependenciesRecursively: false` so `react`, `react-dom`, and
+        // `scheduler` never get hoisted into lazy chunks like `vendor-maps`.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: "vendor-react",
+              priority: 40,
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-is)[\\/]/,
+            },
+            {
+              name: "vendor-query",
+              priority: 30,
+              test: /[\\/]node_modules[\\/]@tanstack[\\/](react-query|query-core)/,
+            },
+            {
+              name: "vendor-router",
+              priority: 30,
+              test: /[\\/]node_modules[\\/](react-router|react-router-dom|@remix-run)[\\/]/,
+            },
+            {
+              name: "vendor-radix",
+              priority: 25,
+              test: /[\\/]node_modules[\\/]@radix-ui[\\/]/,
+            },
+            {
+              name: "vendor-icons",
+              priority: 25,
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+            },
+            {
+              name: "vendor-maps",
+              priority: 20,
+              test: /[\\/]node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/]/,
+            },
+            {
+              name: "vendor-forms",
+              priority: 20,
+              test: /[\\/]node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/,
+            },
+            {
+              name: "vendor-carousel",
+              priority: 20,
+              test: /[\\/]node_modules[\\/]embla-carousel/,
+            },
+            {
+              name: "vendor-charts",
+              priority: 20,
+              test: /[\\/]node_modules[\\/](recharts|d3-)/,
+            },
+            {
+              name: "vendor-date",
+              priority: 20,
+              test: /[\\/]node_modules[\\/]date-fns[\\/]/,
+            },
+          ],
         },
       },
     },

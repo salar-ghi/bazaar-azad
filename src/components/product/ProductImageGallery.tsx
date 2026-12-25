@@ -37,6 +37,8 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [], on
         <img
           src={images[Math.min(selectedImage, images.length - 1)]}
           alt={productName}
+          width={600}
+          height={600}
           loading="eager"
           fetchPriority="high"
           className="w-full h-full object-contain p-6"
@@ -64,6 +66,8 @@ const ProductImageGallery = ({ mainImage, productName, additionalImages = [], on
                   <img
                     src={image}
                     alt={`${productName} - تصویر ${i + 1}`}
+                    width={120}
+                    height={120}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-contain p-2"

@@ -391,6 +391,13 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     });
 
   const image = gallery[0] ?? toImageSrc(undefined);
+  const rawThumb = (p as Record<string, unknown>).thumbnailUrl;
+  const thumbnailUrl =
+    typeof rawThumb === "string" && rawThumb.trim()
+      ? toImageSrc(rawThumb, p.mimeType ?? "image/webp", "") || undefined
+      : image.includes("_thumb.")
+      ? image
+      : undefined;
   const additionalImages = gallery.slice(1);
 
   // Price: prefer explicit `price`, then strategy-aware resolution from backend `prices[]`.
@@ -506,6 +513,7 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     originalPrice,
     discount: computedDiscountPct,
     image,
+    thumbnailUrl,
     additionalImages: additionalImages.length ? additionalImages : undefined,
     rating: typeof p.rating === "number" ? p.rating : 0,
     reviewCount: p.reviewCount,

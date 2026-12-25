@@ -23,6 +23,7 @@ import {
 import { useUserStore } from '@/store/userStore';
 import { trackActivity } from '@/lib/activity';
 import { assertNotMockProduct, filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
+import { toPersistedBasketItem } from '@/lib/base64';
 
 interface PromoState {
   appliedPromoCode: string | null;
@@ -661,7 +662,7 @@ export const useBasketStore = create<BasketStore>()(
     {
       name: 'bazarAzad-basket-cache',
       partialize: (state) => ({
-        items: state.items,
+        items: state.items.map(toPersistedBasketItem),
         ownerId: state.ownerId,
         appliedPromoCode: state.appliedPromoCode,
         promoDiscountAmount: state.promoDiscountAmount,
@@ -672,7 +673,9 @@ export const useBasketStore = create<BasketStore>()(
       }),
       merge: (persistedState, currentState) => {
         const incoming = (persistedState ?? {}) as Partial<BasketStore>;
-        const cleanItems = filterOutMockProducts(incoming.items ?? currentState.items);
+        const cleanItems = filterOutMockProducts(incoming.items ?? currentState.items).map(
+          toPersistedBasketItem,
+        );
         const hasItems = cleanItems.length > 0;
         const appliedPromoCode =
           hasItems && typeof incoming.appliedPromoCode === 'string' && incoming.appliedPromoCode.trim()

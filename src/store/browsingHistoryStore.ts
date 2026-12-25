@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Product } from '@/types/product';
 import { filterOutMockProducts, isMockProduct } from '@/lib/mock-guard';
+import { toPersistedProductSummary } from '@/lib/base64';
 
 interface BrowsingHistoryStore {
   viewedProducts: Product[];
@@ -36,12 +37,17 @@ export const useBrowsingHistoryStore = create<BrowsingHistoryStore>()(
     }),
     {
       name: 'browsing-history-storage',
+      partialize: (state) => ({
+        viewedProducts: state.viewedProducts.map(toPersistedProductSummary),
+      }),
       merge: (persistedState, currentState) => {
         const incoming = (persistedState ?? {}) as Partial<BrowsingHistoryStore>;
         return {
           ...currentState,
           ...incoming,
-          viewedProducts: filterOutMockProducts(incoming.viewedProducts ?? currentState.viewedProducts),
+          viewedProducts: filterOutMockProducts(
+            incoming.viewedProducts ?? currentState.viewedProducts,
+          ).map(toPersistedProductSummary),
         };
       },
     }

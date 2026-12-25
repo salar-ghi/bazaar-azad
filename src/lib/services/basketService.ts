@@ -91,13 +91,23 @@ export function mapApiBasketItem(item: ApiBasketItem & Record<string, any>): Bas
       ? unitPrice
       : undefined;
 
+  const rawThumb = item.thumbnailUrl ?? product.thumbnailUrl;
+  const image = pickProductImage(item);
+  const thumbnailUrl =
+    typeof rawThumb === 'string' && rawThumb.trim()
+      ? toImageSrc(rawThumb, item.mimeType ?? product.mimeType ?? 'image/webp', '') || undefined
+      : image.includes('_thumb.')
+      ? image
+      : undefined;
+
   return {
     id: Number(item.productId ?? product.id),
     basketItemId: item.id == null ? undefined : Number(item.id),
     name: String(item.productName ?? item.name ?? product.name ?? ''),
     price,
     discountPrice,
-    image: pickProductImage(item),
+    image,
+    thumbnailUrl,
     rating: Number(product.rating ?? 0),
     reviewCount: product.reviewCount,
     category: String(product.category ?? product.categoryName ?? item.category ?? ''),

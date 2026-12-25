@@ -22,6 +22,7 @@ export interface ApiHeroBanner {
   link?: string;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   desktopImage?: BannerImage;
   mobileImage?: BannerImage;
@@ -43,6 +44,7 @@ export interface ApiCategory {
   link?: string;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   color?: string;
 }
@@ -56,6 +58,7 @@ export interface ApiPromoBanner {
   link?: string;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   desktopImage?: BannerImage;
   mobileImage?: BannerImage;
@@ -97,6 +100,7 @@ export interface ApiProduct {
   supplierRating?: number;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   additionalImagesBase64?: string[];
   additionalImageUrls?: string[];
@@ -128,6 +132,7 @@ export interface ApiProductImage {
   productId: number;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   isPrimary?: boolean;
   altText?: string;
@@ -225,6 +230,7 @@ export interface ApiBasketItem {
   name?: string;
   imageBase64?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   mimeType?: string;
   quantity: number;
   unitPrice?: number;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,64 +28,114 @@ interface ProductPurchaseBoxProps {
 const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
   const { toast } = useToast();
   const addToBasket = useBasketStore((state) => state.addItem);
-  const wishlistItems = useWishlistStore((state) => state.items);
+  const isWishlisted = useWishlistStore((state) =>
+    state.items.some((i) => i.id === product.id),
+  );
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const [quantity, setQuantity] = useState(1);
   const location = useLocation();
-  const initialLocationVariants = (
-    location.state as { selectedVariants?: Record<string, ProductVariantOption> } | null
-  )?.selectedVariants;
+  const initialLocationVariants = useMemo(
+    () =>
+      (
+        location.state as { selectedVariants?: Record<string, ProductVariantOption> } | null
+      )?.selectedVariants,
+    [location.state],
+  );
+
+  const defaultVariants = useMemo(
+    () => getDefaultVariantSelection(product.variants),
+    [product.variants],
+  );
 
   const [selectedVariants, setSelectedVariants] = useState<
     Record<string, ProductVariantOption>
   >(() => ({
-    ...getDefaultVariantSelection(product.variants),
+    ...defaultVariants,
     ...(initialLocationVariants ?? {}),
   }));
 
   useEffect(() => {
     setSelectedVariants({
-      ...getDefaultVariantSelection(product.variants),
+      ...defaultVariants,
       ...(initialLocationVariants ?? {}),
     });
     setQuantity(1);
-  }, [product.id, product.variants, initialLocationVariants]);
+  }, [product.id, defaultVariants, initialLocationVariants]);
 
-  const isWishlisted = wishlistItems.some((i) => i.id === product.id);
+  const {
+    variantAdjustment,
+    effectiveStock,
+    maxQuantity,
+    isOutOfStock,
+    hasTrackedStockCount,
+    showStockRow,
+    originalPrice,
+    finalPrice,
+    isDiscount,
+  } = useMemo(() => {
+    const adjustment = Object.values(selectedVariants).reduce(
+      (sum, opt) => sum + (opt.priceAdjustment ?? 0),
+      0,
+    );
+    const stock = getEffectiveStock(product, selectedVariants);
+    const maxQty = typeof stock === "number" && stock > 0 ? stock : 99;
+    const outOfStock = isProductOutOfStock(product, selectedVariants);
+    const normalizedAvailability = product.availability?.toLowerCase();
+    const trackedCount = typeof stock === "number" && stock > 0;
+    const shouldShowStock =
+      outOfStock ||
+      trackedCount ||
+      normalizedAvailability === "available" ||
+      product.isInStock === true;
 
-  const variantAdjustment = Object.values(selectedVariants).reduce(
-    (sum, opt) => sum + (opt.priceAdjustment ?? 0),
-    0,
+    const baseOriginal =
+      product.originalPrice && product.originalPrice > product.price
+        ? product.originalPrice
+        : product.price;
+    const baseFinal =
+      product.discountPrice &&
+      product.discountPrice > 0 &&
+      product.discountPrice < baseOriginal
+        ? product.discountPrice
+        : product.price;
+
+    const orig = Math.max(0, baseOriginal + adjustment);
+    const fin = Math.max(0, baseFinal + adjustment);
+
+    return {
+      variantAdjustment: adjustment,
+      effectiveStock: stock,
+      maxQuantity: maxQty,
+      isOutOfStock: outOfStock,
+      hasTrackedStockCount: trackedCount,
+      showStockRow: shouldShowStock,
+      originalPrice: orig,
+      finalPrice: fin,
+      isDiscount: orig > fin,
+    };
+  }, [product, selectedVariants]);
+
+  const handleSelectVariant = useCallback(
+    (name: string, opt: ProductVariantOption) => {
+      setSelectedVariants((prev) => ({ ...prev, [name]: opt }));
+      trackActivity({
+        eventType: "product_variant_select",
+        entityType: "product",
+        entityId: product.id,
+        value: opt.priceAdjustment ?? 0,
+        metadata: {
+          variantName: name,
+          optionName: opt.name,
+          surface: "pdp",
+          inStock: !isProductOptionOutOfStock(
+            opt,
+            product.variants?.find((v) => v.name === name),
+          ),
+        },
+      });
+    },
+    [product.id, product.variants],
   );
-  const effectiveStock = getEffectiveStock(product, selectedVariants);
-  const maxQuantity =
-    typeof effectiveStock === "number" && effectiveStock > 0
-      ? effectiveStock
-      : 99;
-  const isOutOfStock = isProductOutOfStock(product, selectedVariants);
-  const normalizedAvailability = product.availability?.toLowerCase();
-  const hasTrackedStockCount =
-    typeof effectiveStock === "number" && effectiveStock > 0;
-  const showStockRow =
-    isOutOfStock ||
-    hasTrackedStockCount ||
-    normalizedAvailability === "available" ||
-    product.isInStock === true;
-
-  const baseOriginal =
-    product.originalPrice && product.originalPrice > product.price
-      ? product.originalPrice
-      : product.price;
-  const baseFinal =
-    product.discountPrice &&
-    product.discountPrice > 0 &&
-    product.discountPrice < baseOriginal
-      ? product.discountPrice
-      : product.price;
-
-  const originalPrice = Math.max(0, baseOriginal + variantAdjustment);
-  const finalPrice = Math.max(0, baseFinal + variantAdjustment);
-  const isDiscount = originalPrice > finalPrice;
 
   const handleAddToBasket = async () => {
     if (isMockProduct(product)) {
@@ -205,24 +255,7 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               <ProductVariantSelector
                 variants={product.variants}
                 selected={selectedVariants}
-                onSelect={(name, opt) => {
-                  setSelectedVariants((prev) => ({ ...prev, [name]: opt }));
-                  trackActivity({
-                    eventType: "product_variant_select",
-                    entityType: "product",
-                    entityId: product.id,
-                    value: opt.priceAdjustment ?? 0,
-                    metadata: {
-                      variantName: name,
-                      optionName: opt.name,
-                      surface: "pdp",
-                      inStock: !isProductOptionOutOfStock(
-                        opt,
-                        product.variants?.find((v) => v.name === name),
-                      ),
-                    },
-                  });
-                }}
+                onSelect={handleSelectVariant}
                 compact
               />
             </>

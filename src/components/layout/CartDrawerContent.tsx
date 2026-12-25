@@ -84,8 +84,10 @@ const CartDrawerContent: React.FC<CartDrawerContentProps> = ({ open, onOpenChang
                       <Link to={`/product/${item.id}`} className="shrink-0">
                         <SheetClose asChild>
                           <img
-                            src={toImageSrc(item.image)}
+                            src={toImageSrc(item.thumbnailUrl || item.image)}
                             alt={item.name}
+                            width={80}
+                            height={80}
                             loading="lazy"
                             decoding="async"
                             className="w-20 h-20 object-cover rounded-lg shadow-sm"

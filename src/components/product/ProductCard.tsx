@@ -81,6 +81,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     Record<string, ProductVariantOption>
   >({});
   const [justAdded, setJustAdded] = useState(false);
+  const [hasHovered, setHasHovered] = useState(false);
 
   const isCatalog = mode === "catalog";
 
@@ -232,6 +233,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     });
   };
   const handlePrefetch = () => {
+    setHasHovered(true);
     if (isBlockedMock) return;
     prefetchProduct(queryClient, product.id);
   };
@@ -380,22 +382,26 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* ---------- Visual Product Stage ---------- */}
       <div className="relative aspect-square overflow-hidden bg-gradient-to-b from-[#F8F9FB] to-[#F1F4F8]">
         <img
-          src={toImageSrc(product.image)}
+          src={toImageSrc(product.thumbnailUrl || product.image)}
           alt={`${product.name}${product.brand ? ` - ${product.brand}` : ""}`}
+          width={400}
+          height={400}
           loading="lazy"
           decoding="async"
           itemProp="image"
           className={cn(
             "h-full w-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.06]",
-            secondaryImage && "group-hover:opacity-0",
+            secondaryImage && hasHovered && "group-hover:opacity-0",
             isOutOfStock && "opacity-60 grayscale-[35%]",
           )}
         />
-        {secondaryImage && (
+        {secondaryImage && hasHovered && (
           <img
             src={toImageSrc(secondaryImage)}
             alt=""
             aria-hidden="true"
+            width={400}
+            height={400}
             loading="lazy"
             decoding="async"
             className={cn(

@@ -118,8 +118,11 @@ const CategorySection: React.FC<CategorySectionProps> = ({ items }) => {
                     <img
                       src={category.imageUrl || '/placeholder.svg'}
                       alt={category.name}
+                      width={56}
+                      height={56}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <h3 className="text-[11px] md:text-xs font-bold text-gray-800 group-hover:text-primary transition-colors line-clamp-2">
