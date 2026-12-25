@@ -28,6 +28,9 @@ import type { Product } from "@/types/product";
 export interface CategoryPageData {
   products: Product[];
   raw?: CategoryApiResponse;
+  categoryName?: string;
+  subCategories?: BackendCategory[];
+  parentCategory?: BackendCategory;
 }
 
 /** Keywords used to recognise a category/sub-category in catalog fallbacks. */
@@ -245,15 +248,42 @@ export async function fetchCategoryProducts(
   slug: string,
   signal?: AbortSignal,
 ): Promise<CategoryPageData> {
-  const raw = await safe(
-    fetchCategoryData(slug, signal),
-    undefined as unknown as CategoryApiResponse,
-  );
+  const normalizedSlug = decodeURIComponent(slug || "").trim();
+  const slugLower = normalizedSlug.toLowerCase();
+  const isNumericId = /^\d+$/.test(slugLower);
+
+  // Skip per-slug `/Index` call for numeric category IDs and `"all"` to avoid guaranteed 404s.
+  const shouldCallLegacyIndex = Boolean(slugLower) && slugLower !== "all" && !isNumericId;
+  const raw = shouldCallLegacyIndex
+    ? await safe(
+        fetchCategoryData(slug, signal),
+        undefined as unknown as CategoryApiResponse,
+      )
+    : undefined;
+
+  const categories = await safe(fetchAllCategoriesCached(signal), [] as BackendCategory[]);
+  const matchedCategory =
+    slugLower && slugLower !== "all"
+      ? findCategoryBySlug(slugLower, categories)
+      : undefined;
+
+  const subCategories = matchedCategory
+    ? categories.filter((c) => c.parentId === matchedCategory.id)
+    : [];
+  const parentCategory = matchedCategory?.parentId
+    ? categories.find((c) => c.id === matchedCategory.parentId)
+    : undefined;
+
+  const meta: Omit<CategoryPageData, "products" | "raw"> = {
+    categoryName: matchedCategory?.name,
+    subCategories,
+    parentCategory,
+  };
 
   const fromCategory = filterOutMockProducts(
     (raw?.products ?? []).map((p: ApiProduct) => mapApiProduct(p)),
   );
-  if (fromCategory.length) return { products: fromCategory, raw };
+  if (fromCategory.length) return { products: fromCategory, raw, ...meta };
 
   // Carousels on the category payload may also hold products.
   const fromCarousels = filterOutMockProducts(
@@ -261,26 +291,36 @@ export async function fetchCategoryProducts(
       (c.products ?? []).map((p) => mapApiProduct(p)),
     ),
   );
-  if (fromCarousels.length) return { products: fromCarousels, raw };
+  if (fromCarousels.length) return { products: fromCarousels, raw, ...meta };
 
-  const normalizedSlug = decodeURIComponent(slug || "").trim().toLowerCase();
   const mapped = await getMappedCatalogCached(signal);
-  if (!normalizedSlug || normalizedSlug === "all") {
-    return { products: mapped, raw };
+  if (!slugLower || slugLower === "all") {
+    return { products: mapped, raw, ...meta };
   }
 
-  const categories = await fetchAllCategoriesCached(signal);
-  const matchedCategory = findCategoryBySlug(normalizedSlug, categories);
   if (matchedCategory) {
     const allowedIds = collectCategoryTreeIds(matchedCategory.id, categories);
     const byCategoryId = mapped.filter(
       (p) => p.categoryId != null && allowedIds.has(p.categoryId),
     );
-    if (byCategoryId.length) return { products: byCategoryId, raw };
+    if (byCategoryId.length) return { products: byCategoryId, raw, ...meta };
+
+    // Only attempt direct leaf lookup when the category reports products (or count is unknown).
+    if (subCategories.length === 0 && matchedCategory.productCount !== 0) {
+      const direct = await fetchProductsByCategoryId(matchedCategory.id, signal);
+      if (direct.length) return { products: direct, raw, ...meta };
+    }
+
+    // Genuinely empty backend category — never match unrelated products by numeric ID/substring.
+    return { products: [], raw, ...meta };
   }
 
-  const filtered = filterProductsBySlug(mapped, normalizedSlug);
-  return { products: filtered, raw };
+  if (isNumericId) {
+    return { products: [], raw, ...meta };
+  }
+
+  const filtered = filterProductsBySlug(mapped, slugLower);
+  return { products: filtered, raw, ...meta };
 }
 
 /** Loads products of a backend category id (used for sub-categories). */

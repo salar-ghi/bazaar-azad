@@ -33,6 +33,11 @@ const ElectronicsPage = lazy(routeLoaders.electronics);
 const MobilePage = lazy(routeLoaders.mobile);
 const LaptopPage = lazy(routeLoaders.laptop);
 const WishlistPage = lazy(routeLoaders.wishlist);
+const AboutPage = lazy(routeLoaders.about);
+const TermsPage = lazy(routeLoaders.terms);
+const PrivacyPage = lazy(routeLoaders.privacy);
+const FaqPage = lazy(routeLoaders.faq);
+const ContactPage = lazy(routeLoaders.contact);
 
 const WishlistFloatingButton = lazy(
   () => import("./components/wishlist/WishlistFloatingButton"),
@@ -167,6 +172,13 @@ const App = () => (
           <Route path="/user/orders" element={<OrdersPage />} />
           <Route path="/user/orders/:orderId" element={<OrderDetailsPage />} />
           <Route path="/user/favorites" element={<FavoritesPage />} />
+
+          {/* Informational Pages */}
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/contact" element={<ContactPage />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

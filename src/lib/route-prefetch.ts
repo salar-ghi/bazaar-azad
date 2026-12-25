@@ -23,6 +23,11 @@ export const routeLoaders = {
   orders: () => import("@/pages/user/OrdersPage"),
   orderDetails: () => import("@/pages/user/OrderDetailsPage"),
   favorites: () => import("@/pages/user/FavoritesPage"),
+  about: () => import("@/pages/info/AboutPage"),
+  terms: () => import("@/pages/info/TermsPage"),
+  privacy: () => import("@/pages/info/PrivacyPage"),
+  faq: () => import("@/pages/info/FaqPage"),
+  contact: () => import("@/pages/info/ContactPage"),
   notFound: () => import("@/pages/NotFound"),
 } as const;
 
@@ -53,6 +58,11 @@ function resolveRouteKey(path: string): RouteKey | null {
   if (clean === "/user/orders") return "orders";
   if (clean.startsWith("/user/orders/")) return "orderDetails";
   if (clean === "/user/favorites") return "favorites";
+  if (clean === "/about") return "about";
+  if (clean === "/terms") return "terms";
+  if (clean === "/privacy") return "privacy";
+  if (clean === "/faq") return "faq";
+  if (clean === "/contact") return "contact";
   return null;
 }
 

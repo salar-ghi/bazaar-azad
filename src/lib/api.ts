@@ -1057,8 +1057,11 @@ export interface BackendCategory {
   description?: string;
   parentId?: number | null;
   parentName?: string | null;
-  image?: string;
+  image?: string | null;
   slug?: string;
+  productCount?: number;
+  totalProductCount?: number;
+  children?: BackendCategory[];
 }
 
 export interface BackendAttributeOption {
@@ -1096,6 +1099,11 @@ export interface BackendCategoryAttributeAssignment {
   sortOrder?: number;
   isVisibleOnProductPage?: boolean;
   isFilterable?: boolean;
+}
+
+/** `GET /api/Category/tree` — nested category hierarchy when supported by backend. */
+export function fetchCategoryTree(signal?: AbortSignal) {
+  return apiFetch<unknown>(`${API_BASE_URL}/Category/tree`, undefined, signal);
 }
 
 /** `GET /api/Category/categories` — full category hierarchy from store-panel backend. */

@@ -15,9 +15,10 @@ import type { Product } from "@/types/product";
  * Falls back internally to the full catalog when the category endpoint
  * is unavailable, so callers just get a product list.
  */
-export function useCategoryProducts(slug: string) {
+export function useCategoryProducts(slug: string, enabled = true) {
   return useQuery<CategoryPageData>({
     queryKey: ["category-products", slug],
+    enabled: enabled && slug.trim() !== "",
     queryFn: ({ signal }) => fetchCategoryProducts(slug, signal),
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,

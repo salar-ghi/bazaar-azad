@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Menu,
@@ -12,324 +12,70 @@ import {
   Gamepad2,
   BookOpen,
   ShoppingBasket,
+  LayoutGrid,
   ChevronLeft,
-  Flame,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  FALLBACK_TOP_CATEGORIES,
+  getCategoryHref,
+  useCategoryTree,
+  type CategoryTreeNode,
+} from '@/hooks/useCategoryTree';
 
-type SubGroup = {
-  title: string;
-  items: { label: string; url: string }[];
-};
-
-type Category = {
-  id: string;
-  title: string;
-  url: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: string; // tailwind text color class for icon
-  hot?: boolean;
-  groups: SubGroup[];
-  banner?: { title: string; subtitle: string; cta: string; url: string };
-};
-
-const categories: Category[] = [
-  {
-    id: 'electronics',
-    title: 'کالای دیجیتال',
-    url: '/category/electronics',
-    icon: Smartphone,
-    accent: 'text-sky-600',
-    hot: true,
-    groups: [
-      {
-        title: 'موبایل',
-        items: [
-          { label: 'گوشی موبایل', url: '/category/mobile' },
-          { label: 'لوازم جانبی موبایل', url: '/category/mobile' },
-          { label: 'پاوربانک', url: '/category/mobile' },
-          { label: 'هندزفری و هدفون', url: '/category/mobile' },
-        ],
-      },
-      {
-        title: 'کامپیوتر و لپ‌تاپ',
-        items: [
-          { label: 'لپ‌تاپ و الترابوک', url: '/category/laptop' },
-          { label: 'تبلت', url: '/category/laptop' },
-          { label: 'مانیتور', url: '/category/laptop' },
-          { label: 'لوازم جانبی کامپیوتر', url: '/category/laptop' },
-        ],
-      },
-      {
-        title: 'صوتی و تصویری',
-        items: [
-          { label: 'تلویزیون', url: '/category/electronics' },
-          { label: 'اسپیکر', url: '/category/electronics' },
-          { label: 'دوربین عکاسی', url: '/category/electronics' },
-          { label: 'کنسول بازی', url: '/category/electronics' },
-        ],
-      },
-    ],
-    banner: {
-      title: 'تخفیف ویژه دیجیتال',
-      subtitle: 'تا ۴۰٪ تخفیف روی موبایل و لپ‌تاپ',
-      cta: 'مشاهده',
-      url: '/category/electronics',
-    },
-  },
-  // {
-  //   id: 'fashion',
-  //   title: 'مد و پوشاک',
-  //   url: '/category/fashion',
-  //   icon: Shirt,
-  //   accent: 'text-rose-600',
-  //   groups: [
-  //     {
-  //       title: 'پوشاک مردانه',
-  //       items: [
-  //         { label: 'پیراهن و تی‌شرت', url: '/category/fashion' },
-  //         { label: 'شلوار', url: '/category/fashion' },
-  //         { label: 'کاپشن و پالتو', url: '/category/fashion' },
-  //         { label: 'کفش مردانه', url: '/category/fashion' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'پوشاک زنانه',
-  //       items: [
-  //         { label: 'مانتو', url: '/category/fashion' },
-  //         { label: 'شال و روسری', url: '/category/fashion' },
-  //         { label: 'کیف زنانه', url: '/category/fashion' },
-  //         { label: 'کفش زنانه', url: '/category/fashion' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'بچه‌گانه',
-  //       items: [
-  //         { label: 'پوشاک نوزاد', url: '/category/fashion' },
-  //         { label: 'پوشاک پسرانه', url: '/category/fashion' },
-  //         { label: 'پوشاک دخترانه', url: '/category/fashion' },
-  //       ],
-  //     },
-  //   ],
-  // },
-  {
-    id: 'beauty',
-    title: 'آرایشی و بهداشتی',
-    url: '/category/beauty',
-    icon: Sparkles,
-    accent: 'text-pink-500',
-    groups: [
-      {
-        title: 'آرایشی',
-        items: [
-          { label: 'لوازم آرایش صورت', url: '/category/beauty' },
-          { label: 'لوازم آرایش چشم', url: '/category/beauty' },
-          { label: 'لوازم آرایش لب', url: '/category/beauty' },
-        ],
-      },
-      {
-        title: 'مراقبت پوست',
-        items: [
-          { label: 'کرم و لوسیون', url: '/category/beauty' },
-          { label: 'ضدآفتاب', url: '/category/beauty' },
-          { label: 'پاک‌کننده', url: '/category/beauty' },
-        ],
-      },
-      {
-        title: 'بهداشتی',
-        items: [
-          { label: 'شامپو و نرم‌کننده', url: '/category/beauty' },
-          { label: 'دهان و دندان', url: '/category/beauty' },
-        ],
-      },
-    ],
-  },
-  // {
-  //   id: 'home',
-  //   title: 'خانه و آشپزخانه',
-  //   url: '/category/home',
-  //   icon: Home,
-  //   accent: 'text-amber-600',
-  //   groups: [
-  //     {
-  //       title: 'لوازم آشپزخانه',
-  //       items: [
-  //         { label: 'ظروف پخت‌وپز', url: '/category/home' },
-  //         { label: 'سرویس غذاخوری', url: '/category/home' },
-  //         { label: 'چاقو و قاشق', url: '/category/home' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'دکوراسیون',
-  //       items: [
-  //         { label: 'تابلو و آینه', url: '/category/home' },
-  //         { label: 'گلدان', url: '/category/home' },
-  //         { label: 'فرش و قالیچه', url: '/category/home' },
-  //       ],
-  //     },
-  //   ],
-  // },
-  {
-    id: 'sports',
-    title: 'ورزش و سفر',
-    url: '/category/sports',
-    icon: Dumbbell,
-    accent: 'text-emerald-600',
-    groups: [
-      {
-        title: 'پوشاک ورزشی',
-        items: [
-          { label: 'کفش ورزشی', url: '/category/sports' },
-          { label: 'لباس ورزشی', url: '/category/sports' },
-        ],
-      },
-      {
-        title: 'تجهیزات',
-        items: [
-          { label: 'بدنسازی', url: '/category/sports' },
-          { label: 'دوچرخه', url: '/category/sports' },
-          { label: 'کوهنوردی', url: '/category/sports' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'perfume',
-    title: 'عطر و ادکلن',
-    url: '/category/perfume',
-    icon: Wind,
-    accent: 'text-violet-600',
-    groups: [
-      {
-        title: 'عطر',
-        items: [
-          { label: 'عطر مردانه', url: '/category/perfume' },
-          { label: 'عطر زنانه', url: '/category/perfume' },
-          { label: 'عطر اسپرت', url: '/category/perfume' },
-        ],
-      },
-      {
-        title: 'برندهای محبوب',
-        items: [
-          { label: 'Dior', url: '/category/perfume' },
-          { label: 'Chanel', url: '/category/perfume' },
-          { label: 'Tom Ford', url: '/category/perfume' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'coffee',
-    title: 'قهوه و نوشیدنی',
-    url: '/category/coffee',
-    icon: Coffee,
-    accent: 'text-amber-800',
-    groups: [
-      {
-        title: 'قهوه',
-        items: [
-          { label: 'قهوه دانه', url: '/category/coffee' },
-          { label: 'قهوه آسیاب شده', url: '/category/coffee' },
-          { label: 'کپسول قهوه', url: '/category/coffee' },
-        ],
-      },
-      {
-        title: 'تجهیزات',
-        items: [
-          { label: 'اسپرسو ساز', url: '/category/coffee' },
-          { label: 'موکاپات', url: '/category/coffee' },
-        ],
-      },
-    ],
-  },
-  // {
-  //   id: 'toys',
-  //   title: 'اسباب‌بازی',
-  //   url: '/category/toys',
-  //   icon: Gamepad2,
-  //   accent: 'text-orange-500',
-  //   groups: [
-  //     {
-  //       title: 'بر اساس سن',
-  //       items: [
-  //         { label: '۰ تا ۲ سال', url: '/category/toys' },
-  //         { label: '۳ تا ۶ سال', url: '/category/toys' },
-  //         { label: '۷ سال به بالا', url: '/category/toys' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'دسته‌بندی',
-  //       items: [
-  //         { label: 'فکری و آموزشی', url: '/category/toys' },
-  //         { label: 'عروسک', url: '/category/toys' },
-  //         { label: 'ماشین کنترلی', url: '/category/toys' },
-  //       ],
-  //     },
-  //   ],
-  // },
-  // {
-  //   id: 'books',
-  //   title: 'کتاب و لوازم تحریر',
-  //   url: '/category/books',
-  //   icon: BookOpen,
-  //   accent: 'text-indigo-600',
-  //   groups: [
-  //     {
-  //       title: 'کتاب',
-  //       items: [
-  //         { label: 'رمان و داستان', url: '/category/books' },
-  //         { label: 'کودک و نوجوان', url: '/category/books' },
-  //         { label: 'روانشناسی', url: '/category/books' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'لوازم تحریر',
-  //       items: [
-  //         { label: 'دفتر و کاغذ', url: '/category/books' },
-  //         { label: 'خودکار و مداد', url: '/category/books' },
-  //       ],
-  //     },
-  //   ],
-  // },
-  // {
-  //   id: 'grocery',
-  //   title: 'سوپرمارکت',
-  //   url: '/supermarket',
-  //   icon: ShoppingBasket,
-  //   accent: 'text-green-600',
-  //   hot: true,
-  //   groups: [
-  //     {
-  //       title: 'خواربار',
-  //       items: [
-  //         { label: 'برنج و حبوبات', url: '/supermarket' },
-  //         { label: 'روغن و سرکه', url: '/supermarket' },
-  //         { label: 'چاشنی و ادویه', url: '/supermarket' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'لبنیات و پروتئین',
-  //       items: [
-  //         { label: 'لبنیات', url: '/supermarket' },
-  //         { label: 'گوشت و مرغ', url: '/supermarket' },
-  //         { label: 'صبحانه', url: '/supermarket' },
-  //       ],
-  //     },
-  //     {
-  //       title: 'میوه و سبزی',
-  //       items: [
-  //         { label: 'میوه', url: '/category/vegetables' },
-  //         { label: 'سبزی تازه', url: '/category/vegetables' },
-  //       ],
-  //     },
-  //   ],
-  // },
-];
+function resolveCategoryIcon(node: Pick<CategoryTreeNode, 'name' | 'slug'>): {
+  Icon: React.ComponentType<{ className?: string }>;
+  accent: string;
+} {
+  const key = `${node.slug ?? ''} ${node.name}`.toLowerCase();
+  if (/(digital|electronic|mobile|laptop|tablet|دیجیتال|موبایل|لپ|کامپیوتر|الکترونیک)/.test(key)) {
+    return { Icon: Smartphone, accent: 'text-sky-600' };
+  }
+  if (/(beauty|cosmetic|skin|آرایش|بهداشت|پوست|زیبایی)/.test(key)) {
+    return { Icon: Sparkles, accent: 'text-pink-500' };
+  }
+  if (/(sport|fitness|outdoor|ورزش|سفر|فیتنس)/.test(key)) {
+    return { Icon: Dumbbell, accent: 'text-emerald-600' };
+  }
+  if (/(perfume|fragrance|عطر|ادکلن)/.test(key)) {
+    return { Icon: Wind, accent: 'text-violet-600' };
+  }
+  if (/(coffee|tea|drink|قهوه|نوشیدنی|کافی)/.test(key)) {
+    return { Icon: Coffee, accent: 'text-amber-800' };
+  }
+  if (/(toy|game|اسباب|بازی|سرگرمی)/.test(key)) {
+    return { Icon: Gamepad2, accent: 'text-orange-500' };
+  }
+  if (/(book|stationery|کتاب|تحریر|لوازم)/.test(key)) {
+    return { Icon: BookOpen, accent: 'text-indigo-600' };
+  }
+  if (/(fashion|clothes|wear|مد|پوشاک|لباس|کفش)/.test(key)) {
+    return { Icon: Shirt, accent: 'text-rose-600' };
+  }
+  if (/(home|kitchen|appliance|خانه|آشپزخانه|خانگی)/.test(key)) {
+    return { Icon: Home, accent: 'text-amber-600' };
+  }
+  if (/(supermarket|grocery|food|سوپر|خواربار|غذایی|میوه)/.test(key)) {
+    return { Icon: ShoppingBasket, accent: 'text-green-600' };
+  }
+  return { Icon: LayoutGrid, accent: 'text-primary' };
+}
 
 const MegaMenu: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const [activeId, setActiveId] = useState<string>(categories[0].id);
-  const active = categories.find(c => c.id === activeId) ?? categories[0];
+  const { data: tree = [], isLoading } = useCategoryTree();
+  const [activeId, setActiveId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (tree.length === 0) return;
+    if (activeId === null || !tree.some((cat) => cat.id === activeId)) {
+      setActiveId(tree[0].id);
+    }
+  }, [tree, activeId]);
+
+  const active = tree.find((c) => c.id === activeId) ?? tree[0];
+  const closeMenu = () => setOpen(false);
 
   return (
     <div
@@ -339,10 +85,11 @@ const MegaMenu: React.FC = () => {
     >
       <button
         type="button"
+        onClick={() => setOpen((prev) => !prev)}
         className={cn(
           'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors',
           'text-foreground/85 hover:bg-muted hover:text-primary',
-          open && 'bg-muted text-primary'
+          open && 'bg-muted text-primary',
         )}
       >
         <Menu className="h-4 w-4" />
@@ -353,107 +100,226 @@ const MegaMenu: React.FC = () => {
       <div
         className={cn(
           'absolute right-0 top-full pt-1.5 z-50 transition-all duration-200',
-          open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'
+          open
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none',
         )}
         style={{ width: 'min(960px, 90vw)' }}
       >
-        <div className="rounded-2xl overflow-hidden border border-white/60 shadow-2xl bg-white/85 backdrop-blur-xl">
-          <div className="grid grid-cols-[240px_1fr]">
-            {/* Categories list */}
-            <ul className="bg-gradient-to-b from-slate-50/80 to-white/40 py-2 max-h-[460px] overflow-y-auto">
-              {categories.map(cat => {
-                const Icon = cat.icon;
-                const isActive = cat.id === activeId;
-                return (
-                  <li key={cat.id}>
-                    <Link
-                      to={cat.url}
-                      onMouseEnter={() => setActiveId(cat.id)}
-                      className={cn(
-                        'flex items-center justify-between gap-3 px-4 py-2.5 text-sm transition-all',
-                        'border-r-2 border-transparent',
-                        isActive
-                          ? 'bg-white border-primary text-primary font-semibold shadow-[0_2px_10px_-6px_hsl(var(--primary)/0.4)]'
-                          : 'text-gray-700 hover:bg-white/80'
-                      )}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className={cn('h-5 w-5', cat.accent)} />
-                        <span>{cat.title}</span>
-                        {cat.hot && (
-                          <span className="text-[10px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded-md font-bold">
-                            داغ
-                          </span>
-                        )}
-                      </span>
-                      <ChevronLeft className="h-4 w-4 opacity-60" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Active category content */}
-            <div key={active.id} className="p-6 animate-fade-in">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-                <Link
-                  to={active.url}
-                  className="flex items-center gap-2 font-bold text-gray-900 hover:text-primary transition-colors"
-                >
-                  <active.icon className={cn('h-5 w-5', active.accent)} />
-                  <span>{active.title}</span>
-                </Link>
-                <Link
-                  to={active.url}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  مشاهده همه
-                  <ChevronLeft className="h-3 w-3" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-3 gap-6">
-                {active.groups.map(group => (
-                  <div key={group.title}>
-                    <h4 className="text-sm font-bold text-gray-900 mb-3">{group.title}</h4>
-                    <ul className="space-y-2">
-                      {group.items.map(item => (
-                        <li key={item.label}>
-                          <Link
-                            to={item.url}
-                            className="text-sm text-gray-600 hover:text-primary hover:translate-x-[-2px] inline-block transition-all"
-                          >
-                            {item.label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+        <div className="rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xl bg-white/95 backdrop-blur-xl">
+          {isLoading && tree.length === 0 ? (
+            <div className="grid grid-cols-[240px_1fr] min-h-[260px]">
+              <div className="bg-slate-50/80 p-3 space-y-2">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-9 w-full rounded-lg" />
                 ))}
               </div>
+              <div className="p-6 space-y-4">
+                <Skeleton className="h-6 w-44 rounded-lg" />
+                <div className="grid grid-cols-3 gap-4">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <Skeleton key={idx} className="h-16 w-full rounded-xl" />
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : tree.length === 0 ? (
+            <div className="p-6">
+              <p className="text-sm font-bold text-slate-900 mb-3">دسته‌بندی‌های فروشگاه</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {FALLBACK_TOP_CATEGORIES.map((item) => (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={closeMenu}
+                    className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3 text-sm font-medium text-slate-700 hover:border-primary/40 hover:bg-white hover:text-primary transition-colors"
+                  >
+                    <span>{item.label}</span>
+                    <ChevronLeft className="h-4 w-4 opacity-60" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-[260px_1fr]">
+              {/* Top-level categories list */}
+              <ul className="bg-gradient-to-b from-slate-50/90 to-white py-2 max-h-[460px] overflow-y-auto border-l border-slate-100">
+                {tree.map((cat) => {
+                  const { Icon, accent } = resolveCategoryIcon(cat);
+                  const isActive = active?.id === cat.id;
+                  const isComingSoon = cat.totalProductCount === 0;
+                  return (
+                    <li key={cat.id}>
+                      <Link
+                        to={getCategoryHref(cat)}
+                        onClick={closeMenu}
+                        onMouseEnter={() => setActiveId(cat.id)}
+                        className={cn(
+                          'flex items-center justify-between gap-2 px-4 py-2.5 text-sm transition-all',
+                          'border-r-2 border-transparent',
+                          isActive
+                            ? 'bg-white border-primary text-primary font-semibold shadow-[0_2px_10px_-6px_hsl(var(--primary)/0.35)]'
+                            : isComingSoon
+                              ? 'text-slate-400 hover:bg-white/70 hover:text-slate-600'
+                              : 'text-slate-700 hover:bg-white/80 hover:text-slate-900',
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={cn(
+                              'h-4 w-4 shrink-0',
+                              isComingSoon ? 'text-slate-300' : accent,
+                            )}
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          {isComingSoon ? (
+                            <span className="text-[10px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded font-medium">
+                              به‌زودی
+                            </span>
+                          ) : (
+                            <ChevronLeft className="h-4 w-4 opacity-60" />
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
 
-              {active.banner && (
-                <Link
-                  to={active.banner.url}
-                  className="mt-5 flex items-center justify-between gap-4 rounded-xl p-4 bg-gradient-to-l from-primary/10 via-primary/5 to-transparent border border-primary/20 hover:border-primary/40 transition-all group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-primary/15 flex items-center justify-center">
-                      <Flame className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900">{active.banner.title}</p>
-                      <p className="text-xs text-gray-600">{active.banner.subtitle}</p>
-                    </div>
-                  </div>
-                  <span className="text-sm font-semibold text-primary group-hover:translate-x-[-3px] transition-transform flex items-center gap-1">
-                    {active.banner.cta}
-                    <ChevronLeft className="h-4 w-4" />
-                  </span>
-                </Link>
+              {/* Active category content */}
+              {active && (
+                <div key={active.id} className="p-6 animate-fade-in max-h-[460px] overflow-y-auto">
+                  {(() => {
+                    const { Icon: ActiveIcon, accent: activeAccent } = resolveCategoryIcon(active);
+                    const activeComingSoon = active.totalProductCount === 0;
+                    return (
+                      <>
+                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                          <Link
+                            to={getCategoryHref(active)}
+                            onClick={closeMenu}
+                            className="flex items-center gap-2 font-bold text-slate-900 hover:text-primary transition-colors"
+                          >
+                            <ActiveIcon
+                              className={cn(
+                                'h-5 w-5',
+                                activeComingSoon ? 'text-slate-400' : activeAccent,
+                              )}
+                            />
+                            <span>{active.name}</span>
+                            {activeComingSoon ? (
+                              <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
+                                به‌زودی
+                              </span>
+                            ) : (
+                              <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold">
+                                {active.totalProductCount.toLocaleString('fa-IR')} کالا
+                              </span>
+                            )}
+                          </Link>
+                          <Link
+                            to={getCategoryHref(active)}
+                            onClick={closeMenu}
+                            className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                          >
+                            مشاهده همه
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+
+                        {active.children.length > 0 ? (
+                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-5">
+                            {active.children.map((group) => {
+                              const groupComingSoon = group.totalProductCount === 0;
+                              return (
+                                <div key={group.id} className="space-y-2.5">
+                                  <Link
+                                    to={getCategoryHref(group)}
+                                    onClick={closeMenu}
+                                    className={cn(
+                                      'flex items-center gap-2 text-sm font-bold transition-colors',
+                                      groupComingSoon
+                                        ? 'text-slate-400 hover:text-slate-600'
+                                        : 'text-slate-900 hover:text-primary',
+                                    )}
+                                  >
+                                    <span className="border-r-2 border-primary/70 pr-2 truncate">
+                                      {group.name}
+                                    </span>
+                                    {groupComingSoon && (
+                                      <span className="text-[10px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded font-normal shrink-0">
+                                        به‌زودی
+                                      </span>
+                                    )}
+                                  </Link>
+
+                                  {group.children.length > 0 && (
+                                    <ul className="space-y-1.5 pr-2.5">
+                                      {group.children.map((item) => {
+                                        const itemComingSoon = item.totalProductCount === 0;
+                                        return (
+                                          <li key={item.id}>
+                                            <Link
+                                              to={getCategoryHref(item)}
+                                              onClick={closeMenu}
+                                              className={cn(
+                                                'flex items-center justify-between gap-2 text-xs py-1 rounded transition-colors',
+                                                itemComingSoon
+                                                  ? 'text-slate-400 hover:text-slate-600'
+                                                  : 'text-slate-600 hover:text-primary',
+                                              )}
+                                            >
+                                              <span className="truncate">{item.name}</span>
+                                              {itemComingSoon ? (
+                                                <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                                                  به‌زودی
+                                                </span>
+                                              ) : (
+                                                <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-medium shrink-0">
+                                                  {item.totalProductCount.toLocaleString('fa-IR')}
+                                                </span>
+                                              )}
+                                            </Link>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+                            <p className="text-sm font-medium text-slate-700">
+                              {activeComingSoon
+                                ? `هنوز کالایی در دسته «${active.name}» ثبت نشده است`
+                                : `مشاهده ${active.totalProductCount.toLocaleString('fa-IR')} محصول موجود در دسته «${active.name}»`}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {activeComingSoon
+                                ? 'به‌زودی کالاهای جدید به این بخش اضافه خواهد شد.'
+                                : 'با ضمانت اصالت کالا و ارسال سراسری به سراسر ایران.'}
+                            </p>
+                            <Link
+                              to={getCategoryHref(active)}
+                              onClick={closeMenu}
+                              className="mt-4 inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                            >
+                              {activeComingSoon ? 'مشاهده صفحه دسته‌بندی' : 'مشاهده محصولات'}
+                              <ChevronLeft className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
               )}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
