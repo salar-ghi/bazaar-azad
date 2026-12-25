@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { PackageSearch, RotateCcw, ShieldCheck, Sparkles, Tag, Truck } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -76,10 +76,16 @@ const CATEGORY_THEMES: Record<
 
 const CategoryPage = () => {
   const { category = "" } = useParams();
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+  const [searchTerm, setSearchTerm] = useState(urlQuery);
   const [sortOption, setSortOption] = useState("popularity");
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  useEffect(() => {
+    setSearchTerm(urlQuery);
+  }, [urlQuery]);
 
   const { data: apiData, isLoading } = useCategoryProducts(category);
 

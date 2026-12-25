@@ -24,7 +24,12 @@ import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/Open
 import PromoCodeBox from '@/components/checkout/PromoCodeBox';
 import { toImageSrc } from '@/lib/base64';
 import { useBasketStore } from '@/store/basketStore';
+import { useLocationStore } from '@/store/locationStore';
 import { useUserStore } from '@/store/userStore';
+import {
+  SHIPPING_OPTIONS,
+  calculateShippingCost,
+} from '@/lib/shipping';
 import { isSafePaymentUrl, submitOrder } from '@/lib/services/orderService';
 import { computeOrderBreakdown } from '@/lib/services/promotionService';
 import { trackActivity } from '@/lib/activity';
@@ -82,16 +87,11 @@ const checkoutSchema = z.object({
 
 type CheckoutValues = z.infer<typeof checkoutSchema>;
 
-const SHIPPING_OPTIONS = [
-  { id: 'express', title: 'پست پیشتاز', desc: 'تحویل بین ۲ تا ۴ روز کاری', price: 35000 },
-  { id: 'standard', title: 'پست سفارشی', desc: 'تحویل بین ۳ تا ۵ روز کاری', price: 20000 },
-];
-
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState('online');
-  const [shippingMethod, setShippingMethod] = useState('express');
+  const [shippingMethod, setShippingMethod] = useState('standard');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -111,6 +111,8 @@ const CheckoutPage = () => {
   const user = useUserStore((state) => state.user);
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const addSavedAddress = useUserStore((state) => state.addAddress);
+  const selectedProvince = useLocationStore((state) => state.province);
+  const selectedCity = useLocationStore((state) => state.city);
 
   // Sync basket with backend on mount so cached items always use the latest PricingStrategy prices before checkout.
   useEffect(() => {
@@ -168,8 +170,8 @@ const CheckoutPage = () => {
         : user?.lastName || '',
       phone: user?.phoneNumber || user?.phone || '',
       email: user?.email || '',
-      province: defaultSavedAddress?.state || '',
-      city: defaultSavedAddress?.city || '',
+      province: defaultSavedAddress?.state || selectedProvince,
+      city: defaultSavedAddress?.city || selectedCity,
       postalCode: defaultSavedAddress?.zipCode ? persianDigits(defaultSavedAddress.zipCode) : '',
       address: defaultSavedAddress?.address || '',
       orderNote: '',
@@ -193,10 +195,20 @@ const CheckoutPage = () => {
     toast.success('آدرس انتخاب شد');
   };
 
-  const shippingCost = useMemo(
-    () => SHIPPING_OPTIONS.find((o) => o.id === shippingMethod)?.price ?? 0,
-    [shippingMethod],
+  const subtotalAfterDiscount = useMemo(() => {
+    const netSubtotal = basketItems.reduce((sum, item) => {
+      const unitNet = item.discountPrice ?? item.unitPrice ?? item.price;
+      return sum + unitNet * item.quantity;
+    }, 0);
+    const coupon = appliedPromoCode ? Math.min(netSubtotal, Math.max(0, promoDiscountAmount)) : 0;
+    return Math.max(0, netSubtotal - coupon);
+  }, [basketItems, appliedPromoCode, promoDiscountAmount]);
+
+  const shippingInfo = useMemo(
+    () => calculateShippingCost(subtotalAfterDiscount, shippingMethod),
+    [subtotalAfterDiscount, shippingMethod],
   );
+  const shippingCost = shippingInfo.cost;
 
   const eligibleLineMap = useMemo(() => {
     const map = new Map<number, number>();
@@ -465,6 +477,12 @@ const CheckoutPage = () => {
                                 onClick={() => {
                                   setAddressMode('new');
                                   setSelectedAddressId(null);
+                                  if (!form.getValues('province')) {
+                                    form.setValue('province', selectedProvince);
+                                  }
+                                  if (!form.getValues('city')) {
+                                    form.setValue('city', selectedCity);
+                                  }
                                 }}
                                 className="rounded-xl text-xs sm:text-sm font-semibold"
                               >
@@ -718,24 +736,52 @@ const CheckoutPage = () => {
                                 onClick={() => setShippingMethod(option.id)}
                                 className={`border rounded-lg p-4 cursor-pointer transition ${shippingMethod === option.id ? 'bg-primary/5 border-primary' : 'hover:bg-gray-50'}`}
                               >
-                                <div className="flex items-center">
+                                <div className="flex items-center gap-2">
                                   <input
                                     type="radio"
                                     name="shipping"
-                                    className="ml-2"
+                                    className="ml-1"
                                     checked={shippingMethod === option.id}
                                     onChange={() => setShippingMethod(option.id)}
                                   />
                                   <label className="flex-grow cursor-pointer">
-                                    <span className="font-medium">{option.title}</span>
-                                    <p className="text-sm text-gray-500 mt-1">{option.desc}</p>
+                                    <span className="font-medium text-sm">{option.title}</span>
+                                    <p className="text-xs sm:text-sm text-gray-500 mt-1">{option.desc}</p>
                                   </label>
-                                  <span className="font-bold whitespace-nowrap">
-                                    {option.price.toLocaleString()} تومان
-                                  </span>
+                                  <div className="text-left shrink-0 whitespace-nowrap">
+                                    {shippingInfo.isFree ? (
+                                      <div className="flex flex-col items-end gap-0.5">
+                                        <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-bold">
+                                          رایگان
+                                        </span>
+                                        <span className="text-[11px] text-gray-400 line-through tabular-nums">
+                                          {option.price.toLocaleString('fa-IR')} تومان
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="font-bold text-sm tabular-nums">
+                                        {option.price.toLocaleString('fa-IR')} تومان
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             ))}
+
+                            {shippingInfo.isFree ? (
+                              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 font-medium">
+                                تبریک! سفارش شما مشمول ارسال رایگان شده است.
+                              </div>
+                            ) : (
+                              <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-xs text-slate-600">
+                                با خرید بالای ۱۰ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
+                                {shippingInfo.remainingForFree > 0 && (
+                                  <span className="mr-1 font-medium text-primary tabular-nums">
+                                    ({shippingInfo.remainingForFree.toLocaleString('fa-IR')} تومان تا ارسال رایگان)
+                                  </span>
+                                )}
+                              </div>
+                            )}
 
                             <FormField
                               control={form.control}
@@ -975,10 +1021,24 @@ const CheckoutPage = () => {
                       </span>
                     </div>
 
-                    <div className="flex justify-between">
+                    <div className="flex justify-between items-center">
                       <span className="text-gray-600">هزینه ارسال:</span>
-                      <span>{breakdown.shipping.toLocaleString('fa-IR')} تومان</span>
+                      {shippingInfo.isFree && basketItems.length > 0 ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] font-bold">
+                            رایگان
+                          </span>
+                          <span className="tabular-nums text-emerald-700 font-medium">۰ تومان</span>
+                        </span>
+                      ) : (
+                        <span className="tabular-nums">{breakdown.shipping.toLocaleString('fa-IR')} تومان</span>
+                      )}
                     </div>
+                    {!shippingInfo.isFree && basketItems.length > 0 && (
+                      <p className="text-[11px] text-gray-500 leading-relaxed">
+                        با خرید بالای ۱۰ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
+                      </p>
+                    )}
 
                     <div className="flex justify-between">
                       <span className="text-gray-600">مالیات بر ارزش افزوده:</span>

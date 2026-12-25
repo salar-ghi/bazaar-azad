@@ -27,9 +27,18 @@ const FavoritesPage = () => {
     return <Navigate to="/auth/login?redirect=/user/favorites" />;
   }
 
+  const effectivePrice = (p: Product) =>
+    p.discountPrice && p.discountPrice > 0 && p.discountPrice < p.price
+      ? p.discountPrice
+      : p.price;
+
   const displayedProducts = [...likedProducts]
     .filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => (sortOrder === 'price-asc' ? a.price - b.price : b.price - a.price));
+    .sort((a, b) =>
+      sortOrder === 'price-asc'
+        ? effectivePrice(a) - effectivePrice(b)
+        : effectivePrice(b) - effectivePrice(a),
+    );
 
   const handleToggleFavorite = (product: Product) => {
     removeFromWishlist(product.id);
@@ -64,8 +73,8 @@ const FavoritesPage = () => {
     <div className="min-h-screen flex flex-col">
       <Navbar />
 
-      <main className="flex-grow py-8 bg-gray-50">
-        <div className="container mx-auto px-4">
+      <main className="flex-grow py-5 sm:py-6 bg-gray-50">
+        <div className="container mx-auto px-3 sm:px-4">
           <FavoriteHeader
             viewType={viewType}
             onViewChange={setViewType}

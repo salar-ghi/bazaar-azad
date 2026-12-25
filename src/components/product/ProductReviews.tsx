@@ -1,10 +1,13 @@
-
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -20,373 +23,566 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { MessageSquare, Star, User, ThumbsUp, CheckCircle, Sparkles } from 'lucide-react';
+} from '@/components/ui/form';
+import {
+  AlertCircle,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Loader2,
+  MessageSquare,
+  Sparkles,
+  Star,
+  User,
+} from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useReviewStore } from '@/store/reviewStore';
+import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/userStore';
+import {
+  ReviewApiError,
+  fetchProductReviews,
+  submitProductReview,
+  type ProductReviewItem,
+} from '@/lib/services/reviewService';
 import { cn } from '@/lib/utils';
 
 interface ProductReviewsProps {
   productId: number;
 }
 
+const PAGE_SIZE = 10;
+
+interface ReviewFormValues {
+  title: string;
+  comment: string;
+}
+
 const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const [rating, setRating] = useState<number>(5);
   const [hoveredRating, setHoveredRating] = useState<number>(0);
-  
-  const user = useUserStore(state => state.user);
-  const isAuthenticated = useUserStore(state => state.isAuthenticated);
-  const allReviews = useReviewStore(state => state.reviews);
-  const addReview = useReviewStore(state => state.addReview);
-  
-  // Derive reviews and average rating from state to avoid infinite loops
-  const reviews = allReviews[productId] || [];
-  const averageRating = reviews.length > 0 
-    ? reviews.reduce((acc, review) => acc + review.rating, 0) / reviews.length 
-    : 0;
-  
-  const form = useForm({
+  const [pendingReviews, setPendingReviews] = useState<ProductReviewItem[]>([]);
+
+  const user = useUserStore((state) => state.user);
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+
+  const form = useForm<ReviewFormValues>({
     defaultValues: {
+      title: '',
       comment: '',
     },
   });
-  
-  // Calculate rating distribution
-  const getRatingDistribution = () => {
-    const distribution = [0, 0, 0, 0, 0]; // 5, 4, 3, 2, 1 stars
-    reviews.forEach(review => {
-      const starIndex = 5 - Math.ceil(review.rating);
-      if (starIndex >= 0 && starIndex < 5) {
-        distribution[starIndex]++;
-      }
+
+  const {
+    data: reviewsData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['product-reviews', productId, page],
+    enabled: Number.isInteger(productId) && productId > 0,
+    queryFn: ({ signal }) => fetchProductReviews(productId, page, PAGE_SIZE, signal),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+
+  const approvedReviews = reviewsData?.reviews ?? [];
+  const averageRating = reviewsData?.averageRating ?? 0;
+  const totalApprovedCount = reviewsData?.totalApprovedCount ?? approvedReviews.length;
+  const totalPages = Math.max(1, Math.ceil(totalApprovedCount / PAGE_SIZE));
+
+  const distributionList = useMemo(() => {
+    const dist = reviewsData?.ratingDistribution ?? { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    return [5, 4, 3, 2, 1].map((star) => {
+      const count = dist[star] ?? 0;
+      const percentage = totalApprovedCount > 0 ? (count / totalApprovedCount) * 100 : 0;
+      return { star, count, percentage };
     });
-    return distribution;
-  };
-  
-  const ratingDistribution = getRatingDistribution();
-  
-  const onSubmit = (data: { comment: string }) => {
-    if (!isAuthenticated) {
+  }, [reviewsData?.ratingDistribution, totalApprovedCount]);
+
+  const mutation = useMutation({
+    mutationFn: (values: ReviewFormValues) =>
+      submitProductReview(productId, {
+        rating,
+        title: values.title,
+        comment: values.comment,
+      }),
+    onSuccess: (res, values) => {
+      const localPending: ProductReviewItem = {
+        id: res.review?.id ?? `pending-${Date.now()}`,
+        productId,
+        userName: user?.name || user?.username || 'شما',
+        userAvatar: user?.avatar,
+        rating,
+        title: values.title.trim() || undefined,
+        comment: values.comment.trim(),
+        createdAt: new Date().toISOString(),
+        isVerifiedPurchase: res.review?.isVerifiedPurchase ?? false,
+        status: 'pending',
+      };
+      setPendingReviews((prev) => [localPending, ...prev]);
+
       toast({
-        title: "خطا",
-        description: "برای ثبت دیدگاه ابتدا وارد حساب کاربری خود شوید.",
-        variant: "destructive",
+        title: 'دیدگاه شما ثبت شد',
+        description:
+          'دیدگاه شما ثبت شد و پس از بررسی و تایید مدیر در صفحه محصول نمایش داده می‌شود.',
       });
+
+      form.reset();
+      setRating(5);
+      setOpen(false);
+    },
+    onError: (err) => {
+      if (err instanceof ReviewApiError && err.status === 401) {
+        setOpen(false);
+        toast({
+          title: 'نیاز به ورود به حساب کاربری',
+          description: 'برای ثبت دیدگاه ابتدا وارد حساب کاربری خود شوید.',
+          variant: 'destructive',
+        });
+        navigate(`/auth/login?redirect=${encodeURIComponent(`/product/${productId}`)}`);
+        return;
+      }
+      toast({
+        title: 'خطا در ثبت دیدگاه',
+        description:
+          err instanceof Error ? err.message : 'لطفاً دوباره تلاش کنید.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const onSubmit = (data: ReviewFormValues) => {
+    if (!isAuthenticated) {
+      setOpen(false);
+      toast({
+        title: 'نیاز به ورود به حساب کاربری',
+        description: 'برای ثبت دیدگاه ابتدا وارد حساب کاربری خود شوید.',
+        variant: 'destructive',
+      });
+      navigate(`/auth/login?redirect=${encodeURIComponent(`/product/${productId}`)}`);
       return;
     }
-    
+
     if (!data.comment.trim()) {
       toast({
-        title: "خطا",
-        description: "لطفاً دیدگاه خود را بنویسید.",
-        variant: "destructive",
+        title: 'خطا',
+        description: 'لطفاً متن دیدگاه خود را بنویسید.',
+        variant: 'destructive',
       });
       return;
     }
-    
-    addReview({
-      productId,
-      userId: typeof user?.id === "number" ? user.id : Number(user?.id) || 0,
-      userName: user?.name || "کاربر",
-      userAvatar: user?.avatar,
-      rating,
-      comment: data.comment,
-      isVerifiedPurchase: true,
-    });
-    
-    toast({
-      title: "دیدگاه شما ثبت شد",
-      description: "دیدگاه شما با موفقیت ثبت شد.",
-    });
-    
-    form.reset();
-    setOpen(false);
-    setRating(5);
+
+    mutation.mutate(data);
   };
-  
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
-    const now = new Date();
-    const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (diffInDays === 0) return "امروز";
-    if (diffInDays === 1) return "دیروز";
-    if (diffInDays < 7) return `${diffInDays} روز پیش`;
-    if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} هفته پیش`;
-    if (diffInDays < 365) return `${Math.floor(diffInDays / 30)} ماه پیش`;
-    return `${Math.floor(diffInDays / 365)} سال پیش`;
+    if (Number.isNaN(date.getTime())) return '';
+    const diffInDays = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffInDays <= 0) return 'امروز';
+    if (diffInDays === 1) return 'دیروز';
+    if (diffInDays < 7) return `${diffInDays.toLocaleString('fa-IR')} روز پیش`;
+    if (diffInDays < 30) return `${Math.floor(diffInDays / 7).toLocaleString('fa-IR')} هفته پیش`;
+    if (diffInDays < 365) return `${Math.floor(diffInDays / 30).toLocaleString('fa-IR')} ماه پیش`;
+    return `${Math.floor(diffInDays / 365).toLocaleString('fa-IR')} سال پیش`;
   };
-  
-  const getRatingLabel = (rating: number) => {
-    if (rating >= 4.5) return "عالی";
-    if (rating >= 4) return "خیلی خوب";
-    if (rating >= 3) return "خوب";
-    if (rating >= 2) return "متوسط";
-    return "ضعیف";
+
+  const getRatingLabel = (value: number) => {
+    if (value >= 4.5) return 'عالی';
+    if (value >= 4) return 'خیلی خوب';
+    if (value >= 3) return 'خوب';
+    if (value >= 2) return 'متوسط';
+    return 'ضعیف';
   };
-  
+
+  const renderReviewDialogContent = () => (
+    <DialogContent dir="rtl" className="sm:max-w-md">
+      <DialogHeader className="text-right">
+        <DialogTitle className="flex items-center gap-2 text-sm sm:text-base">
+          <Star className="h-5 w-5 text-amber-500" />
+          ثبت دیدگاه جدید
+        </DialogTitle>
+        <DialogDescription className="text-xs sm:text-sm">
+          دیدگاه شما پس از بررسی و تایید مدیر در صفحه محصول نمایش داده می‌شود.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="py-2">
+        <div className="text-center mb-5">
+          <p className="text-xs sm:text-sm text-muted-foreground mb-2">امتیاز شما به این محصول</p>
+          <div className="flex justify-center gap-1.5">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setRating(star)}
+                onMouseEnter={() => setHoveredRating(star)}
+                onMouseLeave={() => setHoveredRating(0)}
+                aria-label={`امتیاز ${star}`}
+                className="focus:outline-none transition-transform hover:scale-110"
+              >
+                <Star
+                  className={cn(
+                    'h-8 w-8 transition-colors',
+                    star <= (hoveredRating || rating)
+                      ? 'text-amber-400 fill-amber-400'
+                      : 'text-gray-300',
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+          <p className="text-xs font-medium text-primary mt-1.5">
+            {getRatingLabel(hoveredRating || rating)}
+          </p>
+        </div>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs sm:text-sm">عنوان دیدگاه (اختیاری)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="خلاصه نظر شما..."
+                      maxLength={120}
+                      className="rounded-xl text-xs sm:text-sm"
+                      disabled={mutation.isPending}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="comment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs sm:text-sm">متن دیدگاه</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      rows={4}
+                      placeholder="تجربه خود را از استفاده این محصول بنویسید..."
+                      className="resize-none rounded-xl text-xs sm:text-sm"
+                      disabled={mutation.isPending}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOpen(false)}
+                disabled={mutation.isPending}
+              >
+                انصراف
+              </Button>
+              <Button type="submit" size="sm" disabled={mutation.isPending} className="gap-1.5">
+                {mutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                ثبت دیدگاه
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </DialogContent>
+  );
+
+  const renderReviewCard = (review: ProductReviewItem, isPending = false) => (
+    <Card
+      key={`${isPending ? 'pending-' : ''}${review.id}`}
+      className={cn(
+        'border shadow-sm overflow-hidden',
+        isPending ? 'border-amber-200 bg-amber-50/40' : 'border-slate-100',
+      )}
+    >
+      <CardContent className="p-0">
+        <div className="flex">
+          <div
+            className={cn(
+              'w-1.5 shrink-0',
+              isPending
+                ? 'bg-amber-400'
+                : review.rating >= 4
+                  ? 'bg-emerald-500'
+                  : review.rating >= 3
+                    ? 'bg-amber-400'
+                    : 'bg-rose-500',
+            )}
+          />
+
+          <div className="flex-1 p-3.5 sm:p-4">
+            <div className="flex items-start justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {review.userAvatar ? (
+                  <img
+                    src={review.userAvatar}
+                    alt={review.userName}
+                    width={36}
+                    height={36}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-9 w-9 rounded-full object-cover ring-1 ring-primary/10 shrink-0"
+                  />
+                ) : (
+                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <User className="h-4 w-4 text-primary/70" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-xs sm:text-sm text-gray-800 truncate">
+                      {review.userName}
+                    </span>
+                    {isPending && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] px-2 py-0 border-amber-300 bg-amber-100 text-amber-800 gap-1"
+                      >
+                        <Clock className="h-2.5 w-2.5" />
+                        در انتظار تایید
+                      </Badge>
+                    )}
+                    {!isPending && review.isVerifiedPurchase && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <CheckCircle className="h-2.5 w-2.5" />
+                        خریدار
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] text-muted-foreground">
+                    {formatDate(review.createdAt)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-full shrink-0">
+                <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
+                <span className="text-xs font-bold text-gray-700 tabular-nums">
+                  {review.rating.toLocaleString('fa-IR')}
+                </span>
+              </div>
+            </div>
+
+            {review.title && (
+              <h5 className="text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                {review.title}
+              </h5>
+            )}
+            <p className="text-xs sm:text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+              {review.comment}
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="space-y-8">
-      {/* Header with rating summary and add review button */}
-      <div className="grid md:grid-cols-3 gap-6">
-        {/* Rating Summary Card */}
-        <Card className="md:col-span-1 bg-gradient-to-br from-primary/5 via-white to-secondary/5 border-0 shadow-lg">
-          <CardContent className="p-6 text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 shadow-lg mb-4">
-              <span className="text-3xl font-black text-white">
+    <div className="space-y-6" dir="rtl">
+      {/* Summary & CTA */}
+      <div className="grid md:grid-cols-3 gap-4">
+        <Card className="bg-gradient-to-br from-primary/5 via-white to-secondary/5 border shadow-sm">
+          <CardContent className="p-4 sm:p-5 text-center">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 shadow-sm mb-3">
+              <span className="text-xl font-bold text-white tabular-nums">
                 {averageRating > 0 ? averageRating.toFixed(1) : '-'}
               </span>
             </div>
-            <div className="flex justify-center gap-1 mb-2">
+            <div className="flex justify-center gap-0.5 mb-1.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
                   key={star}
                   className={cn(
-                    "h-5 w-5",
+                    'h-4 w-4',
                     star <= Math.round(averageRating)
-                      ? "text-amber-400 fill-amber-400"
-                      : "text-gray-300"
+                      ? 'text-amber-400 fill-amber-400'
+                      : 'text-gray-300',
                   )}
                 />
               ))}
             </div>
-            <p className="text-base sm:text-lg font-bold text-gray-700">
+            <p className="text-sm font-bold text-gray-700">
               {averageRating > 0 ? getRatingLabel(averageRating) : 'بدون امتیاز'}
             </p>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              بر اساس {reviews.length} دیدگاه
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              بر اساس {totalApprovedCount.toLocaleString('fa-IR')} دیدگاه تایید شده
             </p>
           </CardContent>
         </Card>
-        
-        {/* Rating Distribution */}
-        <Card className="md:col-span-1 border-0 shadow-lg">
-          <CardContent className="p-6">
-            <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-700 mb-4 flex items-center gap-2">
+
+        <Card className="border shadow-sm">
+          <CardContent className="p-4 sm:p-5">
+            <h4 className="text-xs sm:text-sm font-bold text-gray-700 mb-3 flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-amber-500" />
               توزیع امتیازات
             </h4>
-            <div className="space-y-3">
-              {[5, 4, 3, 2, 1].map((star, index) => {
-                const count = ratingDistribution[index];
-                const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
-                
-                return (
-                  <div key={star} className="flex items-center gap-3">
-                    <div className="flex items-center gap-1 w-10 sm:w-12">
-                      <span className="text-xs sm:text-sm font-medium text-gray-600">{star}</span>
-                      <Star className="h-3 w-3 sm:h-3 sm:w-3 text-amber-400 fill-amber-400" />
-                    </div>
-                    <Progress 
-                      value={percentage} 
-                      className="flex-1 h-2 bg-gray-100"
-                    />
-                    <span className="text-xs text-gray-500 w-8">{count}</span>
+            <div className="space-y-2">
+              {distributionList.map(({ star, count, percentage }) => (
+                <div key={star} className="flex items-center gap-2">
+                  <div className="flex items-center gap-0.5 w-8">
+                    <span className="text-xs font-medium text-gray-600 tabular-nums">
+                      {star.toLocaleString('fa-IR')}
+                    </span>
+                    <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
                   </div>
-                );
-              })}
+                  <Progress value={percentage} className="flex-1 h-1.5 bg-gray-100" />
+                  <span className="text-[11px] text-muted-foreground w-6 text-left tabular-nums">
+                    {count.toLocaleString('fa-IR')}
+                  </span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
-        
-        {/* Add Review Card */}
-        <Card className="md:col-span-1 border-0 shadow-lg bg-gradient-to-br from-white to-primary/5">
-          <CardContent className="p-6 flex flex-col items-center justify-center h-full">
-            <MessageSquare className="h-12 w-12 text-primary/20 mb-4" />
-            <h4 className="text-sm sm:text-base font-semibold sm:font-bold text-gray-700 mb-2">نظر شما چیست؟</h4>
-            <p className="text-xs sm:text-sm text-gray-500 text-center mb-4">
+
+        <Card className="border shadow-sm bg-gradient-to-br from-white to-primary/5">
+          <CardContent className="p-4 sm:p-5 flex flex-col items-center justify-center h-full text-center">
+            <MessageSquare className="h-8 w-8 text-primary/30 mb-2.5" />
+            <h4 className="text-sm font-bold text-gray-700 mb-1">نظر شما چیست؟</h4>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mb-3">
               تجربه خود را با دیگران به اشتراک بگذارید
             </p>
-            
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button className="rounded-full px-6 bg-gradient-to-r from-primary to-primary/90 font-bold text-xs sm:text-sm">
-                  <MessageSquare className="h-4 w-4 ml-2" />
-                  ثبت دیدگاه
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2 text-sm sm:text-base">
-                    <Star className="h-5 w-5 text-amber-500" />
-                    ثبت دیدگاه جدید
-                  </DialogTitle>
-                  <DialogDescription className="text-xs sm:text-sm">
-                    دیدگاه خود را درباره این محصول با دیگران به اشتراک بگذارید.
-                  </DialogDescription>
-                </DialogHeader>
-                
-                <div className="py-4">
-                  <div className="text-center mb-6">
-                    <p className="text-xs sm:text-sm text-gray-500 mb-3">امتیاز شما به این محصول</p>
-                    <div className="flex justify-center gap-2">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setRating(star)}
-                          onMouseEnter={() => setHoveredRating(star)}
-                          onMouseLeave={() => setHoveredRating(0)}
-                          className="focus:outline-none transition-transform hover:scale-110"
-                        >
-                          <Star 
-                            className={cn(
-                              "h-10 w-10 transition-colors",
-                              star <= (hoveredRating || rating)
-                                ? 'text-amber-400 fill-amber-400'
-                                : 'text-gray-300'
-                            )} 
-                          />
-                        </button>
-                      ))}
-                    </div>
-                    <p className="text-sm font-medium text-primary mt-2">
-                      {getRatingLabel(hoveredRating || rating)}
-                    </p>
-                  </div>
-                  
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="comment"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs sm:text-sm">دیدگاه شما</FormLabel>
-                            <FormControl>
-                              <Textarea
-                                rows={5}
-                                placeholder="تجربه خود را از استفاده این محصول بنویسید..."
-                                className="resize-none rounded-xl text-xs sm:text-sm"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <div className="flex justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => setOpen(false)} className="text-xs sm:text-sm">
-                          انصراف
-                        </Button>
-                        <Button type="submit" className="bg-gradient-to-r from-primary to-primary/90 text-xs sm:text-sm">
-                          ثبت دیدگاه
-                        </Button>
-                      </div>
-                    </form>
-                  </Form>
-                </div>
-              </DialogContent>
-            </Dialog>
+
+            {isAuthenticated ? (
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="rounded-xl px-4 text-xs font-bold gap-1.5">
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    ثبت دیدگاه
+                  </Button>
+                </DialogTrigger>
+                {renderReviewDialogContent()}
+              </Dialog>
+            ) : (
+              <Button size="sm" variant="outline" className="rounded-xl px-4 text-xs" asChild>
+                <Link to={`/auth/login?redirect=${encodeURIComponent(`/product/${productId}`)}`}>
+                  ورود برای ثبت دیدگاه
+                </Link>
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
-      
-      {/* Reviews List */}
-      <div className="space-y-4">
-        <h4 className="text-base sm:text-lg font-bold text-gray-800 flex items-center gap-2">
-          <MessageSquare className="h-5 w-5 text-primary" />
-          دیدگاه کاربران ({reviews.length})
+
+      {/* Author-only pending submissions from this session */}
+      {pendingReviews.length > 0 && (
+        <div className="space-y-2.5">
+          {pendingReviews.map((review) => renderReviewCard(review, true))}
+        </div>
+      )}
+
+      {/* Approved Reviews List */}
+      <div className="space-y-3">
+        <h4 className="text-sm sm:text-base font-bold text-gray-800 flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-primary" />
+          دیدگاه کاربران ({totalApprovedCount.toLocaleString('fa-IR')})
         </h4>
-        
-        {reviews.length > 0 ? (
-          <div className="grid gap-4">
-            {reviews.map((review, index) => (
-              <Card 
-                key={review.id} 
-                className="border-0 shadow-md hover:shadow-lg transition-shadow overflow-hidden"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                <CardContent className="p-0">
-                  <div className="flex">
-                    {/* Rating bar */}
-                    <div className={cn(
-                      "w-2 shrink-0",
-                      review.rating >= 4 ? "bg-gradient-to-b from-emerald-400 to-emerald-500" :
-                      review.rating >= 3 ? "bg-gradient-to-b from-amber-400 to-amber-500" :
-                      "bg-gradient-to-b from-rose-400 to-rose-500"
-                    )} />
-                    
-                    <div className="flex-1 p-4 sm:p-5">
-                      {/* Header */}
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          {review.userAvatar ? (
-                            <img 
-                              src={review.userAvatar} 
-                              alt={review.userName} 
-                              className="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover ring-2 ring-primary/10"
-                            />
-                          ) : (
-                            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                              <User className="h-5 w-5 sm:h-6 sm:w-6 text-primary/50" />
-                            </div>
-                          )}
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold sm:font-bold text-sm sm:text-base text-gray-800">{review.userName}</span>
-                              {review.isVerifiedPurchase && (
-                                <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                  <CheckCircle className="h-3 w-3" />
-                                  خریدار
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[10px] sm:text-xs text-gray-500">{formatDate(review.date)}</span>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-1 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={cn(
-                                "h-3.5 w-3.5 sm:h-4 sm:w-4",
-                                i < Math.floor(review.rating)
-                                  ? 'text-amber-400 fill-amber-400'
-                                  : 'text-gray-300'
-                              )}
-                            />
-                          ))}
-                          <span className="text-xs sm:text-sm font-bold text-gray-700 mr-1">{review.rating}</span>
-                        </div>
-                      </div>
-                      
-                      {/* Comment */}
-                      <p className="text-sm sm:text-base text-gray-600 leading-relaxed">{review.comment}</p>
-                      
-                      {/* Actions */}
-                      <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
-                        <Button variant="ghost" size="sm" className="text-gray-500 hover:text-primary text-xs sm:text-sm">
-                          <ThumbsUp className="h-4 w-4 ml-1" />
-                          مفید بود
-                        </Button>
-                      </div>
+
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((idx) => (
+              <Card key={idx} className="border shadow-sm">
+                <CardContent className="p-4 space-y-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton className="h-9 w-9 rounded-full" />
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-3 w-24" />
+                      <Skeleton className="h-2.5 w-16" />
                     </div>
                   </div>
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-3/4" />
                 </CardContent>
               </Card>
             ))}
           </div>
-        ) : (
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-gray-50 to-white">
-            <CardContent className="py-16 text-center">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center mx-auto mb-4">
-                <MessageSquare className="h-10 w-10 text-gray-400" />
+        ) : isError ? (
+          <Card className="border border-rose-100 bg-rose-50/40">
+            <CardContent className="py-8 text-center space-y-3">
+              <AlertCircle className="h-8 w-8 text-rose-500 mx-auto" />
+              <p className="text-xs sm:text-sm text-rose-700">
+                دریافت دیدگاه‌ها از سرور با خطا مواجه شد.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                تلاش مجدد
+              </Button>
+            </CardContent>
+          </Card>
+        ) : approvedReviews.length > 0 ? (
+          <>
+            <div className="grid gap-3">
+              {approvedReviews.map((review) => renderReviewCard(review, false))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="h-8 text-xs gap-1"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  قبلی
+                </Button>
+                <span className="text-xs text-muted-foreground tabular-nums px-2">
+                  صفحه {page.toLocaleString('fa-IR')} از {totalPages.toLocaleString('fa-IR')}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="h-8 text-xs gap-1"
+                >
+                  بعدی
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
               </div>
-              <h4 className="text-base sm:text-lg font-bold text-gray-700 mb-2">هنوز دیدگاهی ثبت نشده</h4>
-              <p className="text-sm sm:text-base text-gray-500 mb-4">اولین نفری باشید که دیدگاه خود را ثبت می‌کند</p>
-              <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger asChild>
-                  <Button className="rounded-full px-6 text-xs sm:text-sm">
-                    ثبت اولین دیدگاه
-                  </Button>
-                </DialogTrigger>
-              </Dialog>
+            )}
+          </>
+        ) : (
+          <Card className="border shadow-sm bg-gradient-to-br from-gray-50 to-white">
+            <CardContent className="py-10 text-center">
+              <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                <MessageSquare className="h-6 w-6 text-slate-400" />
+              </div>
+              <h4 className="text-sm font-bold text-gray-700 mb-1">هنوز دیدگاهی تایید نشده</h4>
+              <p className="text-xs text-muted-foreground mb-4">
+                اولین نفری باشید که دیدگاه خود را ثبت می‌کند.
+              </p>
+              {isAuthenticated ? (
+                <Button size="sm" className="rounded-xl px-5 text-xs" onClick={() => setOpen(true)}>
+                  ثبت اولین دیدگاه
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" className="rounded-xl px-5 text-xs" asChild>
+                  <Link to={`/auth/login?redirect=${encodeURIComponent(`/product/${productId}`)}`}>
+                    ورود برای ثبت دیدگاه
+                  </Link>
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}

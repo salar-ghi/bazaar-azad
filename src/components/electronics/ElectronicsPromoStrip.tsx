@@ -2,7 +2,7 @@ import React from 'react';
 import { Truck, Shield, CreditCard, Headphones, Zap, Award } from 'lucide-react';
 
 const promoItems = [
-  { icon: Truck, title: 'ارسال رایگان', subtitle: 'سفارش بالای ۲ میلیون', color: 'from-cyan-500 to-blue-500' },
+  { icon: Truck, title: 'ارسال رایگان', subtitle: 'سفارش بالای ۱۰ میلیون تومان', color: 'from-cyan-500 to-blue-500' },
   { icon: Shield, title: 'گارانتی اصالت', subtitle: 'تضمین ۱۰۰٪ اورجینال', color: 'from-emerald-500 to-teal-500' },
   { icon: CreditCard, title: 'پرداخت امن', subtitle: 'درگاه معتبر بانکی', color: 'from-purple-500 to-pink-500' },
   { icon: Headphones, title: 'پشتیبانی ۲۴/۷', subtitle: 'مشاوره تخصصی', color: 'from-orange-500 to-red-500' },

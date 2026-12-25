@@ -59,7 +59,7 @@ const BooksBanner: React.FC = () => {
               <Truck className="h-6 w-6 text-orange-300" />
             </div>
             <h3 className="text-white font-bold text-sm">ارسال رایگان</h3>
-            <p className="text-white/60 text-xs">خرید بالای ۱۵۰ هزار</p>
+            <p className="text-white/60 text-xs">خرید بالای ۱۰ میلیون تومان</p>
           </div>
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
             <div className="w-12 h-12 bg-yellow-500/30 rounded-xl flex items-center justify-center mx-auto mb-3">

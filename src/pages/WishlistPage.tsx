@@ -147,167 +147,205 @@ const WishlistPage = () => {
       <SEO title={pageSeo['wishlist'].title} description={pageSeo['wishlist'].description} path={pageSeo['wishlist'].path} />
       <Navbar />
       
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-grow container mx-auto px-3 sm:px-4 py-5 sm:py-6">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-14 h-14 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg">
-              <Heart className="w-7 h-7 text-white fill-current" />
+        <div className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-gradient-to-br from-rose-500 to-pink-500 rounded-xl flex items-center justify-center shadow-sm shrink-0">
+              <Heart className="w-5 h-5 text-white fill-current" />
             </div>
-            <div>
-              <h1 className="text-3xl font-black text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight truncate">
                 {isSharedWishlist ? 'لیست علاقه‌مندی اشتراکی' : 'لیست علاقه‌مندی‌های من'}
               </h1>
-              <p className="text-slate-500">
-                {displayItems.length} محصول • مجموع: {formatPrice(totalPrice)} تومان
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                {displayItems.length.toLocaleString('fa-IR')} محصول • مجموع: {formatPrice(totalPrice)} تومان
               </p>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-3">
-            {displayItems.length > 0 && (
-              <>
+          {displayItems.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={handleAddAllToCart}
+                size="sm"
+                className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-primary text-white text-xs sm:text-sm font-medium"
+              >
+                <ShoppingCart className="w-4 h-4 ml-1.5" />
+                افزودن همه به سبد
+              </Button>
+              {!isSharedWishlist && (
                 <Button
-                  onClick={handleAddAllToCart}
-                  className="h-12 px-6 rounded-xl bg-gradient-to-l from-slate-900 to-slate-800 dark:from-white dark:to-slate-100 text-white dark:text-slate-900 font-bold"
+                  onClick={() => setIsShareModalOpen(true)}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3.5 rounded-xl text-xs sm:text-sm"
                 >
-                  <ShoppingCart className="w-5 h-5 ml-2" />
-                  افزودن همه به سبد
+                  <Share2 className="w-4 h-4 ml-1.5" />
+                  اشتراک‌گذاری
                 </Button>
-                {!isSharedWishlist && (
-                  <Button
-                    onClick={() => setIsShareModalOpen(true)}
-                    variant="outline"
-                    className="h-12 px-6 rounded-xl"
-                  >
-                    <Share2 className="w-5 h-5 ml-2" />
-                    اشتراک‌گذاری
-                  </Button>
-                )}
-                {isSharedWishlist && (
-                  <Button
-                    onClick={handleAddSharedToWishlist}
-                    variant="outline"
-                    className="h-12 px-6 rounded-xl border-red-200 dark:border-red-800 text-red-500"
-                  >
-                    <Heart className="w-5 h-5 ml-2" />
-                    افزودن به علاقه‌مندی‌های من
-                  </Button>
-                )}
-                {!isSharedWishlist && (
-                  <Button
-                    onClick={clearWishlist}
-                    variant="ghost"
-                    className="h-12 px-6 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                  >
-                    <Trash2 className="w-5 h-5 ml-2" />
-                    پاک کردن همه
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
+              )}
+              {isSharedWishlist && (
+                <Button
+                  onClick={handleAddSharedToWishlist}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3.5 rounded-xl border-rose-200 text-rose-600 text-xs sm:text-sm"
+                >
+                  <Heart className="w-4 h-4 ml-1.5" />
+                  افزودن به لیست من
+                </Button>
+              )}
+              {!isSharedWishlist && (
+                <Button
+                  onClick={clearWishlist}
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-3.5 rounded-xl text-rose-500 hover:bg-rose-50 text-xs sm:text-sm"
+                >
+                  <Trash2 className="w-4 h-4 ml-1.5" />
+                  پاک کردن همه
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Products Grid */}
         {displayItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {displayItems.map((product) => (
-              <div
-                key={product.id}
-                className="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-              >
-                {/* Image */}
-                <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-800">
-                  <img
-                    src={toImageSrc(product.image)}
-                    alt={product.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  
-                  {/* Badges */}
-                  {product.discount && product.discount > 0 && (
-                    <span className="absolute top-4 right-4 px-3 py-1.5 bg-gradient-to-l from-red-500 to-pink-500 text-white text-sm font-bold rounded-full shadow-lg">
-                      {product.discount}٪ تخفیف
-                    </span>
-                  )}
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {displayItems.map((product) => {
+              const baseOriginal =
+                product.originalPrice && product.originalPrice > product.price
+                  ? product.originalPrice
+                  : product.price;
+              const hasDiscount = Boolean(
+                product.discountPrice &&
+                  product.discountPrice > 0 &&
+                  product.discountPrice < baseOriginal,
+              );
+              const finalPrice = hasDiscount ? product.discountPrice! : product.price;
+              const displayOriginal = baseOriginal > finalPrice ? baseOriginal : undefined;
+              const discountPct =
+                product.discountPercentage ??
+                product.discount ??
+                (displayOriginal && finalPrice > 0
+                  ? Math.round(((displayOriginal - finalPrice) / displayOriginal) * 100)
+                  : undefined);
 
-                  {/* Remove Button */}
-                  {!isSharedWishlist && (
-                    <button
-                      onClick={() => handleRemoveItem(product.id)}
-                      className="absolute top-4 left-4 w-10 h-10 bg-white/90 dark:bg-slate-800/90 rounded-full flex items-center justify-center shadow-lg hover:bg-red-50 dark:hover:bg-red-900/30 hover:scale-110 transition-all"
-                    >
-                      <Trash2 className="w-5 h-5 text-red-500" />
-                    </button>
-                  )}
-                </div>
+              return (
+                <div
+                  key={product.id}
+                  className="group flex flex-col bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 hover:shadow-md transition-all duration-300"
+                >
+                  {/* Image */}
+                  <div className="relative aspect-square overflow-hidden bg-white">
+                    <Link to={`/product/${product.id}`} className="block w-full h-full">
+                      <img
+                        src={toImageSrc(product.thumbnailUrl || product.image)}
+                        alt={product.name}
+                        width={320}
+                        height={320}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain p-2.5 sm:p-3 bg-white transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </Link>
 
-                {/* Content */}
-                <div className="p-5 space-y-4">
-                  {/* Rating */}
-                  <div className="flex items-center gap-2">
-                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    <span className="text-sm font-bold">{product.rating}</span>
-                    {product.reviewCount && (
-                      <span className="text-xs text-slate-400">({product.reviewCount} نظر)</span>
+                    {/* Badges */}
+                    {discountPct && discountPct > 0 && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full shadow-sm">
+                        {discountPct.toLocaleString('fa-IR')}٪-
+                      </span>
+                    )}
+
+                    {/* Remove Button */}
+                    {!isSharedWishlist && (
+                      <button
+                        type="button"
+                        aria-label="حذف از علاقه‌مندی‌ها"
+                        onClick={() => handleRemoveItem(product.id)}
+                        className="absolute top-2 left-2 w-8 h-8 bg-white/95 dark:bg-slate-800/95 border border-slate-200/70 rounded-full flex items-center justify-center shadow-sm hover:bg-rose-50 hover:scale-105 transition-all"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                      </button>
                     )}
                   </div>
 
-                  {/* Title */}
-                  <h3 className="font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[3rem]">
-                    {product.name}
-                  </h3>
-
-                  {/* Price */}
-                  <div className="space-y-1">
-                    {product.originalPrice && product.originalPrice > product.price && (
-                      <div className="text-sm text-slate-400 line-through">
-                        {formatPrice(product.originalPrice)} تومان
+                  {/* Content */}
+                  <div className="p-2.5 sm:p-3.5 flex flex-col flex-grow gap-2">
+                    {/* Rating */}
+                    {product.rating > 0 && (
+                      <div className="flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        <span className="text-[11px] font-semibold text-slate-700">{product.rating.toFixed(1)}</span>
+                        {product.reviewCount && product.reviewCount > 0 && (
+                          <span className="text-[10px] text-muted-foreground">
+                            ({product.reviewCount.toLocaleString('fa-IR')})
+                          </span>
+                        )}
                       </div>
                     )}
-                    <div className="text-xl font-black text-slate-900 dark:text-white">
-                      {formatPrice(product.discountPrice || product.price)}
-                      <span className="text-sm font-medium text-slate-500 mr-1">تومان</span>
+
+                    {/* Title */}
+                    <Link
+                      to={`/product/${product.id}`}
+                      className="text-xs sm:text-sm font-medium leading-5 text-slate-900 dark:text-white line-clamp-2 min-h-[2.5rem] hover:text-primary transition-colors"
+                    >
+                      {product.name}
+                    </Link>
+
+                    {/* Price */}
+                    <div className="mt-auto space-y-0.5 pt-1">
+                      {displayOriginal && (
+                        <div className="text-[11px] text-muted-foreground line-through tabular-nums">
+                          {formatPrice(displayOriginal)} تومان
+                        </div>
+                      )}
+                      <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tabular-nums">
+                        {formatPrice(finalPrice)}
+                        <span className="text-[10px] sm:text-[11px] font-normal text-muted-foreground mr-1">
+                          تومان
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex gap-1.5 pt-2 border-t border-slate-100">
+                      <Button
+                        type="button"
+                        onClick={() => handleAddToCart(product)}
+                        className="flex-1 h-8 sm:h-9 rounded-xl bg-slate-900 hover:bg-primary text-white text-xs font-medium px-2"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5 ml-1 shrink-0" />
+                        <span className="truncate">افزودن به سبد</span>
+                      </Button>
+                      <Link to={`/product/${product.id}`} aria-label="مشاهده محصول">
+                        <Button variant="outline" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl shrink-0">
+                          <ArrowRight className="w-4 h-4" />
+                        </Button>
+                      </Link>
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      onClick={() => handleAddToCart(product)}
-                      className="flex-1 h-12 rounded-xl bg-gradient-to-l from-slate-900 to-slate-800 dark:from-white dark:to-slate-100 text-white dark:text-slate-900 font-bold"
-                    >
-                      <ShoppingCart className="w-4 h-4 ml-2" />
-                      افزودن به سبد
-                    </Button>
-                    <Link to={`/product/${product.id}`}>
-                      <Button variant="outline" className="h-12 px-4 rounded-xl">
-                        <ArrowRight className="w-5 h-5" />
-                      </Button>
-                    </Link>
-                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           /* Empty State */
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
-              <Heart className="w-12 h-12 text-slate-400" />
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
+              <Heart className="w-8 h-8 text-slate-400" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
               لیست علاقه‌مندی خالی است
             </h2>
-            <p className="text-slate-500 mb-6 max-w-md">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-5 max-w-md">
               محصولات مورد علاقه خود را با کلیک روی آیکون قلب به این لیست اضافه کنید
             </p>
             <Link to="/">
-              <Button className="h-12 px-8 rounded-xl bg-gradient-to-l from-red-500 to-pink-500 text-white font-bold">
+              <Button className="h-9 px-5 rounded-xl bg-gradient-to-l from-rose-500 to-pink-500 text-white text-xs sm:text-sm font-medium">
                 مشاهده محصولات
               </Button>
             </Link>

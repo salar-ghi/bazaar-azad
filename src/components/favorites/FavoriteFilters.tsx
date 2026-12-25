@@ -24,24 +24,24 @@ const FavoriteFilters: React.FC<FavoriteFiltersProps> = ({
   compareUrl
 }) => {
   return (
-    <Card className="mb-6">
-      <CardContent className="p-4">
-        <div className="flex flex-col md:flex-row md:items-center gap-4 justify-between">
+    <Card className="mb-4 sm:mb-5">
+      <CardContent className="p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="relative flex-grow max-w-sm">
             <Input
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="جستجو در محصولات مورد علاقه..."
-              className="pl-10"
+              className="h-9 pl-9 text-xs sm:text-sm"
             />
-            <Search className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setSortOrder(sortOrder === 'price-asc' ? 'price-desc' : 'price-asc')}
-              className="gap-2"
+              className="h-9 px-3.5 text-xs sm:text-sm gap-1.5"
             >
               {sortOrder === 'price-asc' ? (
                 <>
@@ -56,8 +56,8 @@ const FavoriteFilters: React.FC<FavoriteFiltersProps> = ({
               )}
             </Button>
             {selectedProducts.length > 1 && (
-              <Button asChild>
-                <Link to={compareUrl} className="gap-2">
+              <Button size="sm" className="h-9 px-3.5 text-xs sm:text-sm" asChild>
+                <Link to={compareUrl} className="gap-1.5">
                   <Search className="h-4 w-4" />
                   <span>مقایسه ({selectedProducts.length})</span>
                 </Link>

@@ -749,34 +749,42 @@ const ProductDetails = () => {
           {/* Separator */}
           <div className="w-full border-t border-gray-200 my-8"></div>
 
-          {/* Promotional Banners - Pinterest Masonry Style */}
+          {/* Promotional Banners — evergreen high-trust value propositions */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {/* Large Banner */}
-            <div className="md:col-span-2 bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
-              <div className="absolute inset-0 bg-gradient-to-r from-violet-600/50 to-fuchsia-600/50 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-32 translate-x-32"></div>
-              <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-24"></div>
+            <div className="md:col-span-2 bg-gradient-to-l from-slate-900 via-indigo-950 to-primary rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-32 translate-x-32 pointer-events-none"></div>
+              <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-24 pointer-events-none"></div>
               <div className="relative z-10">
                 <div className="flex items-center gap-2 mb-3">
-                  <Gift className="h-6 w-6 text-pink-300" />
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-xs sm:text-sm">پیشنهاد ویژه</span>
+                  <Shield className="h-5 w-5 text-emerald-300" />
+                  <span className="bg-white/15 px-3 py-1 rounded-full text-xs font-medium">تضمین بازار آزاد</span>
                 </div>
-                <h3 className="text-xl sm:text-2xl font-bold mb-3">فروش ویژه پایان فصل</h3>
-                <p className="text-xs sm:text-sm text-purple-100 mb-6">تا 50% تخفیف روی تمام محصولات</p>
-                <Button className="bg-white text-purple-600 hover:bg-gray-100 font-bold px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm">
-                  مشاهده تخفیف‌ها
+                <h3 className="text-lg sm:text-2xl font-bold mb-2.5 leading-snug">
+                  خرید مطمئن با ضمانت اصالت و بهترین قیمت
+                </h3>
+                <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed mb-6 max-w-xl">
+                  تمامی کالاها با تضمین اصالت فیزیکی، بسته‌بندی ایمن و ارسال سراسری به سراسر ایران عرضه می‌شوند.
+                </p>
+                <Button
+                  asChild
+                  className="bg-white text-slate-900 hover:bg-slate-100 font-bold px-5 sm:px-7 py-2.5 rounded-xl text-xs sm:text-sm"
+                >
+                  <Link to={product.category ? `/category/${product.category}` : '/category/electronics'}>
+                    مشاهده پرفروش‌ترین کالاها
+                  </Link>
                 </Button>
               </div>
             </div>
-            
+
             {/* Small Banners */}
             <div className="space-y-6">
               <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Zap className="h-8 w-8 mb-3" />
                 <h4 className="font-bold text-sm sm:text-base mb-1">ارسال رایگان</h4>
-                <p className="text-xs sm:text-sm text-emerald-100">خرید بالای 500 هزار تومان</p>
+                <p className="text-xs sm:text-sm text-emerald-100">خرید بالای ۱۰ میلیون تومان</p>
               </div>
-              
+
               <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Star className="h-8 w-8 mb-3" />
                 <h4 className="font-bold text-sm sm:text-base mb-1">امتیاز و جایزه</h4>
