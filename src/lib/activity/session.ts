@@ -2,6 +2,8 @@ import { migrateBrandedStorageKey } from "@/lib/branded-storage";
 import type { ActivityMetadataValue, ActivitySessionContext } from "./types";
 
 const ANON_ID_KEY = "bazarAzad-anon-id";
+const ANON_COOKIE_NAME = "ba_aid";
+const ANON_COOKIE_MAX_AGE_S = 15_552_000; // 180 days
 const SESSION_ID_KEY = "bazarAzad-session-id";
 const SESSION_TS_KEY = "bazarAzad-session-ts";
 const SESSION_CONTEXT_KEY = "bazarAzad-session-ctx";
@@ -48,19 +50,84 @@ export function isConstrainedNetwork(): boolean {
   return conn.effectiveType === "slow-2g" || conn.effectiveType === "2g";
 }
 
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined" || !document.cookie) return null;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith(prefix)) continue;
+    const raw = trimmed.slice(prefix.length);
+    try {
+      const decoded = decodeURIComponent(raw).trim();
+      return decoded || null;
+    } catch {
+      return raw.trim() || null;
+    }
+  }
+  return null;
+}
+
+function writeAnonCookie(id: string): void {
+  if (typeof document === "undefined") return;
+  try {
+    const isHttps =
+      typeof window !== "undefined" && window.location?.protocol === "https:";
+    const secure = isHttps ? "; Secure" : "";
+    document.cookie = `${ANON_COOKIE_NAME}=${encodeURIComponent(id)}; path=/; max-age=${ANON_COOKIE_MAX_AGE_S}; SameSite=Lax${secure}`;
+  } catch {
+    // Cookie writes may be restricted; ignore cleanly.
+  }
+}
+
 export function getAnonymousId(): string {
-  if (typeof window === "undefined") return memoryAnonId ?? (memoryAnonId = `anon-${generateUuid()}`);
+  if (typeof window === "undefined") {
+    return memoryAnonId ?? (memoryAnonId = `anon-${generateUuid()}`);
+  }
+
+  let storageAvailable = false;
   try {
     migrateBrandedStorageKey(ANON_ID_KEY, window.localStorage);
-    const existing = window.localStorage.getItem(ANON_ID_KEY);
-    if (existing) return existing;
-    const created = `anon-${generateUuid()}`;
-    window.localStorage.setItem(ANON_ID_KEY, created);
-    return created;
+    storageAvailable = true;
+    const existing = window.localStorage.getItem(ANON_ID_KEY)?.trim();
+    if (existing) {
+      memoryAnonId = existing;
+      if (readCookie(ANON_COOKIE_NAME) !== existing) {
+        writeAnonCookie(existing);
+      }
+      return existing;
+    }
   } catch {
-    if (!memoryAnonId) memoryAnonId = `anon-${generateUuid()}`;
+    // localStorage may be blocked; fall back to first-party cookie.
+  }
+
+  const fromCookie = readCookie(ANON_COOKIE_NAME);
+  if (fromCookie) {
+    memoryAnonId = fromCookie;
+    if (storageAvailable) {
+      try {
+        window.localStorage.setItem(ANON_ID_KEY, fromCookie);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return fromCookie;
+  }
+
+  if (!storageAvailable && memoryAnonId) {
     return memoryAnonId;
   }
+
+  const created = `anon-${generateUuid()}`;
+  memoryAnonId = created;
+  if (storageAvailable) {
+    try {
+      window.localStorage.setItem(ANON_ID_KEY, created);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  writeAnonCookie(created);
+  return created;
 }
 
 export function getOrRotateSession(now = Date.now()): {
@@ -118,11 +185,31 @@ function safeExternalReferrer(): string | undefined {
   }
 }
 
-/** Captures first-touch UTM attribution, referrer, and viewport once per session. */
+function safeTimezone(): string | undefined {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof tz === "string" && tz.trim() ? tz.trim().slice(0, 64) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function safeScreenSize(): string | undefined {
+  if (typeof window === "undefined" || !window.screen) return undefined;
+  const w = Number(window.screen.width);
+  const h = Number(window.screen.height);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return undefined;
+  return `${Math.round(w)}x${Math.round(h)}`;
+}
+
+/** Captures first-touch UTM attribution, referrer, viewport, screen, and timezone once per session. */
 export function getSessionContext(): ActivitySessionContext {
   if (typeof window === "undefined") {
     return { deviceType: "desktop" };
   }
+
+  const timezone = safeTimezone();
+  const screen = safeScreenSize();
 
   try {
     const cached = window.sessionStorage.getItem(SESSION_CONTEXT_KEY);
@@ -132,6 +219,8 @@ export function getSessionContext(): ActivitySessionContext {
         ...parsed,
         deviceType: classifyDeviceType(window.innerWidth),
         viewport: `${window.innerWidth}x${window.innerHeight}`,
+        screen: parsed.screen ?? screen,
+        timezone: parsed.timezone ?? timezone,
       };
     }
   } catch {
@@ -147,6 +236,8 @@ export function getSessionContext(): ActivitySessionContext {
   const ctx: ActivitySessionContext = {
     deviceType: classifyDeviceType(window.innerWidth),
     viewport: `${window.innerWidth}x${window.innerHeight}`,
+    screen,
+    timezone,
     language: typeof navigator !== "undefined" ? navigator.language?.slice(0, 20) : undefined,
     referrer: safeExternalReferrer(),
     landingPath: window.location.pathname.slice(0, 140),

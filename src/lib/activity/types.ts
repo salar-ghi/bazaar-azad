@@ -84,6 +84,8 @@ export interface ActivityEvent {
 export interface ActivitySessionContext {
   deviceType: "mobile" | "tablet" | "desktop";
   viewport?: string;
+  screen?: string;
+  timezone?: string;
   language?: string;
   referrer?: string;
   landingPath?: string;

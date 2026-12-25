@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "./api";
+import { getAnonymousId } from "@/lib/activity/session";
 
 const TOKEN_KEY = "auth_token";
 const REFRESH_KEY = "auth_refresh_token";
@@ -48,7 +49,11 @@ export interface LoginPayload {
 export async function apiSignup(payload: SignupPayload) {
   const res = await fetch(`${API_BASE_URL}/Auth/signup`, {
     method: "POST",
-    headers: { accept: "*/*", "Content-Type": "application/json" },
+    headers: {
+      accept: "*/*",
+      "Content-Type": "application/json",
+      "X-Anonymous-Id": getAnonymousId(),
+    },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -61,7 +66,11 @@ export async function apiSignup(payload: SignupPayload) {
 export async function apiLogin(payload: LoginPayload): Promise<LoginResponse> {
   const res = await fetch(`${API_BASE_URL}/Auth/login`, {
     method: "POST",
-    headers: { accept: "*/*", "Content-Type": "application/json" },
+    headers: {
+      accept: "*/*",
+      "Content-Type": "application/json",
+      "X-Anonymous-Id": getAnonymousId(),
+    },
     body: JSON.stringify({
       PhoneNumber: payload.phoneNumber,
       password: payload.password,

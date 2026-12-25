@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createActivityTracker } from "./tracker";
-import { sanitizeMetadata } from "./session";
-import { chunkPayloadByBytes } from "./transport";
+import { getAnonymousId, getSessionContext, sanitizeMetadata } from "./session";
+import { chunkPayloadByBytes, sendActivityBatch } from "./transport";
+import { apiLogin, apiSignup } from "@/lib/auth";
 
 describe("activity tracking SDK", () => {
   test("sanitizeMetadata strips PII keys, truncates strings, and caps key count", () => {
@@ -311,5 +312,218 @@ describe("activity tracking SDK", () => {
 
     expect(slowSent[0].events.some((e) => e.eventType === "product_impression")).toBe(false);
     expect(slowSent[0].events.some((e) => e.eventType === "add_to_cart")).toBe(true);
+  });
+
+  test("getAnonymousId mirrors localStorage and first-party ba_aid cookie with fallback", () => {
+    const prevWindow = globalThis.window;
+    const prevDocument = globalThis.document;
+
+    const makeMockDom = ({ protocol = "https:", initialStorage = {}, initialCookie = "", throwStorage = false } = {}) => {
+      const store = new Map(Object.entries(initialStorage));
+      const cookieWrites = [];
+      let cookieHeader = initialCookie;
+
+      const localStorage = {
+        getItem(k) {
+          if (throwStorage) throw new Error("SecurityError");
+          return store.has(k) ? store.get(k) : null;
+        },
+        setItem(k, v) {
+          if (throwStorage) throw new Error("SecurityError");
+          store.set(k, String(v));
+        },
+        removeItem(k) {
+          if (throwStorage) throw new Error("SecurityError");
+          store.delete(k);
+        },
+      };
+
+      const sessionStore = new Map();
+      const sessionStorage = {
+        getItem: (k) => (sessionStore.has(k) ? sessionStore.get(k) : null),
+        setItem: (k, v) => sessionStore.set(k, String(v)),
+        removeItem: (k) => sessionStore.delete(k),
+      };
+
+      const document = {
+        referrer: "",
+        get cookie() {
+          return cookieHeader;
+        },
+        set cookie(val) {
+          cookieWrites.push(val);
+          const pair = val.split(";")[0];
+          const eq = pair.indexOf("=");
+          const name = pair.slice(0, eq).trim();
+          const rest = cookieHeader
+            .split(";")
+            .map((p) => p.trim())
+            .filter((p) => p && !p.startsWith(`${name}=`));
+          rest.push(pair.trim());
+          cookieHeader = rest.join("; ");
+        },
+      };
+
+      const window = {
+        location: { protocol, origin: `${protocol}//bazarazad.shop`, pathname: "/product/5", search: "?utm_source=ig" },
+        innerWidth: 390,
+        innerHeight: 844,
+        screen: { width: 390, height: 844 },
+        localStorage,
+        sessionStorage,
+      };
+
+      return { window, document, store, cookieWrites };
+    };
+
+    try {
+      // 1) Both empty on HTTPS: creates anon-<uuid> and writes localStorage + Secure ba_aid cookie
+      const fresh = makeMockDom({ protocol: "https:" });
+      globalThis.window = fresh.window;
+      globalThis.document = fresh.document;
+      const created = getAnonymousId();
+      expect(created.startsWith("anon-")).toBe(true);
+      expect(fresh.store.get("bazarAzad-anon-id")).toBe(created);
+      expect(fresh.cookieWrites.length).toBe(1);
+      expect(fresh.cookieWrites[0]).toContain(`ba_aid=${encodeURIComponent(created)}`);
+      expect(fresh.cookieWrites[0]).toContain("path=/");
+      expect(fresh.cookieWrites[0]).toContain("max-age=15552000");
+      expect(fresh.cookieWrites[0]).toContain("SameSite=Lax");
+      expect(fresh.cookieWrites[0]).toContain("; Secure");
+
+      // 2) localStorage empty, cookie present: falls back to cookie and restores localStorage
+      const fromCookieEnv = makeMockDom({ initialCookie: "foo=bar; ba_aid=anon-cookie-123" });
+      globalThis.window = fromCookieEnv.window;
+      globalThis.document = fromCookieEnv.document;
+      expect(getAnonymousId()).toBe("anon-cookie-123");
+      expect(fromCookieEnv.store.get("bazarAzad-anon-id")).toBe("anon-cookie-123");
+
+      // 3) localStorage present, cookie empty: mirrors localStorage to ba_aid cookie (without Secure on HTTP)
+      const fromStorageEnv = makeMockDom({
+        protocol: "http:",
+        initialStorage: { "bazarAzad-anon-id": "anon-storage-456" },
+      });
+      globalThis.window = fromStorageEnv.window;
+      globalThis.document = fromStorageEnv.document;
+      expect(getAnonymousId()).toBe("anon-storage-456");
+      expect(fromStorageEnv.cookieWrites[0]).toContain("ba_aid=anon-storage-456");
+      expect(fromStorageEnv.cookieWrites[0]).not.toContain("; Secure");
+
+      // 4) localStorage throws: still recovers from ba_aid cookie
+      const blockedEnv = makeMockDom({
+        throwStorage: true,
+        initialCookie: "ba_aid=anon-blocked-789",
+      });
+      globalThis.window = blockedEnv.window;
+      globalThis.document = blockedEnv.document;
+      expect(getAnonymousId()).toBe("anon-blocked-789");
+
+      // 5) getSessionContext enriches timezone & screen alongside UTM/viewport fields
+      const ctx = getSessionContext();
+      expect(ctx.deviceType).toBe("mobile");
+      expect(ctx.viewport).toBe("390x844");
+      expect(ctx.screen).toBe("390x844");
+      expect(typeof ctx.timezone).toBe("string");
+      expect(ctx.timezone.length).toBeGreaterThan(0);
+      expect(ctx.landingPath).toBe("/product/5");
+      expect(ctx.utmSource).toBe("ig");
+    } finally {
+      globalThis.window = prevWindow;
+      globalThis.document = prevDocument;
+    }
+  });
+
+  test("identify() preempts normal flush timer and flushes quickly (~250ms)", async () => {
+    const sent = [];
+    const tracker = createActivityTracker({
+      batchSize: 50,
+      flushIntervalMs: 60_000,
+      isDisabled: () => false,
+      transport: async (payload) => {
+        sent.push(payload);
+        return { ok: true, status: 202, retryable: false };
+      },
+    });
+
+    // Normal event starts the 60s timer
+    tracker.track({ eventType: "page_view", path: "/" });
+    // identify() must preempt the 60s timer to ~250ms
+    tracker.identify("user-42");
+
+    await new Promise((resolve) => setTimeout(resolve, 420));
+    expect(sent.length).toBe(1);
+    expect(sent[0].events.some((e) => e.eventType === "user_identify" && e.entityId === "user-42")).toBe(true);
+    tracker.stop();
+  });
+
+  test("transport attaches X-Activity-Session and X-Anonymous-Id headers and prioritizes non-unload fetches low", async () => {
+    const prevFetch = globalThis.fetch;
+    const calls = [];
+
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init });
+      return new Response("{}", { status: 202, headers: { "Content-Type": "application/json" } });
+    };
+
+    try {
+      const payload = {
+        sessionId: "sess-hdr-1",
+        anonymousId: "anon-hdr-1",
+        userId: null,
+        sentAt: "2026-12-25T00:00:00.000Z",
+        context: { deviceType: "desktop" },
+        events: [
+          {
+            eventId: "ev-1",
+            eventType: "page_view",
+            occurredAt: "2026-12-25T00:00:00.000Z",
+            path: "/",
+          },
+        ],
+      };
+
+      const bgResult = await sendActivityBatch(payload, { unload: false });
+      expect(bgResult.ok).toBe(true);
+      expect(calls.length).toBe(1);
+      expect(calls[0].init.headers["X-Activity-Session"]).toBe("sess-hdr-1");
+      expect(calls[0].init.headers["X-Anonymous-Id"]).toBe("anon-hdr-1");
+      expect(calls[0].init.keepalive).toBeUndefined();
+      expect(calls[0].init.priority).toBe("low");
+
+      const unloadResult = await sendActivityBatch(payload, { unload: true });
+      expect(unloadResult.ok).toBe(true);
+      expect(calls.length).toBe(2);
+      expect(calls[1].init.headers["X-Activity-Session"]).toBe("sess-hdr-1");
+      expect(calls[1].init.headers["X-Anonymous-Id"]).toBe("anon-hdr-1");
+      expect(calls[1].init.keepalive).toBe(true);
+      expect(calls[1].init.priority).toBeUndefined();
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+  });
+
+  test("apiLogin and apiSignup attach X-Anonymous-Id header", async () => {
+    const prevFetch = globalThis.fetch;
+    const calls = [];
+    const expectedAnonId = getAnonymousId();
+
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init });
+      return new Response(
+        JSON.stringify({ success: true, message: "ok", data: { token: "t", refreshToken: "r" } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+
+    try {
+      await apiLogin({ phoneNumber: "09120000000", password: "secret" });
+      await apiSignup({ username: "tester", phoneNumber: "09120000000", password: "secret" });
+
+      expect(calls.length).toBe(2);
+      expect(calls[0].init.headers["X-Anonymous-Id"]).toBe(expectedAnonId);
+      expect(calls[1].init.headers["X-Anonymous-Id"]).toBe(expectedAnonId);
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
   });
 });

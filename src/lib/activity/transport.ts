@@ -97,16 +97,20 @@ async function postSingleChunk(
   }
 
   try {
-    const res = await fetch(endpoint, {
+    const fetchInit: RequestInit & { priority?: "high" | "low" | "auto" } = {
       method: "POST",
       body,
-      keepalive: true,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "X-Activity-Session": chunk.sessionId,
+        "X-Anonymous-Id": chunk.anonymousId,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-    });
+      ...(unload ? { keepalive: true } : { priority: "low" }),
+    };
+
+    const res = await fetch(endpoint, fetchInit);
 
     if (res.ok) {
       return { ok: true, status: res.status, retryable: false };

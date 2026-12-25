@@ -94,6 +94,7 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
 
   let queue: QueuedItem[] = [];
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
+  let flushDueAt = 0;
   let flushing = false;
   let consecutiveFailures = 0;
   let circuitOpenUntil = 0;
@@ -114,17 +115,21 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
     if (flushTimer !== null) {
       clearTimeout(flushTimer);
       flushTimer = null;
+      flushDueAt = 0;
     }
   }
 
   function scheduleFlush(delayMs = flushIntervalMs) {
+    const dueAt = now() + delayMs;
     if (flushTimer !== null) {
-      // Allow a shorter delay (e.g. critical purchase event) to preempt a 10s timer
-      if (delayMs >= flushIntervalMs) return;
+      // Only preempt an existing timer when the new flush is due sooner (e.g. purchase / user_identify).
+      if (dueAt >= flushDueAt) return;
       clearTimer();
     }
+    flushDueAt = dueAt;
     flushTimer = setTimeout(() => {
       flushTimer = null;
+      flushDueAt = 0;
       scheduleIdle(() => {
         void flush({ unload: false });
       });
@@ -205,6 +210,8 @@ export function createActivityTracker(config: ActivityTrackerConfig = {}) {
       });
     } else if (priority === "critical" && input.eventType === "purchase") {
       scheduleFlush(350);
+    } else if (input.eventType === "user_identify") {
+      scheduleFlush(250);
     } else {
       scheduleFlush(flushIntervalMs);
     }

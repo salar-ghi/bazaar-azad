@@ -47,27 +47,57 @@ const ActivityTrackerBootstrap = () => {
         ? String(state.user.id)
         : null;
     });
-    startActivityTracker();
-    const stopVitals = observeLandingVitals((report) => {
-      trackActivity({
-        eventType: "web_vitals",
-        entityType: "performance",
-        value: report.lcpMs ?? report.domInteractiveMs ?? report.ttfbMs,
-        priority: "low",
-        dedupeKey: "web_vitals:landing",
-        dedupeScope: "session",
-        metadata: {
-          ttfbMs: report.ttfbMs,
-          domInteractiveMs: report.domInteractiveMs,
-          loadMs: report.loadMs,
-          lcpMs: report.lcpMs,
-          cls: report.cls,
-          effectiveType: report.effectiveType,
-        },
+
+    let cancelled = false;
+    let stopVitals: (() => void) | undefined;
+
+    const initTracker = () => {
+      if (cancelled) return;
+      startActivityTracker();
+      stopVitals = observeLandingVitals((report) => {
+        trackActivity({
+          eventType: "web_vitals",
+          entityType: "performance",
+          value: report.lcpMs ?? report.domInteractiveMs ?? report.ttfbMs,
+          priority: "low",
+          dedupeKey: "web_vitals:landing",
+          dedupeScope: "session",
+          metadata: {
+            ttfbMs: report.ttfbMs,
+            domInteractiveMs: report.domInteractiveMs,
+            loadMs: report.loadMs,
+            lcpMs: report.lcpMs,
+            cls: report.cls,
+            effectiveType: report.effectiveType,
+          },
+        });
       });
-    });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    let idleHandle: number | undefined;
+    let timerHandle: ReturnType<typeof setTimeout> | undefined;
+
+    // Defer listener/vitals setup until idle (or 300ms fallback) so FCP/LCP hydration stays unblocked.
+    if (typeof win.requestIdleCallback === "function") {
+      idleHandle = win.requestIdleCallback(initTracker, { timeout: 300 });
+    } else {
+      timerHandle = setTimeout(initTracker, 300);
+    }
+
     return () => {
-      stopVitals();
+      cancelled = true;
+      if (idleHandle !== undefined && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (timerHandle !== undefined) {
+        clearTimeout(timerHandle);
+      }
+      stopVitals?.();
       stopActivityTracker();
     };
   }, []);
