@@ -118,8 +118,8 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-bleed 400x260 (20:13) on mobile with zero side whitespace, 4:1 wide hero on desktop */}
-      <div className="relative w-full aspect-[20/13] md:aspect-[4/1] md:max-h-[420px]">
+      {/* Explicit 16:7 mobile / 16:5 desktop aspect ratio for zero CLS */}
+      <div className="relative w-full aspect-[16/7] md:aspect-[16/5]">
         {carouselItems.map((item, index) => {
           const isActive = index === safeIndex;
           const isAdjacent =

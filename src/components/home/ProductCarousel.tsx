@@ -42,6 +42,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
   return (
     <div
       dir="rtl"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '420px' }}
       className={cn(
         'relative py-5 md:py-8',
         variant === 'special' &&

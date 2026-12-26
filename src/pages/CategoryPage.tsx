@@ -36,6 +36,7 @@ import type { Product } from "@/types/product";
 
 const CATEGORY_NAME_MAP: Record<string, string> = {
   all: "همه محصولات",
+  offers: "پیشنهادهای ویژه و تخفیف‌دار",
   electronics: "کالای دیجیتال",
   beauty: "آرایشی و بهداشتی",
   perfume: "عطر و ادکلن",
@@ -91,8 +92,13 @@ const CATEGORY_THEMES: Record<
   },
 };
 
-const CategoryPage = () => {
-  const { category = "" } = useParams();
+interface CategoryPageProps {
+  categoryOverride?: string;
+}
+
+const CategoryPage: React.FC<CategoryPageProps> = ({ categoryOverride }) => {
+  const { category: paramCategory = "" } = useParams();
+  const category = categoryOverride ?? paramCategory;
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
   const [searchTerm, setSearchTerm] = useState(urlQuery);
@@ -188,7 +194,7 @@ const CategoryPage = () => {
       <SEO
         title={seoTitle}
         description={seoDescription}
-        path={`/category/${category}`}
+        path={slugLower === "offers" ? "/offers" : `/category/${category}`}
         keywords={seoKeywords}
         jsonLd={buildItemListJsonLd(String(categoryName), products)}
       />

@@ -38,6 +38,7 @@ const prefetchedRoutes = new Set<RouteKey>();
 function resolveRouteKey(path: string): RouteKey | null {
   const clean = path.split("?")[0].split("#")[0];
   if (clean === "/") return "index";
+  if (clean === "/offers") return "category";
   if (clean.startsWith("/product/")) return "productDetails";
   if (clean === "/category/perfume") return "perfume";
   if (clean === "/category/beauty") return "beauty";

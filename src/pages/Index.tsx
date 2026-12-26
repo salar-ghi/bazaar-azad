@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
@@ -125,7 +126,7 @@ const Index = () => {
         <section className="mb-6 md:mb-8 mt-3">
           <div className="w-full px-[20px] md:container md:mx-auto md:px-4">
             {isLoading && !data ? (
-              <Skeleton className="aspect-[20/13] md:aspect-[4/1] md:max-h-[420px] w-full rounded-2xl" />
+              <Skeleton className="aspect-[16/7] md:aspect-[16/5] w-full rounded-2xl" />
             ) : (
               <HeroCarousel items={heroItems} />
             )}
@@ -175,18 +176,20 @@ const Index = () => {
             </LazySection>
           ))
         ) : (
-          <div className="container mx-auto px-4 my-10 space-y-8">
-            <div className="space-y-4">
-              <Skeleton className="h-7 w-44" />
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="flex flex-col space-y-3 p-4 border rounded-xl bg-white shadow-sm">
-                    <Skeleton className="h-44 w-full rounded-lg" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
-                ))}
-              </div>
+          <div className="container mx-auto px-4 my-10">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm">
+              <p className="text-sm sm:text-base font-bold text-slate-800 mb-2">
+                در حال حاضر محصولی در این بخش ثبت نشده است
+              </p>
+              <p className="text-xs sm:text-sm text-slate-500 mb-5">
+                می‌توانید تمامی کالاهای موجود در فروشگاه را مشاهده و بررسی کنید.
+              </p>
+              <Link
+                to="/category/all"
+                className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary/90 transition-colors"
+              >
+                مشاهده همه محصولات
+              </Link>
             </div>
           </div>
         )}

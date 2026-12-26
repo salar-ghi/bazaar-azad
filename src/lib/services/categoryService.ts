@@ -252,14 +252,33 @@ export async function fetchCategoryProducts(
   const slugLower = normalizedSlug.toLowerCase();
   const isNumericId = /^\d+$/.test(slugLower);
 
-  // Skip per-slug `/Index` call for numeric category IDs and `"all"` to avoid guaranteed 404s.
-  const shouldCallLegacyIndex = Boolean(slugLower) && slugLower !== "all" && !isNumericId;
+  // Skip per-slug `/Index` call for numeric category IDs, `"all"`, and `"offers"` to avoid guaranteed 404s.
+  const shouldCallLegacyIndex =
+    Boolean(slugLower) && slugLower !== "all" && slugLower !== "offers" && !isNumericId;
   const raw = shouldCallLegacyIndex
     ? await safe(
         fetchCategoryData(slug, signal),
         undefined as unknown as CategoryApiResponse,
       )
     : undefined;
+
+  if (slugLower === "offers") {
+    const mapped = await getMappedCatalogCached(signal);
+    const discounted = mapped.filter((p) => {
+      const hasDiscountPrice =
+        typeof p.discountPrice === "number" &&
+        p.discountPrice > 0 &&
+        p.discountPrice < (p.originalPrice ?? p.price);
+      const hasOriginalHigher =
+        typeof p.originalPrice === "number" && p.originalPrice > p.price;
+      const hasPct = (p.discountPercentage ?? p.discount ?? 0) > 0;
+      return hasDiscountPrice || hasOriginalHigher || hasPct;
+    });
+    return {
+      products: discounted,
+      categoryName: "پیشنهادهای ویژه و تخفیف‌دار",
+    };
+  }
 
   const categories = await safe(fetchAllCategoriesCached(signal), [] as BackendCategory[]);
   const matchedCategory =

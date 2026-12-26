@@ -8,6 +8,64 @@
     <!-- Self-hosted variable Persian font preload (zero external CDN dependency) & API preconnect -->
     <link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://api.bazarazad.shop" crossorigin />
+    <script>
+      (function () {
+        try {
+          var envBase = '%VITE_API_BASE_URL%';
+          var rawBase = envBase && envBase.indexOf('VITE_') === -1 ? envBase : 'https://api.bazarazad.shop/api';
+          var isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+          if (isLocalHost && rawBase.indexOf('localhost') === -1 && rawBase.indexOf('127.0.0.1') === -1) {
+            return;
+          }
+          var apiBase = rawBase.replace(/\/+$/, '').replace(/\/api$/i, '');
+          var device = window.innerWidth < 768 ? 'mobile' : 'desktop';
+          window.__HOME_PREFETCH_DEVICE__ = device;
+          window.__HOME_PREFETCH__ = fetch(apiBase + '/api/Home/Index?device=' + device, {
+            headers: { Accept: 'application/json' },
+          })
+            .then(function (r) {
+              return r.ok ? r.json() : null;
+            })
+            .then(function (data) {
+              if (!data || !Array.isArray(data.heroBanners)) return data;
+              var firstHref = '';
+              for (var i = 0; i < data.heroBanners.length; i++) {
+                var b = data.heroBanners[i];
+                if (!b) continue;
+                var tag = String(b.device || b.deviceType || b.tag || '').toLowerCase();
+                if ((tag === 'desktop' || tag === 'mobile') && tag !== device) continue;
+                var src =
+                  device === 'mobile'
+                    ? (b.mobileImage && b.mobileImage.imageUrl) || b.mobileImageUrl || b.imageUrl
+                    : (b.desktopImage && b.desktopImage.imageUrl) || b.desktopImageUrl || b.imageUrl;
+                if (typeof src === 'string' && src.trim() && src.indexOf('data:') !== 0) {
+                  src = src.trim();
+                  if (/^https?:\/\//i.test(src)) {
+                    firstHref = src;
+                  } else if (src.charAt(0) === '/') {
+                    firstHref = /^\/(placeholder|lovable-uploads|assets\/)/.test(src) ? src : apiBase + src;
+                  } else {
+                    firstHref = apiBase + '/' + src;
+                  }
+                  break;
+                }
+              }
+              if (firstHref && document.head) {
+                var link = document.createElement('link');
+                link.rel = 'preload';
+                link.as = 'image';
+                link.setAttribute('fetchpriority', 'high');
+                link.href = firstHref;
+                document.head.appendChild(link);
+              }
+              return data;
+            })
+            .catch(function () {
+              return null;
+            });
+        } catch (e) {}
+      })();
+    </script>
     <title>bazarAzad | خرید آنلاین</title>
     <meta name="description" content="خرید آنلاین موبایل، لپ‌تاپ، کالای دیجیتال، عطر و ادکلن، قهوه، لوازم آرایشی و تجهیزات ورزشی در bazarAzad؛ مشاهده قیمت، مشخصات و مقایسه محصولات." />
     <meta name="keywords" content="فروشگاه اینترنتی، خرید آنلاین، موبایل، لپ‌تاپ، لوازم دیجیتال، آرایشی بهداشتی، ورزشی، کتاب، تخفیف" />

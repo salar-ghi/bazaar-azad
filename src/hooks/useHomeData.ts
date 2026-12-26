@@ -1,9 +1,60 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchHomeData, HomeApiResponse } from "@/lib/api";
 import type { BannerDevice } from "@/lib/home-banners";
 
 const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
+const HOME_SNAPSHOT_MAX_AGE_MS = 15 * 60 * 1000;
+
+declare global {
+  interface Window {
+    __HOME_PREFETCH__?: Promise<HomeApiResponse | null> | null;
+    __HOME_PREFETCH_DEVICE__?: BannerDevice;
+  }
+}
+
+interface HomeSnapshot {
+  data: HomeApiResponse;
+  updatedAt: number;
+}
+
+function getSnapshotKey(device: BannerDevice): string {
+  return `bazarazad_home_snapshot_v2_${device}`;
+}
+
+function readHomeSnapshot(device: BannerDevice): HomeSnapshot | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(getSnapshotKey(device));
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as HomeSnapshot;
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      !parsed.data ||
+      typeof parsed.updatedAt !== "number"
+    ) {
+      return undefined;
+    }
+    if (Date.now() - parsed.updatedAt > HOME_SNAPSHOT_MAX_AGE_MS) {
+      window.localStorage.removeItem(getSnapshotKey(device));
+      return undefined;
+    }
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeHomeSnapshot(device: BannerDevice, data: HomeApiResponse): void {
+  if (typeof window === "undefined") return;
+  try {
+    const payload: HomeSnapshot = { data, updatedAt: Date.now() };
+    window.localStorage.setItem(getSnapshotKey(device), JSON.stringify(payload));
+  } catch {
+    // Ignore quota or private-browsing storage errors.
+  }
+}
 
 function getInitialBannerDevice(): BannerDevice {
   if (typeof window === "undefined") return "desktop";
@@ -39,18 +90,45 @@ export function useBannerDevice(): BannerDevice {
 
 /**
  * Fetches home page data (device-aware banners, categories, promos, product carousels)
- * from the backend, cached separately per 768px breakpoint device.
+ * from the backend, consuming the early HTML prefetch and hydrating stale-first from localStorage.
  */
 export function useHomeData(explicitDevice?: BannerDevice) {
   const detectedDevice = useBannerDevice();
   const device = explicitDevice ?? detectedDevice;
 
+  const snapshot = useMemo(() => readHomeSnapshot(device), [device]);
+
   return useQuery<HomeApiResponse>({
     queryKey: ["home-data", device],
-    queryFn: ({ signal }) => fetchHomeData(device, signal),
-    staleTime: 30 * 1000,
-    gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: true,
+    queryFn: async ({ signal }) => {
+      if (
+        typeof window !== "undefined" &&
+        window.__HOME_PREFETCH__ &&
+        window.__HOME_PREFETCH_DEVICE__ === device
+      ) {
+        const prefetchPromise = window.__HOME_PREFETCH__;
+        window.__HOME_PREFETCH__ = null;
+        window.__HOME_PREFETCH_DEVICE__ = undefined;
+        try {
+          const prefetched = await prefetchPromise;
+          if (prefetched) {
+            writeHomeSnapshot(device, prefetched);
+            return prefetched;
+          }
+        } catch {
+          // Fall through to normal fetch.
+        }
+      }
+
+      const fresh = await fetchHomeData(device, signal);
+      writeHomeSnapshot(device, fresh);
+      return fresh;
+    },
+    initialData: snapshot?.data,
+    initialDataUpdatedAt: snapshot?.updatedAt,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
     retry: 1,
   });
