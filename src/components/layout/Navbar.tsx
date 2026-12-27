@@ -1,14 +1,10 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import bazarazadLogo from '@/assets/bazarazad-logo.png';
 import { prefetchRoute } from '@/lib/route-prefetch';
 import {
   Search,
   User,
-  LogOut,
-  Settings,
-  UserCircle,
-  ListOrdered,
   Heart,
   Flame,
   Tag,
@@ -18,19 +14,15 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useUserStore } from '@/store/userStore';
 import { useLocationStore } from '@/store/locationStore';
 import CartDrawer from './CartDrawer';
-import CitySelectorDialog from './CitySelectorDialog';
 import CompareFloatingBar from './CompareFloatingBar';
 import MegaMenu from './MegaMenu';
+
+const CitySelectorDialog = lazy(() => import('./CitySelectorDialog'));
+const loadUserMenuDropdown = () => import('./UserMenuDropdown');
+const UserMenuDropdown = lazy(loadUserMenuDropdown);
 
 const quickLinks = [
   { title: 'شگفت‌انگیزها', url: '/category/electronics', icon: Zap, color: 'text-rose-500' },
@@ -45,6 +37,8 @@ const Navbar = () => {
   const city = useLocationStore((state) => state.city);
   const navigate = useNavigate();
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
+  const [userMenuLoaded, setUserMenuLoaded] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = () => logout();
@@ -122,59 +116,50 @@ const Navbar = () => {
               </Link>
 
               {/* User */}
-              <DropdownMenu dir='rtl'>
-                <DropdownMenuTrigger asChild dir='rtl'>
-                  <Button variant="ghost" size="icon" className="relative hidden h-8 w-8 md:inline-flex">
-                    <User className="h-4.5 w-4.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-40">
-                  {isAuthenticated ? (
-                    <>
-                      <div className="flex items-center justify-start gap-2 p-2">
-                        <UserCircle className="h-4 w-4" />
-                        <p className="font-medium text-sm">{user?.name}</p>
-                      </div>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                        <Link to="/user/profile" className="cursor-pointer w-full flex items-center">
-                          <Settings className="ml-2 h-4 w-4" />
-                          <span>حساب کاربری</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/user/orders" className="cursor-pointer w-full flex items-center">
-                          <ListOrdered className="ml-2 h-4 w-4" />
-                          <span>سفارش‌های پیشین</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/user/favorites" className="cursor-pointer w-full flex items-center">
-                          <Heart className="ml-2 h-4 w-4" />
-                          <span>محصولات پسندیده</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
-                        <LogOut className="ml-2 h-4 w-4" />
-                        <span>خروج</span>
-                      </DropdownMenuItem>
-                    </>
-                  ) : (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link to="/auth/login" className="cursor-pointer w-full">
-                          ورود
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/auth/register" className="cursor-pointer w-full">
-                          ثبت‌نام
-                        </Link>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {userMenuLoaded ? (
+                <Suspense
+                  fallback={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="حساب کاربری"
+                      className="relative hidden h-8 w-8 md:inline-flex"
+                    >
+                      <User className="h-4.5 w-4.5" />
+                    </Button>
+                  }
+                >
+                  <UserMenuDropdown
+                    isAuthenticated={isAuthenticated}
+                    userName={user?.name}
+                    onLogout={handleLogout}
+                    open={userMenuOpen}
+                    onOpenChange={setUserMenuOpen}
+                  />
+                </Suspense>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="حساب کاربری"
+                  className="relative hidden h-8 w-8 md:inline-flex"
+                  onMouseEnter={() => {
+                    setUserMenuLoaded(true);
+                    void loadUserMenuDropdown();
+                  }}
+                  onFocus={() => {
+                    setUserMenuLoaded(true);
+                    void loadUserMenuDropdown();
+                  }}
+                  onClick={() => {
+                    setUserMenuOpen(true);
+                    setUserMenuLoaded(true);
+                  }}
+                >
+                  <User className="h-4.5 w-4.5" />
+                </Button>
+              )}
             </div>
           </div>
 
@@ -245,7 +230,11 @@ const Navbar = () => {
       </div>
 
       <CompareFloatingBar />
-      <CitySelectorDialog open={cityDialogOpen} onOpenChange={setCityDialogOpen} />
+      {cityDialogOpen && (
+        <Suspense fallback={null}>
+          <CitySelectorDialog open={cityDialogOpen} onOpenChange={setCityDialogOpen} />
+        </Suspense>
+      )}
     </div>
   );
 };

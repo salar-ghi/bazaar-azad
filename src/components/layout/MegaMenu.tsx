@@ -64,7 +64,8 @@ function resolveCategoryIcon(node: Pick<CategoryTreeNode, 'name' | 'slug'>): {
 
 const MegaMenu: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const { data: tree = [], isLoading } = useCategoryTree();
+  const [hasHovered, setHasHovered] = useState(false);
+  const { data: tree = [], isLoading } = useCategoryTree({ enabled: open || hasHovered });
   const [activeId, setActiveId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -80,12 +81,19 @@ const MegaMenu: React.FC = () => {
   return (
     <div
       className="relative"
-      onMouseEnter={() => setOpen(true)}
+      onMouseEnter={() => {
+        setHasHovered(true);
+        setOpen(true);
+      }}
       onMouseLeave={() => setOpen(false)}
     >
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onFocus={() => setHasHovered(true)}
+        onClick={() => {
+          setHasHovered(true);
+          setOpen((prev) => !prev);
+        }}
         className={cn(
           'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors',
           'text-foreground/85 hover:bg-muted hover:text-primary',

@@ -121,7 +121,7 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div className="flex gap-3 sm:gap-4 min-w-max px-3 sm:px-4 pb-3 pt-1">
-            {safeProducts.map((product) => (
+            {safeProducts.map((product, index) => (
               <div
                 key={product.id}
                 className={cn(
@@ -131,7 +131,11 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({
                     : 'w-[178px] sm:w-[214px] md:w-[238px] lg:w-[252px]',
                 )}
               >
-                <ProductCard product={product} variant={variant} />
+                <ProductCard
+                  product={product}
+                  variant={variant}
+                  fetchPriority={index > 0 ? 'low' : undefined}
+                />
               </div>
             ))}
           </div>

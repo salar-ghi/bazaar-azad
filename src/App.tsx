@@ -6,12 +6,13 @@ import RouteFallback from "./components/common/RouteFallback";
 import ActivityTrackerBootstrap from "./components/common/ActivityTrackerBootstrap";
 import { routeLoaders } from "./lib/route-prefetch";
 import { useBannerDevice } from "./hooks/useHomeData";
+import { peekGuestBasketId } from "./lib/services/basketService";
 import { useBasketStore } from "./store/basketStore";
 import { useUserStore } from "./store/userStore";
 import { useWishlistStore } from "./store/wishlistStore";
+import Index from "./pages/Index";
 
-// Route-level code splitting: each page loads only when visited (or prefetched on hover).
-const Index = lazy(routeLoaders.index);
+// Route-level code splitting: home `/` is eager to avoid a 4-hop waterfall; other routes load on demand.
 const NotFound = lazy(routeLoaders.notFound);
 const ProductDetails = lazy(routeLoaders.productDetails);
 const CategoryPage = lazy(routeLoaders.category);
@@ -69,6 +70,9 @@ const BasketBootstrap = () => {
   const [authReady, setAuthReady] = useState(() =>
     useUserStore.persist.hasHydrated(),
   );
+  const [basketReady, setBasketReady] = useState(() =>
+    useBasketStore.persist.hasHydrated(),
+  );
 
   useEffect(() => {
     if (authReady) return;
@@ -82,7 +86,18 @@ const BasketBootstrap = () => {
   }, [authReady]);
 
   useEffect(() => {
-    if (!authReady || isMerging) return;
+    if (basketReady) return;
+    const unsub = useBasketStore.persist.onFinishHydration(() => {
+      setBasketReady(true);
+    });
+    if (useBasketStore.persist.hasHydrated()) {
+      setBasketReady(true);
+    }
+    return unsub;
+  }, [basketReady]);
+
+  useEffect(() => {
+    if (!authReady || !basketReady || isMerging) return;
 
     const normalizedUserId =
       userId !== undefined &&
@@ -102,9 +117,15 @@ const BasketBootstrap = () => {
       return;
     }
 
-    void hydrateBasket(null);
+    // Skip guest basket fetch for first-time anonymous visitors without any persisted cart/guest ID.
+    const hasGuestBasket =
+      Boolean(peekGuestBasketId()) || useBasketStore.getState().items.length > 0;
+    if (hasGuestBasket) {
+      void hydrateBasket(null);
+    }
   }, [
     authReady,
+    basketReady,
     isMerging,
     isAuthenticated,
     userId,

@@ -3,15 +3,23 @@
  * such as `images/products/foo.webp`. Derived from `VITE_API_BASE_URL`
  * so production and local environments resolve media against the active API host.
  */
-function resolveApiOrigin(): string {
-  const configured =
-    typeof import.meta !== "undefined" &&
-    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL;
-  if (configured) {
+export function resolveApiOrigin(configured?: string | null): string {
+  const raw =
+    arguments.length > 0
+      ? configured
+      : typeof import.meta !== "undefined"
+        ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+            ?.VITE_API_BASE_URL
+        : undefined;
+  if (raw) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("/")) {
+      return "";
+    }
     try {
-      return new URL(configured).origin;
+      return new URL(trimmed).origin;
     } catch {
-      const stripped = configured.replace(/\/api\/?$/i, "").replace(/\/+$/, "");
+      const stripped = trimmed.replace(/\/api\/?$/i, "").replace(/\/+$/, "");
       if (stripped) return stripped;
     }
   }

@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchHomeData, HomeApiResponse } from "@/lib/api";
+import { buildCategoryTree } from "@/hooks/useCategoryTree";
 import type { BannerDevice } from "@/lib/home-banners";
 
 const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
 const HOME_SNAPSHOT_MAX_AGE_MS = 15 * 60 * 1000;
-
-declare global {
-  interface Window {
-    __HOME_PREFETCH__?: Promise<HomeApiResponse | null> | null;
-    __HOME_PREFETCH_DEVICE__?: BannerDevice;
-  }
-}
 
 interface HomeSnapshot {
   data: HomeApiResponse;
@@ -95,33 +89,31 @@ export function useBannerDevice(): BannerDevice {
 export function useHomeData(explicitDevice?: BannerDevice) {
   const detectedDevice = useBannerDevice();
   const device = explicitDevice ?? detectedDevice;
+  const queryClient = useQueryClient();
 
   const snapshot = useMemo(() => readHomeSnapshot(device), [device]);
+
+  useEffect(() => {
+    const rawTree = snapshot?.data?.categoryTree;
+    if (Array.isArray(rawTree) && rawTree.length > 0 && !queryClient.getQueryData(["category-tree"])) {
+      const built = buildCategoryTree(rawTree);
+      if (built.length > 0) {
+        queryClient.setQueryData(["category-tree"], built);
+      }
+    }
+  }, [snapshot, queryClient]);
 
   return useQuery<HomeApiResponse>({
     queryKey: ["home-data", device],
     queryFn: async ({ signal }) => {
-      if (
-        typeof window !== "undefined" &&
-        window.__HOME_PREFETCH__ &&
-        window.__HOME_PREFETCH_DEVICE__ === device
-      ) {
-        const prefetchPromise = window.__HOME_PREFETCH__;
-        window.__HOME_PREFETCH__ = null;
-        window.__HOME_PREFETCH_DEVICE__ = undefined;
-        try {
-          const prefetched = await prefetchPromise;
-          if (prefetched) {
-            writeHomeSnapshot(device, prefetched);
-            return prefetched;
-          }
-        } catch {
-          // Fall through to normal fetch.
-        }
-      }
-
       const fresh = await fetchHomeData(device, signal);
       writeHomeSnapshot(device, fresh);
+      if (Array.isArray(fresh.categoryTree) && fresh.categoryTree.length > 0) {
+        const built = buildCategoryTree(fresh.categoryTree);
+        if (built.length > 0) {
+          queryClient.setQueryData(["category-tree"], built);
+        }
+      }
       return fresh;
     },
     initialData: snapshot?.data,

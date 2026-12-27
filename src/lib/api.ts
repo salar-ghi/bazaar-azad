@@ -209,6 +209,7 @@ export interface HomeApiResponse {
   categories: ApiCategory[];
   promoBanners: ApiPromoBanner[];
   productCarousels: ApiProductCarousel[];
+  categoryTree?: BackendCategory[];
 }
 
 export interface CategoryApiResponse {
@@ -484,7 +485,39 @@ async function apiFetch<T>(
 
 // ---------- Home / Category --------------------------------------------------
 
-export function fetchHomeData(device?: BannerDevice, signal?: AbortSignal) {
+export interface HomePrefetchHandle {
+  device: BannerDevice;
+  promise: Promise<HomeApiResponse>;
+}
+
+declare global {
+  interface Window {
+    __HOME_PREFETCH__?: HomePrefetchHandle;
+  }
+}
+
+export async function fetchHomeData(
+  device?: BannerDevice,
+  signal?: AbortSignal,
+): Promise<HomeApiResponse> {
+  if (typeof window !== "undefined") {
+    const prefetch = window.__HOME_PREFETCH__;
+    if (prefetch && (!device || prefetch.device === device)) {
+      delete window.__HOME_PREFETCH__;
+      try {
+        const data = await prefetch.promise;
+        if (signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        if (data) return data;
+      } catch (err) {
+        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+          throw err;
+        }
+        // Fall through to normal apiFetch on prefetch error.
+      }
+    }
+  }
   const url = device
     ? `${HOME_API_URL}?device=${encodeURIComponent(device)}`
     : HOME_API_URL;

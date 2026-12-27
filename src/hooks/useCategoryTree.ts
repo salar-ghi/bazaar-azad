@@ -1,9 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAllCategoriesCached,
   fetchCategoryTree,
   findCategoryBySlug,
   type BackendCategory,
+  type HomeApiResponse,
 } from "@/lib/api";
 
 export interface CategoryTreeNode {
@@ -343,10 +345,21 @@ async function loadCategoryTree(signal?: AbortSignal): Promise<CategoryTreeNode[
   return buildCategoryTree(flatCategories);
 }
 
-export function useCategoryTree() {
+export function useCategoryTree(options?: { enabled?: boolean }) {
+  const queryClient = useQueryClient();
+  const homeDesktop = queryClient.getQueryData<HomeApiResponse>(["home-data", "desktop"]);
+  const homeMobile = queryClient.getQueryData<HomeApiResponse>(["home-data", "mobile"]);
+  const homeTreePayload = homeDesktop?.categoryTree ?? homeMobile?.categoryTree;
+  const seededTree = useMemo(
+    () => (homeTreePayload ? buildCategoryTree(homeTreePayload) : undefined),
+    [homeTreePayload],
+  );
+
   return useQuery<CategoryTreeNode[]>({
     queryKey: ["category-tree"],
     queryFn: ({ signal }) => loadCategoryTree(signal),
+    enabled: options?.enabled ?? true,
+    initialData: seededTree && seededTree.length > 0 ? seededTree : undefined,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,

@@ -46,6 +46,7 @@ interface ProductCardProps {
   onToggleFavorite?: (product: Product) => void;
   onQuickView?: (product: Product) => void;
   showCompare?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
 }
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -58,6 +59,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   onToggleFavorite,
   onQuickView,
   showCompare = false,
+  fetchPriority,
 }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -388,6 +390,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           height={400}
           loading="lazy"
           decoding="async"
+          fetchPriority={fetchPriority}
           itemProp="image"
           className={cn(
             "h-full w-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.06]",

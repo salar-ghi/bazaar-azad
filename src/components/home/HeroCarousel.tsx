@@ -122,10 +122,8 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
       <div className="relative w-full aspect-[16/7] md:aspect-[16/5]">
         {carouselItems.map((item, index) => {
           const isActive = index === safeIndex;
-          const isAdjacent =
-            count > 1 &&
-            (index === (safeIndex + 1) % count || index === (safeIndex - 1 + count) % count);
-          const shouldLoadImage = isActive || isAdjacent;
+          const isNext = count > 1 && index === (safeIndex + 1) % count;
+          const shouldLoadImage = isActive || isNext;
           const safeHref = safeBannerLink(item.link) ?? '/';
           const isExternal = /^https?:\/\//i.test(safeHref);
 
@@ -133,7 +131,7 @@ const HeroCarousel: React.FC<HeroCarouselProps> = ({ items }) => {
             <img
               src={item.imageUrl}
               alt={item.title || 'بنر فروشگاه'}
-              loading={index === 0 || isActive ? 'eager' : 'lazy'}
+              loading={index === 0 ? 'eager' : 'lazy'}
               decoding={index === 0 ? 'sync' : 'async'}
               fetchPriority={index === 0 ? 'high' : 'low'}
               className="block w-full h-full object-cover object-center"

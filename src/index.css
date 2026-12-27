@@ -150,7 +150,7 @@
 @layer utilities {
   .cv-auto {
     content-visibility: auto;
-    contain-intrinsic-size: auto 360px;
+    contain-intrinsic-size: auto 420px;
   }
 
   .animate-fade-in {

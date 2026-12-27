@@ -1,5 +1,4 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { fetchFullProduct } from "@/lib/services/productService";
 
 export const routeLoaders = {
   index: () => import("@/pages/Index"),
@@ -70,7 +69,7 @@ function resolveRouteKey(path: string): RouteKey | null {
 /** Preloads a route's JS chunk once (safe to call on hover/focus). */
 export function prefetchRoute(path: string): void {
   const key = resolveRouteKey(path);
-  if (!key || prefetchedRoutes.has(key)) return;
+  if (!key || key === "index" || prefetchedRoutes.has(key)) return;
   prefetchedRoutes.add(key);
   void routeLoaders[key]().catch(() => {
     prefetchedRoutes.delete(key);
@@ -84,9 +83,11 @@ export function prefetchProduct(
 ): void {
   prefetchRoute(`/product/${productId}`);
   const idKey = String(productId);
-  void queryClient.prefetchQuery({
-    queryKey: ["product-full", idKey],
-    queryFn: ({ signal }) => fetchFullProduct(productId, signal),
-    staleTime: 2 * 60 * 1000,
-  });
+  void import("@/lib/services/productService").then(({ fetchFullProduct }) =>
+    queryClient.prefetchQuery({
+      queryKey: ["product-full", idKey],
+      queryFn: ({ signal }) => fetchFullProduct(productId, signal),
+      staleTime: 2 * 60 * 1000,
+    }),
+  );
 }

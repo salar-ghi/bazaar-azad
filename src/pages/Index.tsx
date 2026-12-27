@@ -148,14 +148,17 @@ const Index = () => {
             <Skeleton className="h-[200px] w-full rounded-lg" />
           </div>
         ) : (
-          <LazySection minHeight={240} rootMargin="250px 0px">
+          <LazySection minHeight={240} rootMargin="250px 0px" className="cv-auto">
             <BannerSection items={bannerItems} />
           </LazySection>
         )}
 
         {/* Product Carousels — first carousel renders immediately; subsequent carousels lazy-mount on scroll */}
         {isLoading && !data ? (
-          <CarouselSkeleton />
+          <div className="min-h-[840px]">
+            <CarouselSkeleton />
+            <CarouselSkeleton />
+          </div>
         ) : carousels && carousels.length > 0 ? (
           carousels.map((c, index) => (
             <LazySection
@@ -163,9 +166,10 @@ const Index = () => {
               eager={index === 0}
               minHeight={420}
               rootMargin="360px 0px"
+              className={index > 0 ? 'cv-auto' : undefined}
               fallback={<CarouselSkeleton />}
             >
-              <section className="py-6">
+              <section className={index > 0 ? 'py-6 cv-auto' : 'py-6'}>
                 <ProductCarousel
                   title={c.title}
                   viewAllLink={c.viewAllLink}
@@ -195,8 +199,8 @@ const Index = () => {
         )}
 
         {/* Newsletter — below the fold */}
-        <LazySection minHeight={220} rootMargin="200px 0px">
-          <section className="py-12 bg-gray-50">
+        <LazySection minHeight={220} rootMargin="200px 0px" className="cv-auto">
+          <section className="py-12 bg-gray-50 cv-auto">
             <div className="container mx-auto px-4">
               <div className="max-w-xl mx-auto text-center">
                 <h2 className="text-2xl font-bold mb-4">عضویت در خبرنامه</h2>

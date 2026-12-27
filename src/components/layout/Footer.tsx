@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, Truck, Info, Settings } from 'lucide-react';
 import bazarAzadLogo from '@/assets/bazarazad-logo.png';
@@ -15,14 +15,40 @@ const INFO_LINKS = [
 ] as const;
 
 const Footer = () => {
-  const { data: categoryTree = [] } = useCategoryTree();
+  const footerRef = useRef<HTMLElement | null>(null);
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
+  useEffect(() => {
+    if (isNearViewport) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      return;
+    }
+    const target = footerRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
+
+  const { data: categoryTree = [] } = useCategoryTree({ enabled: isNearViewport });
   const topCategories = useMemo(
     () => getActiveTopCategories(categoryTree, 4),
     [categoryTree],
   );
 
   return (
-    <footer className="bg-gray-100 mt-16 cv-auto">
+    <footer ref={footerRef} className="bg-gray-100 mt-16 cv-auto">
       {/* Services */}
       <div className="container mx-auto py-8 border-b border-gray-200">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
