@@ -3,7 +3,7 @@ import { Heart, Share2, Trash2, ShoppingCart, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useWishlistStore } from '@/store/wishlistStore';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 import WishlistShareModal from './WishlistShareModal';
 import { cn } from '@/lib/utils';
@@ -27,9 +27,12 @@ const WishlistFloatingButton = () => {
         description: `${addedCount} محصول به سبد خرید اضافه شد`,
       });
     } else {
+      const firstFailure = results.find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected',
+      )?.reason;
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(firstFailure),
         variant: "destructive",
       });
     }

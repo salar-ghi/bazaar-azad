@@ -63,6 +63,7 @@ export function useFacetedFilters(slug: string, products: Product[]) {
     queryKey: ["category-attributes", slug, dominantCategoryId ?? 0],
     queryFn: ({ signal }) =>
       fetchCategoryAttributes(slug, signal, dominantCategoryId),
+    enabled: slug !== "search" || typeof dominantCategoryId === "number",
     staleTime: 10 * 60 * 1000,
     retry: 0,
   });

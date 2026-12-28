@@ -8,7 +8,8 @@ import { pageSeo } from '@/lib/seo-config';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ShoppingCart, Trash, Plus, Minus, ArrowRight, Info, Loader2, Tag } from 'lucide-react';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
+import { useToast } from '@/hooks/use-toast';
 import { useUserStore } from '@/store/userStore';
 import ProductCarousel from '@/components/home/ProductCarousel';
 import LazySection from '@/components/common/LazySection';
@@ -41,6 +42,7 @@ const DeferredBasketSuggestions: React.FC<{ excludeIds: Set<number> }> = ({ excl
 
 const BasketPage = () => {
   const basketItems = useBasketStore(state => state.items);
+  const { toast } = useToast();
   const isLoading = useBasketStore(state => state.isLoading);
   const appliedPromoCode = useBasketStore(state => state.appliedPromoCode);
   const promoDiscountAmount = useBasketStore(state => state.promoDiscountAmount);
@@ -196,7 +198,15 @@ const BasketPage = () => {
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              onClick={() =>
+                                void updateQuantity(item.id, item.quantity - 1).catch((err) =>
+                                  toast({
+                                    title: 'خطا در به‌روزرسانی سبد خرید',
+                                    description: formatBasketErrorMessage(err),
+                                    variant: 'destructive',
+                                  }),
+                                )
+                              }
                             >
                               <Minus className="h-3 w-3" />
                             </Button>
@@ -205,7 +215,15 @@ const BasketPage = () => {
                               variant="outline"
                               size="icon"
                               className="h-6 w-6"
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              onClick={() =>
+                                void updateQuantity(item.id, item.quantity + 1).catch((err) =>
+                                  toast({
+                                    title: 'خطا در به‌روزرسانی سبد خرید',
+                                    description: formatBasketErrorMessage(err),
+                                    variant: 'destructive',
+                                  }),
+                                )
+                              }
                             >
                               <Plus className="h-3 w-3" />
                             </Button>
@@ -214,7 +232,15 @@ const BasketPage = () => {
                               variant="ghost"
                               size="icon"
                               className="h-6 w-6 text-red-500 hover:text-red-700 hover:bg-red-50 mr-1"
-                              onClick={() => removeItem(item.id)}
+                              onClick={() =>
+                                void removeItem(item.id).catch((err) =>
+                                  toast({
+                                    title: 'خطا در حذف از سبد خرید',
+                                    description: formatBasketErrorMessage(err),
+                                    variant: 'destructive',
+                                  }),
+                                )
+                              }
                             >
                               <Trash className="h-3.5 w-3.5" />
                             </Button>

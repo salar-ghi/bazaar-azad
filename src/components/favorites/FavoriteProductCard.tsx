@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { toImageSrc } from '@/lib/base64';
 import { isMockProduct } from '@/lib/mock-guard';
 import { isProductOutOfStock } from '@/lib/category-mappers';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useToast } from '@/hooks/use-toast';
 
 interface FavoriteProductCardProps {
@@ -61,10 +61,10 @@ const FavoriteProductCard: React.FC<FavoriteProductCardProps> = ({
         title: 'به سبد خرید اضافه شد',
         description: product.name,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: 'خطا در افزودن به سبد خرید',
-        description: 'لطفاً دوباره تلاش کنید.',
+        description: formatBasketErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

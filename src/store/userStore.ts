@@ -5,6 +5,7 @@ import {
   apiLogin,
   apiSignup,
   clearAuthTokens,
+  getAuthToken,
   setAuthTokens,
   type LoginResponse,
 } from '@/lib/auth';
@@ -388,6 +389,15 @@ export const useUserStore = create<UserStore>()(
           set({ isHydratingProfile: false, profileHydratedForUserId: null });
           return;
         }
+        const legacyToken =
+          typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+        if (!getAuthToken() && !legacyToken) {
+          set({
+            isHydratingProfile: false,
+            profileHydratedForUserId: String(current.id),
+          });
+          return;
+        }
         const targetId = String(current.id);
         if (inflightProfilePromise && inflightProfileUserId === targetId) {
           return inflightProfilePromise;
@@ -467,7 +477,13 @@ export const useUserStore = create<UserStore>()(
             savedProfiles: upsertSavedProfiles(state.savedProfiles, nextUser),
           };
         });
-        if (snapshotForSync && hasValidRemoteUserId((snapshotForSync as User).id)) {
+        const legacyToken =
+          typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+        if (
+          snapshotForSync &&
+          hasValidRemoteUserId((snapshotForSync as User).id) &&
+          (getAuthToken() || legacyToken)
+        ) {
           const u = snapshotForSync as User;
           void syncRemoteUserProfile(u.id, {
             name: u.name,

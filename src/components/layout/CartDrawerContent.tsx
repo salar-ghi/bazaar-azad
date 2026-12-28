@@ -12,7 +12,8 @@ import {
   SheetFooter,
   SheetClose,
 } from '@/components/ui/sheet';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
+import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
 interface CartDrawerContentProps {
@@ -22,6 +23,7 @@ interface CartDrawerContentProps {
 
 const CartDrawerContent: React.FC<CartDrawerContentProps> = ({ open, onOpenChange }) => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const items = useBasketStore((state) => state.items);
   const updateQuantity = useBasketStore((state) => state.updateQuantity);
   const removeItem = useBasketStore((state) => state.removeItem);
@@ -121,7 +123,15 @@ const CartDrawerContent: React.FC<CartDrawerContentProps> = ({ open, onOpenChang
                               size="icon"
                               variant="ghost"
                               className="h-7 w-7 rounded-full hover:bg-white"
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              onClick={() =>
+                                void updateQuantity(item.id, item.quantity - 1).catch((err) =>
+                                  toast({
+                                    title: 'خطا در به‌روزرسانی سبد خرید',
+                                    description: formatBasketErrorMessage(err),
+                                    variant: 'destructive',
+                                  }),
+                                )
+                              }
                             >
                               <Minus className="h-3 w-3" />
                             </Button>
@@ -130,7 +140,15 @@ const CartDrawerContent: React.FC<CartDrawerContentProps> = ({ open, onOpenChang
                               size="icon"
                               variant="ghost"
                               className="h-7 w-7 rounded-full hover:bg-white"
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              onClick={() =>
+                                void updateQuantity(item.id, item.quantity + 1).catch((err) =>
+                                  toast({
+                                    title: 'خطا در به‌روزرسانی سبد خرید',
+                                    description: formatBasketErrorMessage(err),
+                                    variant: 'destructive',
+                                  }),
+                                )
+                              }
                             >
                               <Plus className="h-3 w-3" />
                             </Button>
@@ -141,7 +159,15 @@ const CartDrawerContent: React.FC<CartDrawerContentProps> = ({ open, onOpenChang
                           variant="ghost"
                           size="sm"
                           className="mt-2 h-7 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50 p-0"
-                          onClick={() => removeItem(item.id)}
+                          onClick={() =>
+                            void removeItem(item.id).catch((err) =>
+                              toast({
+                                title: 'خطا در حذف از سبد خرید',
+                                description: formatBasketErrorMessage(err),
+                                variant: 'destructive',
+                              }),
+                            )
+                          }
                         >
                           <Trash2 className="h-3 w-3 ml-1" />
                           حذف

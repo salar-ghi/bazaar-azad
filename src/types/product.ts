@@ -116,6 +116,12 @@ export interface Product {
   specifications?: Record<string, string>;
   /** Seller / supplier name coming from the backend */
   supplierName?: string;
+  /** Product warranty provider/title from backend */
+  warrantyName?: string;
+  /** Product warranty duration in months from backend */
+  warrantyDurationMonths?: number;
+  /** Formatted warranty display label (e.g. "گارانتی ۱۸ ماهه داریا همراه") */
+  warrantyLabel?: string;
   /** Remaining stock quantity from backend */
   stockQuantity?: number;
   /** Backend stock boolean flag */

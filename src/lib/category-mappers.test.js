@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mapApiProduct, normalizeContentBlocks } from "./category-mappers";
+import { formatWarrantyLabel, mapApiProduct, normalizeContentBlocks } from "./category-mappers";
 import { mapApiBasketItem } from "./services/basketService";
 import { buildProductDescription } from "./product-seo";
 import { API_ORIGIN } from "./base64";
@@ -127,5 +127,43 @@ describe("normalizeContentBlocks & strategy-aware pricing", () => {
     });
     expect(discountedItem.price).toBe(150000);
     expect(discountedItem.discountPrice).toBe(120000);
+  });
+
+  test("maps warranty fields cleanly and formats human-readable گارانتی labels", () => {
+    const withStructuredWarranty = mapApiProduct({
+      id: 91,
+      name: "گوشی موبایل",
+      price: 35_000_000,
+      rating: 4.9,
+      category: "mobile",
+      warrantyName: "داریا همراه",
+      warrantyDurationMonths: 18,
+    });
+    expect(withStructuredWarranty.warrantyName).toBe("داریا همراه");
+    expect(withStructuredWarranty.warrantyDurationMonths).toBe(18);
+    expect(withStructuredWarranty.warrantyLabel).toBe("گارانتی ۱۸ ماهه داریا همراه");
+
+    const withExplicitLabel = mapApiProduct({
+      id: 92,
+      name: "لپ‌تاپ",
+      price: 75_000_000,
+      rating: 4.7,
+      category: "laptop",
+      warrantyLabel: "گارانتی ۲۴ ماهه سازگار",
+    });
+    expect(withExplicitLabel.warrantyLabel).toBe("گارانتی ۲۴ ماهه سازگار");
+
+    const fromAttr = mapApiProduct({
+      id: 93,
+      name: "هدفون",
+      price: 5_000_000,
+      rating: 4.5,
+      category: "electronics",
+      specifications: { "گارانتی": "۱۸ ماهه شرکتی" },
+    });
+    expect(fromAttr.warrantyLabel).toBe("گارانتی ۱۸ ماهه شرکتی");
+    expect(formatWarrantyLabel({ warrantyName: "معتبر", warrantyDurationMonths: 12 })).toBe(
+      "گارانتی ۱۲ ماهه معتبر",
+    );
   });
 });

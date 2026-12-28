@@ -368,6 +368,118 @@ function resolveFallbackPrice(
   }
 }
 
+export function formatWarrantyLabel(warranty: {
+  warrantyLabel?: string | null;
+  warrantyName?: string | null;
+  warrantyDurationMonths?: number | null;
+}): string | undefined {
+  const rawLabel = warranty.warrantyLabel?.trim();
+  if (rawLabel) return rawLabel;
+
+  const warrantyName = warranty.warrantyName?.trim();
+  const months =
+    typeof warranty.warrantyDurationMonths === "number" &&
+    Number.isFinite(warranty.warrantyDurationMonths) &&
+    warranty.warrantyDurationMonths > 0
+      ? Math.floor(warranty.warrantyDurationMonths)
+      : undefined;
+
+  if (warrantyName && months) {
+    const monthsFa = `${months.toLocaleString("fa-IR")} ماهه`;
+    const cleanName = warrantyName.replace(/^گارانتی\s*/u, "").trim();
+    const label =
+      warrantyName.includes(String(months)) ||
+      warrantyName.includes(months.toLocaleString("fa-IR"))
+        ? warrantyName.includes("گارانتی")
+          ? warrantyName
+          : `گارانتی ${warrantyName}`
+        : cleanName
+          ? `گارانتی ${monthsFa} ${cleanName}`
+          : `گارانتی ${monthsFa}`;
+    return label;
+  }
+
+  if (warrantyName) {
+    return warrantyName.includes("گارانتی")
+      ? warrantyName
+      : `گارانتی ${warrantyName}`;
+  }
+
+  if (months) {
+    return `گارانتی ${months.toLocaleString("fa-IR")} ماهه`;
+  }
+
+  return undefined;
+}
+
+function resolveProductWarranty(
+  p: Record<string, any>,
+  specifications: Record<string, string>,
+  attributesMap: Record<string, string>,
+): {
+  warrantyName?: string;
+  warrantyDurationMonths?: number;
+  warrantyLabel?: string;
+} {
+  const warrantyObj =
+    p.warranty && typeof p.warranty === "object"
+      ? (p.warranty as Record<string, unknown>)
+      : undefined;
+
+  const rawName =
+    p.warrantyName ??
+    warrantyObj?.name ??
+    (typeof p.warranty === "string" ? p.warranty : undefined);
+  const warrantyName =
+    typeof rawName === "string" && rawName.trim() !== ""
+      ? rawName.trim()
+      : undefined;
+
+  const rawMonths = Number(
+    p.warrantyDurationMonths ?? warrantyObj?.durationMonths ?? NaN,
+  );
+  const warrantyDurationMonths =
+    Number.isFinite(rawMonths) && rawMonths > 0
+      ? Math.floor(rawMonths)
+      : undefined;
+
+  const rawLabel =
+    typeof p.warrantyLabel === "string"
+      ? p.warrantyLabel
+      : typeof warrantyObj?.label === "string"
+        ? warrantyObj.label
+        : undefined;
+
+  const formattedLabel = formatWarrantyLabel({
+    warrantyLabel: rawLabel,
+    warrantyName,
+    warrantyDurationMonths,
+  });
+
+  if (formattedLabel || warrantyName || warrantyDurationMonths) {
+    return {
+      warrantyName,
+      warrantyDurationMonths,
+      warrantyLabel: formattedLabel,
+    };
+  }
+
+  const attrWarranty =
+    attributesMap["warranty"] ??
+    attributesMap["warranty_name"] ??
+    attributesMap["گارانتی"] ??
+    specifications["گارانتی"];
+  if (typeof attrWarranty === "string" && attrWarranty.trim() !== "") {
+    const trimmed = attrWarranty.trim();
+    return {
+      warrantyName: trimmed,
+      warrantyLabel: formatWarrantyLabel({ warrantyName: trimmed }),
+    };
+  }
+
+  return {};
+}
+
 export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
   // Backend responses vary:
   //   - legacy: imageBase64 / imageUrl / additionalImages*
@@ -483,6 +595,8 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
   const supplierName = (p as any).supplierName as string | undefined;
   if (supplierName) specifications["تأمین‌کننده"] = String(supplierName);
 
+  const warranty = resolveProductWarranty(p, specifications, attributesMap);
+
   const stockQuantity =
     (p as any).stockQuantity ?? (p as any).stock?.quantity ?? undefined;
   const isInStock =
@@ -533,6 +647,9 @@ export const mapApiProduct = (p: ApiProduct & Record<string, any>): Product => {
     tags: Array.isArray((p as any).tags) ? (p as any).tags : undefined,
     brand,
     supplierName,
+    warrantyName: warranty.warrantyName,
+    warrantyDurationMonths: warranty.warrantyDurationMonths,
+    warrantyLabel: warranty.warrantyLabel,
     stockQuantity: typeof stockQuantity === "number" ? stockQuantity : undefined,
     isInStock,
     availability: (p as any).availability,

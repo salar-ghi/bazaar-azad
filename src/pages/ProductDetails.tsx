@@ -6,10 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
-  Truck, Shield, RotateCcw, Gift, Zap, Star, 
+  Truck, Shield, ShieldCheck, RotateCcw, Gift, Zap, Star, 
   Heart, Share2, ChevronLeft, Check, ListChecks, ChevronDown,
   MessageCircle, Package, Clock, Sparkles, BookOpen
 } from 'lucide-react';
+import { formatWarrantyLabel } from '@/lib/category-mappers';
 
 
 
@@ -531,7 +532,7 @@ const ProductDetails = () => {
                   </h1>
 
                   {/* Rating Summary */}
-                  <div className="flex items-center gap-2.5 mb-5 rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2 w-fit">
+                  <div className="flex items-center gap-2.5 mb-4 rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2 w-fit">
                     <div className="flex items-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Star 
@@ -543,6 +544,23 @@ const ProductDetails = () => {
                     <span className="text-xs sm:text-sm font-semibold text-gray-800">{(averageRating || product.rating).toFixed(1)}</span>
                     <span className="text-[10px] sm:text-[11px] text-gray-500">({reviews.length} دیدگاه)</span>
                   </div>
+
+                  {/* Warranty Highlight */}
+                  {formatWarrantyLabel(product) && (
+                    <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/75 px-3.5 py-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                        <ShieldCheck className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] sm:text-[11px] font-medium text-emerald-700/80">
+                          گارانتی کالا
+                        </div>
+                        <div className="text-xs sm:text-sm font-bold text-emerald-900">
+                          {formatWarrantyLabel(product)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Key Features (from backend attributes) */}
                   {keyFeatures.length > 0 && (
@@ -782,7 +800,7 @@ const ProductDetails = () => {
               <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">
                 <Zap className="h-8 w-8 mb-3" />
                 <h4 className="font-bold text-sm sm:text-base mb-1">ارسال رایگان</h4>
-                <p className="text-xs sm:text-sm text-emerald-100">خرید بالای ۱۰ میلیون تومان</p>
+                <p className="text-xs sm:text-sm text-emerald-100">خرید بالای ۱۵ میلیون تومان</p>
               </div>
 
               <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-6 text-white hover:shadow-xl transition-all duration-300">

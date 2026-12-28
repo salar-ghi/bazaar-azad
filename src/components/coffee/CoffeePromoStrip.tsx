@@ -12,7 +12,7 @@ const CoffeePromoStrip: React.FC = () => {
           </div>
           <div>
             <h4 className="font-semibold text-gray-800">هدیه ویژه</h4>
-            <p className="text-sm text-gray-600">با خرید بالای ۱۰ میلیون تومان</p>
+            <p className="text-sm text-gray-600">با خرید بالای ۱۵ میلیون تومان</p>
           </div>
         </div>
         
@@ -22,7 +22,7 @@ const CoffeePromoStrip: React.FC = () => {
           </div>
           <div>
             <h4 className="font-semibold text-gray-800">ارسال رایگان</h4>
-            <p className="text-sm text-gray-600">برای سفارش‌های بالای ۱۰ میلیون تومان</p>
+            <p className="text-sm text-gray-600">برای سفارش‌های بالای ۱۵ میلیون تومان</p>
           </div>
         </div>
         

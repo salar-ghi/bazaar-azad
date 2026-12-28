@@ -118,6 +118,10 @@ export interface ApiProduct {
   stockQuantity?: number;
   isInStock?: boolean;
   availability?: string;
+  warrantyName?: string;
+  warrantyDurationMonths?: number;
+  warrantyLabel?: string;
+  warranty?: string | { name?: string; durationMonths?: number; label?: string };
   prices?: Array<{
     amount?: number;
     sellingPrice?: number;
@@ -451,6 +455,42 @@ export interface ApiCalculateDiscountResponse {
 
 // ---------- Low-level fetch helper ------------------------------------------
 
+export interface ApiErrorResponse {
+  success?: boolean;
+  message?: string;
+  error?: string;
+  detail?: string;
+  title?: string;
+  errorCode?: string;
+  code?: string;
+  statusCode?: number;
+  status?: number;
+}
+
+export class ApiError extends Error {
+  readonly statusCode: number;
+  readonly errorCode?: string;
+  readonly serverMessage?: string;
+  readonly payload?: ApiErrorResponse;
+
+  constructor(
+    message: string,
+    options: {
+      statusCode: number;
+      errorCode?: string;
+      serverMessage?: string;
+      payload?: ApiErrorResponse;
+    },
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.statusCode = options.statusCode;
+    this.errorCode = options.errorCode;
+    this.serverMessage = options.serverMessage;
+    this.payload = options.payload;
+  }
+}
+
 function readStoredAuthToken(): string | null {
   if (typeof window === "undefined") return null;
   const authToken = window.localStorage.getItem("auth_token");
@@ -459,6 +499,42 @@ function readStoredAuthToken(): string | null {
     if (!expiresAt || Date.now() < expiresAt) return authToken;
   }
   return window.localStorage.getItem("token");
+}
+
+async function parseErrorPayload(res: Response): Promise<{
+  payload?: ApiErrorResponse;
+  serverMessage?: string;
+  errorCode?: string;
+  statusCode: number;
+}> {
+  const text = await res.text().catch(() => "");
+  let payload: ApiErrorResponse | undefined;
+  if (text) {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === "object") {
+        payload = parsed as ApiErrorResponse;
+      }
+    } catch {
+      payload = { message: text.trim() };
+    }
+  }
+  const serverMessage =
+    [payload?.message, payload?.error, payload?.detail, payload?.title].find(
+      (v): v is string => typeof v === "string" && v.trim() !== "",
+    )?.trim();
+  const errorCode =
+    [payload?.errorCode, payload?.code].find(
+      (v): v is string => typeof v === "string" && v.trim() !== "",
+    )?.trim();
+  const statusCode =
+    typeof payload?.statusCode === "number"
+      ? payload.statusCode
+      : typeof payload?.status === "number"
+        ? payload.status
+        : res.status;
+
+  return { payload, serverMessage, errorCode, statusCode };
 }
 
 async function apiFetch<T>(
@@ -477,7 +553,11 @@ async function apiFetch<T>(
 
   const res = await fetch(url, { ...init, headers, signal });
   if (!res.ok) {
-    throw new Error(`API ${res.status} ${res.statusText} — ${url}`);
+    const { payload, serverMessage, errorCode, statusCode } = await parseErrorPayload(res);
+    throw new ApiError(
+      serverMessage || `API ${res.status} ${res.statusText} — ${url}`,
+      { statusCode, errorCode, serverMessage, payload },
+    );
   }
   if (res.status === 204) return undefined as unknown as T;
   return (await res.json()) as T;
@@ -633,6 +713,108 @@ export function fetchProductDetailById(id: number | string, signal?: AbortSignal
 }
 
 
+export interface GlobalSearchCategory {
+  id: number | string;
+  name: string;
+  slug?: string;
+  link?: string;
+  productCount?: number;
+}
+
+export interface GlobalSearchBanner {
+  id: number | string;
+  title?: string;
+  name?: string;
+  altText?: string;
+  link?: string;
+  imageUrl?: string;
+  imageBase64?: string;
+  mimeType?: string;
+  desktopImage?: BannerImage;
+  mobileImage?: BannerImage;
+  desktopImageUrl?: string;
+  desktopImageBase64?: string;
+  desktopMimeType?: string;
+  mobileImageUrl?: string;
+  mobileImageBase64?: string;
+  mobileMimeType?: string;
+  device?: BannerDevice | "all";
+  deviceType?: BannerDevice | "all";
+  tag?: string;
+  tags?: string[];
+}
+
+export interface GlobalSearchApiResponse {
+  products: ApiProduct[];
+  categories: GlobalSearchCategory[];
+  banners: GlobalSearchBanner[];
+  totalCount?: number;
+}
+
+/**
+ * Unified global search endpoint (`GET /api/Products/global-search?q=...&limit=8`).
+ * Searches products (name, brand, category, attributes), categories, and banners.
+ */
+export async function fetchGlobalSearch(
+  query: string,
+  limit = 8,
+  signal?: AbortSignal,
+): Promise<GlobalSearchApiResponse> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return { products: [], categories: [], banners: [], totalCount: 0 };
+  }
+  const qs = new URLSearchParams({ q: trimmed, limit: String(limit) });
+  const url = `${API_BASE_URL}/Products/global-search?${qs.toString()}`;
+
+  try {
+    const raw = await apiFetch<unknown>(url, undefined, signal);
+    const unwrapped = unwrapApiData(raw as Record<string, unknown>) as Record<string, unknown> | unknown[];
+    if (Array.isArray(unwrapped)) {
+      return {
+        products: unwrapped as ApiProduct[],
+        categories: [],
+        banners: [],
+        totalCount: unwrapped.length,
+      };
+    }
+    const obj = (unwrapped && typeof unwrapped === "object" ? unwrapped : {}) as Record<string, unknown>;
+    const products = Array.isArray(obj.products)
+      ? (obj.products as ApiProduct[])
+      : Array.isArray(obj.items)
+        ? (obj.items as ApiProduct[])
+        : [];
+    const categories = Array.isArray(obj.categories)
+      ? (obj.categories as GlobalSearchCategory[])
+      : [];
+    const banners = Array.isArray(obj.banners)
+      ? (obj.banners as GlobalSearchBanner[])
+      : [];
+    const totalCount =
+      typeof obj.totalCount === "number" ? obj.totalCount : products.length;
+
+    return { products, categories, banners, totalCount };
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof DOMException && error.name === "AbortError")
+    ) {
+      throw error;
+    }
+    // Graceful fallback if `/api/Products/global-search` is not deployed on a legacy backend instance.
+    if (error instanceof ApiError && (error.statusCode === 404 || error.statusCode === 405)) {
+      const products = await searchProductsByName(trimmed, signal).catch(() => [] as ApiProduct[]);
+      return {
+        products: Array.isArray(products) ? products.slice(0, limit) : [],
+        categories: [],
+        banners: [],
+        totalCount: Array.isArray(products) ? products.length : 0,
+      };
+    }
+    throw error;
+  }
+}
+
 export function searchProductsByName(name: string, signal?: AbortSignal) {
   const url = `${PRODUCT_API_BASE}/products/search/name?name=${encodeURIComponent(name)}`;
   return apiFetch<ApiProduct[]>(url, undefined, signal);
@@ -779,25 +961,15 @@ function unwrapApiData<T>(payload: T | { data?: T }): T {
 }
 
 export async function fetchUserProfile(
-  userId: string | number,
+  _userId?: string | number,
   signal?: AbortSignal,
 ): Promise<ApiUserProfile> {
-  const encodedId = encodeURIComponent(String(userId));
-  try {
-    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
-      `${USER_API_BASE}/${encodedId}`,
-      undefined,
-      signal,
-    );
-    return unwrapApiData(raw);
-  } catch {
-    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
-      `${USER_API_BASE}/profile`,
-      undefined,
-      signal,
-    );
-    return unwrapApiData(raw);
-  }
+  const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
+    `${USER_API_BASE}/profile`,
+    undefined,
+    signal,
+  );
+  return unwrapApiData(raw);
 }
 
 export async function updateUserProfile(
@@ -805,7 +977,6 @@ export async function updateUserProfile(
   profile: ApiUpdateUserProfileRequest,
   signal?: AbortSignal,
 ): Promise<ApiUserProfile | void> {
-  const encodedId = encodeURIComponent(String(userId));
   const body = JSON.stringify({
     id: userId,
     firstName: profile.firstName ?? profile.name,
@@ -815,21 +986,12 @@ export async function updateUserProfile(
     phoneNumber: profile.phoneNumber,
     username: profile.username,
   });
-  try {
-    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile } | void>(
-      `${USER_API_BASE}/${encodedId}`,
-      { method: "PUT", body },
-      signal,
-    );
-    return raw ? unwrapApiData(raw) : undefined;
-  } catch {
-    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile } | void>(
-      `${USER_API_BASE}/profile`,
-      { method: "PUT", body },
-      signal,
-    );
-    return raw ? unwrapApiData(raw) : undefined;
-  }
+  const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile } | void>(
+    `${USER_API_BASE}/profile`,
+    { method: "PUT", body },
+    signal,
+  );
+  return raw ? unwrapApiData(raw) : undefined;
 }
 
 export async function fetchUserAddresses(

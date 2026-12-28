@@ -17,12 +17,13 @@ import { useToast } from "@/hooks/use-toast";
 import { cn, isNewProduct } from "@/lib/utils";
 import type { Product, ProductVariant, ProductVariantOption } from "@/types/product";
 import type { CategoryAttributeDefinition } from "@/lib/filters/types";
-import { useBasketStore } from "@/store/basketStore";
+import { formatBasketErrorMessage, useBasketStore } from "@/store/basketStore";
 import { useCompareStore } from "@/store/compareStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { toImageSrc } from "@/lib/base64";
 import { prefetchProduct } from "@/lib/route-prefetch";
 import {
+  formatWarrantyLabel,
   getEffectiveStock,
   isProductOptionOutOfStock,
   isProductOutOfStock,
@@ -177,8 +178,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const showNewBadge = isNewProduct(product) && !product.badge;
   const hasRating = typeof product.rating === "number" && product.rating > 0;
   const secondaryImage = product.additionalImages?.[0];
-  const cardIntro =
-    product.introSummary || (isCatalog ? product.description : undefined);
+  const cardIntro = isCatalog
+    ? product.introSummary || product.description
+    : undefined;
+  const warrantyText = formatWarrantyLabel(product);
 
   const selectedVariantSummary = useMemo(() => {
     const entries = Object.entries(selectedOptions);
@@ -293,10 +296,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
           ? `${product.name} (${selectedVariantSummary})`
           : product.name,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -560,6 +563,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
             <BookOpen className="h-2.5 w-2.5" />
             معرفی کامل
           </span>
+        )}
+
+        {warrantyText && (
+          <div className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-md bg-emerald-50/90 px-1.5 py-0.5 text-[10px] sm:text-[10.5px] font-medium text-emerald-700 border border-emerald-200/70">
+            <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-600" />
+            <span className="truncate">{warrantyText}</span>
+          </div>
         )}
 
         {/* Interactive Variants Strip (Color Swatches + Size/Capacity Chips) */}

@@ -4,18 +4,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Heart, Package, Share, ShoppingCart, Store } from "lucide-react";
+import { Heart, Package, Share, ShieldCheck, ShoppingCart, Store } from "lucide-react";
 import type { Product, ProductVariantOption } from "@/types/product";
 import ProductVariantSelector, {
   getDefaultVariantSelection,
 } from "@/components/product/ProductVariantSelector";
 import { useToast } from "@/hooks/use-toast";
-import { useBasketStore } from "@/store/basketStore";
+import { formatBasketErrorMessage, useBasketStore } from "@/store/basketStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { cn } from "@/lib/utils";
 import { trackActivity } from "@/lib/activity";
 import { isMockProduct } from "@/lib/mock-guard";
 import {
+  formatWarrantyLabel,
   getEffectiveStock,
   isProductOptionOutOfStock,
   isProductOutOfStock,
@@ -165,10 +166,10 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
           ? `${product.name} (${summary}) با موفقیت به سبد خرید اضافه شد.`
           : `${product.name} با موفقیت به سبد خرید شما افزوده شد.`,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -226,6 +227,18 @@ const ProductPurchaseBox: React.FC<ProductPurchaseBoxProps> = ({ product }) => {
               </Badge>
             </div>
           </div>
+
+          {formatWarrantyLabel(product) && (
+            <div className="flex items-center justify-between gap-2 text-xs md:text-sm">
+              <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                گارانتی
+              </span>
+              <span className="font-medium text-emerald-700 text-left truncate">
+                {formatWarrantyLabel(product)}
+              </span>
+            </div>
+          )}
 
           {showStockRow && (
             <div className="flex items-center justify-between text-xs md:text-sm">

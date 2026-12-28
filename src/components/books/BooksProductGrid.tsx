@@ -5,7 +5,7 @@ import { Product } from '@/types/product';
 import { Heart, ShoppingCart, Eye, BookOpen, Star, Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -47,10 +47,10 @@ const BooksProductGrid: React.FC<BooksProductGridProps> = ({ products }) => {
         title: "به سبد خرید اضافه شد",
         description: product.name,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }

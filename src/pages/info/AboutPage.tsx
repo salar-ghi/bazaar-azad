@@ -35,7 +35,7 @@ const HIGHLIGHTS = [
   {
     icon: Truck,
     title: "ارسال سراسری به تمام ایران",
-    desc: `ارسال سفارش‌ها از طریق پست معمولی و تیپاکس در بازه ۳ تا ۷ روز کاری، همراه با ارسال رایگان برای خریدهای بالای ${FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان.`,
+    desc: `ارسال سفارش‌ها از طریق پست و تیپاکس (پس کرایه) در بازه ۳ تا ۷ روز کاری، همراه با ارسال رایگان پستی برای خریدهای بالای ${FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان.`,
   },
 ];
 

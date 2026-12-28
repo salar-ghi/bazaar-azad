@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
 import { Product } from '@/types/product';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { toImageSrc } from '@/lib/base64';
 import { isMockProduct } from '@/lib/mock-guard';
@@ -42,10 +42,10 @@ const ProductGrid: React.FC<ProductGridProps> = ({ product }) => {
         title: "محصول به سبد خرید اضافه شد",
         description: `${product.name} با موفقیت به سبد خرید افزوده شد.`,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }

@@ -14,6 +14,7 @@ import Index from "./pages/Index";
 
 // Route-level code splitting: home `/` is eager to avoid a 4-hop waterfall; other routes load on demand.
 const NotFound = lazy(routeLoaders.notFound);
+const SearchPage = lazy(routeLoaders.search);
 const ProductDetails = lazy(routeLoaders.productDetails);
 const CategoryPage = lazy(routeLoaders.category);
 const BasketPage = lazy(routeLoaders.basket);
@@ -169,6 +170,7 @@ const App = () => (
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/product/:id" element={<ProductDetails />} />
           <Route path="/offers" element={<CategoryPage categoryOverride="offers" />} />
           <Route path="/category/:category" element={<CategoryPage />} />

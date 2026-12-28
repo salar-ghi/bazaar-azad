@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Scale, Star, ShoppingCart, Eye } from 'lucide-react';
 import { Product } from '@/types/product';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useCompareStore } from '@/store/compareStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -31,10 +31,10 @@ const ToysProductGrid: React.FC<ToysProductGridProps> = ({ products }) => {
         title: "به سبد اضافه شد",
         description: product.name,
       });
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }

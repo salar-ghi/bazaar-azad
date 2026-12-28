@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useUserStore } from './userStore';
+import { clearAuthTokens } from '../lib/auth';
 import { mapApiAddress, toApiAddressPayload } from '../lib/services/userService';
 
 function encodeBase64UrlUtf8(obj) {
@@ -20,15 +21,19 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
+    clearAuthTokens();
     useUserStore.setState({
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      isHydratingProfile: false,
+      profileHydratedForUserId: null,
       savedProfiles: {},
     });
   });
 
   afterEach(() => {
+    clearAuthTokens();
     globalThis.fetch = originalFetch;
   });
 
@@ -109,11 +114,13 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
     });
   });
 
-  test('hydrates profile and addresses from backend /api/User endpoints when available and maintains single default address', async () => {
+  test('hydrates profile and addresses from /api/User/profile without calling legacy /api/User/{id} and maintains single default address', async () => {
     const token = makeJwt({ sub: '77', unique_name: 'mina' });
+    const requestedUrls = [];
 
     globalThis.fetch = async (url, init) => {
       const urlStr = String(url);
+      requestedUrls.push(urlStr);
       if (urlStr.endsWith('/Auth/login')) {
         return new Response(
           JSON.stringify({
@@ -124,7 +131,7 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
       }
-      if (urlStr.endsWith('/User/77') && (!init?.method || init.method === 'GET')) {
+      if (urlStr.endsWith('/User/profile') && (!init?.method || init.method === 'GET')) {
         return new Response(
           JSON.stringify({
             id: 77,
@@ -158,6 +165,9 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
 
     await useUserStore.getState().login('09123334455', 'secret123');
     await useUserStore.getState().hydrateProfile();
+
+    expect(requestedUrls.some((u) => u.endsWith('/User/profile'))).toBe(true);
+    expect(requestedUrls.some((u) => u.endsWith('/User/77'))).toBe(false);
 
     const user = useUserStore.getState().user;
     expect(user?.name).toBe('مینا');
@@ -196,5 +206,31 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
     expect(payload.isPrimary).toBe(true);
     expect(payload.isDefault).toBe(true);
     expect(mapApiAddress(payload).address).toBe('خیابان شریعتی، پلاک ۲۰');
+  });
+
+  test('skips /api/User/profile requests when unauthenticated or lacking a Bearer token', async () => {
+    let fetchCalls = 0;
+    globalThis.fetch = async () => {
+      fetchCalls += 1;
+      return new Response('{}', { status: 200 });
+    };
+
+    // Unauthenticated visitor
+    await useUserStore.getState().hydrateProfile();
+    expect(fetchCalls).toBe(0);
+
+    // Persisted authenticated user snapshot without an active Bearer token
+    useUserStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '77',
+        username: 'mina',
+        phoneNumber: '09123334455',
+        addresses: [],
+        orders: [],
+      },
+    });
+    await useUserStore.getState().hydrateProfile();
+    expect(fetchCalls).toBe(0);
   });
 });

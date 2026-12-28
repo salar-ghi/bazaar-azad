@@ -57,14 +57,19 @@ const TermsPage: React.FC = () => {
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1">
                 <p className="font-bold text-slate-900">{tipaxOption.title}</p>
                 <p className="text-xs text-slate-600">
-                  هزینه ارسال: <strong>{tipaxOption.price.toLocaleString("fa-IR")} تومان</strong>
+                  هزینه ارسال:{" "}
+                  <strong>
+                    {tipaxOption.isFreightCollect
+                      ? `${tipaxOption.priceLabel || "پس کرایه"} (پرداخت هنگام تحویل)`
+                      : `${tipaxOption.price.toLocaleString("fa-IR")} تومان`}
+                  </strong>
                 </p>
                 <p className="text-xs text-slate-600">زمان تحویل: {tipaxOption.etaDays}</p>
               </div>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-emerald-900 text-xs sm:text-sm">
               <strong>ارسال رایگان:</strong> برای سفارش‌هایی که مبلغ نهایی سبد خرید (پس از کسر تخفیف‌ها) برابر یا بیشتر از{" "}
-              <strong>{FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان</strong> باشد، هزینه ارسال به‌صورت خودکار <strong>۰ تومان</strong> محاسبه می‌شود.
+              <strong>{FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان</strong> باشد، هزینه ارسال پستی به‌صورت خودکار <strong>۰ تومان</strong> محاسبه می‌شود.
             </div>
             <p className="text-xs text-slate-600">
               بازه تحویل ۳ تا ۷ روز کاری شامل روزهای تعطیل رسمی نیست و ممکن است در شهرهای دورافتاده یا شرایط خاص حمل‌ونقل اندکی تغییر کند.

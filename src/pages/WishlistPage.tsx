@@ -95,10 +95,11 @@ const WishlistPage = () => {
         title: "به سبد اضافه شد",
         description: product.name,
       });
-    } catch {
+    } catch (error) {
+      const { formatBasketErrorMessage } = await import('@/store/basketStore');
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -114,9 +115,13 @@ const WishlistPage = () => {
         description: `${addedCount} محصول به سبد خرید اضافه شد`,
       });
     } else {
+      const firstFailure = results.find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected',
+      )?.reason;
+      const { formatBasketErrorMessage } = await import('@/store/basketStore');
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(firstFailure),
         variant: "destructive",
       });
     }

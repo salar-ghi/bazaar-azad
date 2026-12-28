@@ -126,7 +126,7 @@ const Index = () => {
         <section className="mb-6 md:mb-8 mt-3">
           <div className="w-full px-[20px] md:container md:mx-auto md:px-4">
             {isLoading && !data ? (
-              <Skeleton className="aspect-[16/7] md:aspect-[16/5] w-full rounded-2xl" />
+              <Skeleton className="aspect-[20/13] sm:aspect-[2/1] md:aspect-[4/1] md:max-h-[420px] w-full rounded-2xl" />
             ) : (
               <HeroCarousel items={heroItems} />
             )}

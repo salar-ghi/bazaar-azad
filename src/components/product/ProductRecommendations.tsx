@@ -131,10 +131,11 @@ const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
         title: 'به سبد خرید اضافه شد',
         description: product.name,
       });
-    } catch {
+    } catch (error) {
+      const { formatBasketErrorMessage } = await import('@/store/basketStore');
       toast({
         title: 'خطا در افزودن به سبد خرید',
-        description: 'لطفاً دوباره تلاش کنید.',
+        description: formatBasketErrorMessage(error),
         variant: 'destructive',
       });
     }

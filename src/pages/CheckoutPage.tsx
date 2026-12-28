@@ -23,7 +23,7 @@ import { ArrowRight, CreditCard, MapPin, Package, Check, ChevronDown, ChevronUp,
 import { OpenStreetMapPicker, PinnedAddressData } from '@/components/common/OpenStreetMapPicker';
 import PromoCodeBox from '@/components/checkout/PromoCodeBox';
 import { toImageSrc } from '@/lib/base64';
-import { useBasketStore } from '@/store/basketStore';
+import { formatBasketErrorMessage, useBasketStore } from '@/store/basketStore';
 import { useLocationStore } from '@/store/locationStore';
 import { useUserStore } from '@/store/userStore';
 import {
@@ -749,7 +749,11 @@ const CheckoutPage = () => {
                                     <p className="text-xs sm:text-sm text-gray-500 mt-1">{option.desc}</p>
                                   </label>
                                   <div className="text-left shrink-0 whitespace-nowrap">
-                                    {shippingInfo.isFree ? (
+                                    {option.isFreightCollect ? (
+                                      <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-xs font-bold">
+                                        {option.priceLabel || 'پس کرایه'}
+                                      </span>
+                                    ) : shippingInfo.isFree ? (
                                       <div className="flex flex-col items-end gap-0.5">
                                         <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-bold">
                                           رایگان
@@ -768,13 +772,17 @@ const CheckoutPage = () => {
                               </div>
                             ))}
 
-                            {shippingInfo.isFree ? (
+                            {shippingInfo.isFreightCollect ? (
+                              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+                                هزینه ارسال از طریق تیپاکس به‌صورت <strong>پس کرایه</strong> هنگام تحویل به مامور تیپاکس پرداخت می‌شود و به مبلغ پرداخت آنلاین اضافه نمی‌گردد.
+                              </div>
+                            ) : shippingInfo.isFree ? (
                               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 font-medium">
                                 تبریک! سفارش شما مشمول ارسال رایگان شده است.
                               </div>
                             ) : (
                               <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-xs text-slate-600">
-                                با خرید بالای ۱۰ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
+                                با خرید بالای ۱۵ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
                                 {shippingInfo.remainingForFree > 0 && (
                                   <span className="mr-1 font-medium text-primary tabular-nums">
                                     ({shippingInfo.remainingForFree.toLocaleString('fa-IR')} تومان تا ارسال رایگان)
@@ -952,7 +960,11 @@ const CheckoutPage = () => {
                             <div className="flex items-center gap-1.5 mt-2">
                               <button
                                 type="button"
-                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                onClick={() =>
+                                  void updateQuantity(item.id, item.quantity + 1).catch((err) =>
+                                    toast.error(formatBasketErrorMessage(err)),
+                                  )
+                                }
                                 className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"
                                 title="افزایش تعداد"
                               >
@@ -963,9 +975,13 @@ const CheckoutPage = () => {
                                 type="button"
                                 onClick={() => {
                                   if (item.quantity > 1) {
-                                    updateQuantity(item.id, item.quantity - 1);
+                                    void updateQuantity(item.id, item.quantity - 1).catch((err) =>
+                                      toast.error(formatBasketErrorMessage(err)),
+                                    );
                                   } else {
-                                    removeItem(item.id);
+                                    void removeItem(item.id).catch((err) =>
+                                      toast.error(formatBasketErrorMessage(err)),
+                                    );
                                   }
                                 }}
                                 className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition"
@@ -1023,7 +1039,11 @@ const CheckoutPage = () => {
 
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">هزینه ارسال:</span>
-                      {shippingInfo.isFree && basketItems.length > 0 ? (
+                      {shippingInfo.isFreightCollect && basketItems.length > 0 ? (
+                        <span className="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-bold">
+                          پس کرایه
+                        </span>
+                      ) : shippingInfo.isFree && basketItems.length > 0 ? (
                         <span className="inline-flex items-center gap-1.5">
                           <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] font-bold">
                             رایگان
@@ -1034,9 +1054,14 @@ const CheckoutPage = () => {
                         <span className="tabular-nums">{breakdown.shipping.toLocaleString('fa-IR')} تومان</span>
                       )}
                     </div>
-                    {!shippingInfo.isFree && basketItems.length > 0 && (
+                    {shippingInfo.isFreightCollect && basketItems.length > 0 && (
+                      <p className="text-[11px] text-amber-700 leading-relaxed">
+                        هزینه ارسال تیپاکس هنگام تحویل به مامور تیپاکس پرداخت می‌شود.
+                      </p>
+                    )}
+                    {!shippingInfo.isFree && !shippingInfo.isFreightCollect && basketItems.length > 0 && (
                       <p className="text-[11px] text-gray-500 leading-relaxed">
-                        با خرید بالای ۱۰ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
+                        با خرید بالای ۱۵ میلیون تومان، ارسال سفارش شما رایگان خواهد بود.
                       </p>
                     )}
 

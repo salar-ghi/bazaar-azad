@@ -1,9 +1,8 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import bazarazadLogo from '@/assets/bazarazad-logo.png';
 import { prefetchRoute } from '@/lib/route-prefetch';
 import {
-  Search,
   User,
   Heart,
   Flame,
@@ -13,9 +12,9 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useUserStore } from '@/store/userStore';
 import { useLocationStore } from '@/store/locationStore';
+import GlobalSearchBar from '@/components/search/GlobalSearchBar';
 import CartDrawer from './CartDrawer';
 import CompareFloatingBar from './CompareFloatingBar';
 import MegaMenu from './MegaMenu';
@@ -35,23 +34,11 @@ const quickLinks = [
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useUserStore();
   const city = useLocationStore((state) => state.city);
-  const navigate = useNavigate();
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
   const [userMenuLoaded, setUserMenuLoaded] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = () => logout();
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      navigate('/category/electronics');
-      return;
-    }
-    navigate(`/category/electronics?q=${encodeURIComponent(trimmed)}`);
-  };
 
   return (
     <div className="sticky top-0 z-50">
@@ -72,23 +59,8 @@ const Navbar = () => {
               </span>
             </Link>
 
-            {/* Search bar */}
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-3xl">
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جستجو در میلیون‌ها کالا و فروشگاه..."
-                className="h-9 rounded-lg border-border bg-muted/70 pr-10 text-xs focus-visible:ring-2 focus-visible:ring-primary/30 md:text-sm"
-              />
-              <button
-                type="submit"
-                aria-label="جستجو"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            </form>
+            {/* Global Search Bar */}
+            <GlobalSearchBar />
 
             {/* Location — desktop */}
             <Button

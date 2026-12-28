@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 export const routeLoaders = {
   index: () => import("@/pages/Index"),
+  search: () => import("@/pages/SearchPage"),
   productDetails: () => import("@/pages/ProductDetails"),
   category: () => import("@/pages/CategoryPage"),
   perfume: () => import("@/pages/PerfumePage"),
@@ -37,6 +38,7 @@ const prefetchedRoutes = new Set<RouteKey>();
 function resolveRouteKey(path: string): RouteKey | null {
   const clean = path.split("?")[0].split("#")[0];
   if (clean === "/") return "index";
+  if (clean === "/search") return "search";
   if (clean === "/offers") return "category";
   if (clean.startsWith("/product/")) return "productDetails";
   if (clean === "/category/perfume") return "perfume";

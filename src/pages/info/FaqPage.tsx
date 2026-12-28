@@ -32,13 +32,13 @@ const FAQ_ITEMS = [
   {
     id: "shipping-cost",
     question: "هزینه ارسال چقدر است و چه زمانی رایگان می‌شود؟",
-    answer: `هزینه ارسال با ${standardOption.title} برابر ${standardOption.price.toLocaleString("fa-IR")} تومان و با ${tipaxOption.title} برابر ${tipaxOption.price.toLocaleString("fa-IR")} تومان است. در صورتی که مبلغ نهایی سفارش شما (پس از اعمال تخفیف) برابر یا بالای ${FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان باشد، ارسال سفارش کاملاً رایگان (۰ تومان) محاسبه می‌شود.`,
+    answer: `هزینه ارسال با ${standardOption.title} برابر ${standardOption.price.toLocaleString("fa-IR")} تومان و با ${tipaxOption.title} به‌صورت ${tipaxOption.priceLabel || "پس کرایه"} (پرداخت هنگام تحویل) است. در صورتی که مبلغ نهایی سفارش شما (پس از اعمال تخفیف) برابر یا بالای ${FREE_SHIPPING_THRESHOLD_TOMAN.toLocaleString("fa-IR")} تومان باشد، ارسال پستی سفارش کاملاً رایگان (۰ تومان) محاسبه می‌شود.`,
   },
   {
     id: "delivery-time",
     question: "زمان تحویل سفارش‌ها چقدر است؟",
     answer:
-      "سفارش‌ها پس از ثبت و پردازش از طریق پست معمولی یا تیپاکس ارسال می‌شوند و معمولاً بین ۳ تا ۷ روز کاری به دست مشتری می‌رسند. روزهای تعطیل رسمی جزو روزهای کاری محسوب نمی‌شوند.",
+      "سفارش‌ها پس از ثبت و پردازش از طریق پست یا تیپاکس ارسال می‌شوند و معمولاً بین ۳ تا ۷ روز کاری به دست مشتری می‌رسند. روزهای تعطیل رسمی جزو روزهای کاری محسوب نمی‌شوند.",
   },
   {
     id: "tracking",

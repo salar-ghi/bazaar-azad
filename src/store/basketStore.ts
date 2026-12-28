@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api';
 import { migrateBrandedStorageKey } from '@/lib/branded-storage';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -91,6 +92,88 @@ function notifyPromoCleared(reason?: string | null) {
     description:
       reason || 'کد تخفیف اعمال‌شده دیگر برای سبد خرید یا حساب کاربری شما معتبر نیست.',
   });
+}
+
+const PERSIAN_TEXT_RE = /[\u0600-\u06FF]/;
+
+/** Maps backend `ApiErrorResponse` (`message`, `errorCode`, `statusCode`) to clear Persian reasons. */
+export function formatBasketErrorMessage(error: unknown): string {
+  const apiErr = error instanceof ApiError ? error : null;
+  const errorCode = (
+    apiErr?.errorCode ??
+    (error && typeof error === 'object' && 'errorCode' in error
+      ? String((error as { errorCode?: unknown }).errorCode ?? '')
+      : '')
+  ).toLowerCase();
+  const statusCode =
+    apiErr?.statusCode ??
+    (error && typeof error === 'object' && 'statusCode' in error
+      ? Number((error as { statusCode?: unknown }).statusCode)
+      : undefined);
+  const rawMessage = (
+    apiErr?.serverMessage ??
+    (error instanceof Error ? error.message : String(error ?? ''))
+  ).trim();
+
+  if (rawMessage && PERSIAN_TEXT_RE.test(rawMessage)) {
+    return rawMessage;
+  }
+
+  const hay = `${errorCode} ${rawMessage}`.toLowerCase();
+
+  if (
+    hay.includes('out_of_stock') ||
+    hay.includes('insufficient_stock') ||
+    hay.includes('insufficient stock') ||
+    hay.includes('out of stock') ||
+    hay.includes('stock') ||
+    hay.includes('inventory')
+  ) {
+    return 'موجودی این کالا در انبار کافی نیست.';
+  }
+  if (
+    hay.includes('product_not_found') ||
+    hay.includes('not_found') ||
+    hay.includes('not found') ||
+    statusCode === 404
+  ) {
+    return 'محصول مورد نظر یافت نشد یا در حال حاضر ناموجود است.';
+  }
+  if (
+    hay.includes('unavailable') ||
+    hay.includes('inactive') ||
+    hay.includes('discontinued')
+  ) {
+    return 'این محصول در حال حاضر قابل خرید نیست.';
+  }
+  if (
+    hay.includes('max_quantity') ||
+    hay.includes('quantity_limit') ||
+    hay.includes('invalid_quantity') ||
+    hay.includes('quantity')
+  ) {
+    return 'تعداد انتخاب‌شده برای این محصول مجاز نیست.';
+  }
+  if (statusCode === 401 || hay.includes('unauthorized')) {
+    return 'نشست کاربری شما منقضی شده است؛ لطفاً دوباره وارد شوید.';
+  }
+  if (statusCode === 403 || hay.includes('forbidden')) {
+    return 'دسترسی به سبد خرید مجاز نیست.';
+  }
+  if (statusCode === 429) {
+    return 'تعداد درخواست‌ها زیاد است؛ لطفاً چند لحظه دیگر تلاش کنید.';
+  }
+  if (typeof statusCode === 'number' && statusCode >= 500) {
+    return 'خطای موقت سرور؛ لطفاً کمی بعد دوباره تلاش کنید.';
+  }
+  if (hay.includes('failed to fetch') || hay.includes('networkerror') || hay.includes('network')) {
+    return 'ارتباط با سرور برقرار نشد؛ اتصال اینترنت خود را بررسی کنید.';
+  }
+  if (statusCode === 400 && rawMessage && !rawMessage.startsWith('API ')) {
+    return rawMessage;
+  }
+
+  return 'امکان به‌روزرسانی سبد خرید وجود ندارد. لطفاً دوباره تلاش کنید.';
 }
 
 let promoValidationSeq = 0;
@@ -281,7 +364,7 @@ export const useBasketStore = create<BasketStore>()(
       addItem: async (product: Product, quantity = 1) => {
         assertNotMockProduct(product);
         const mutationSeq = beginMutation();
-        const previous = get().items;
+        const previousItems = get().items.map((item) => ({ ...item }));
         const ownerId = getBasketOwnerId(currentUserId());
         set((state) => {
           const existingItem = state.items.find((item) => item.id === product.id);
@@ -327,10 +410,11 @@ export const useBasketStore = create<BasketStore>()(
             void get().revalidatePromoCode(currentUserId(), { notifyOnClear: true });
           }
         } catch (error) {
+          const friendlyMessage = formatBasketErrorMessage(error);
           if (mutationSeq === basketMutationSeq) {
             set({
-              items: previous,
-              error: error instanceof Error ? error.message : 'Add to basket failed',
+              items: previousItems,
+              error: friendlyMessage,
             });
           }
           throw error;
@@ -341,9 +425,9 @@ export const useBasketStore = create<BasketStore>()(
       },
 
       updateQuantity: async (productId: number, quantity: number) => {
-        const previous = get().items;
+        const previousItems = get().items.map((item) => ({ ...item }));
         const ownerId = getBasketOwnerId(currentUserId());
-        const existing = previous.find((i) => i.id === productId);
+        const existing = previousItems.find((i) => i.id === productId);
         if (
           (existing && isMockProduct(existing)) ||
           !Number.isInteger(productId) ||
@@ -352,7 +436,7 @@ export const useBasketStore = create<BasketStore>()(
           set({
             ownerId,
             error: null,
-            items: previous.filter((item) => item.id !== productId && !isMockProduct(item)),
+            items: previousItems.filter((item) => item.id !== productId && !isMockProduct(item)),
           });
           return;
         }
@@ -400,10 +484,11 @@ export const useBasketStore = create<BasketStore>()(
             }
           }
         } catch (error) {
+          const friendlyMessage = formatBasketErrorMessage(error);
           if (mutationSeq === basketMutationSeq) {
             set({
-              items: previous,
-              error: error instanceof Error ? error.message : 'Update basket failed',
+              items: previousItems,
+              error: friendlyMessage,
             });
           }
           throw error;
@@ -414,9 +499,9 @@ export const useBasketStore = create<BasketStore>()(
       },
 
       removeItem: async (productId: number) => {
-        const previous = get().items;
+        const previousItems = get().items.map((item) => ({ ...item }));
         const ownerId = getBasketOwnerId(currentUserId());
-        const existing = previous.find((i) => i.id === productId);
+        const existing = previousItems.find((i) => i.id === productId);
         if (
           (existing && isMockProduct(existing)) ||
           !Number.isInteger(productId) ||
@@ -425,7 +510,7 @@ export const useBasketStore = create<BasketStore>()(
           set({
             ownerId,
             error: null,
-            items: previous.filter((item) => item.id !== productId && !isMockProduct(item)),
+            items: previousItems.filter((item) => item.id !== productId && !isMockProduct(item)),
           });
           return;
         }
@@ -468,10 +553,11 @@ export const useBasketStore = create<BasketStore>()(
             }
           }
         } catch (error) {
+          const friendlyMessage = formatBasketErrorMessage(error);
           if (mutationSeq === basketMutationSeq) {
             set({
-              items: previous,
-              error: error instanceof Error ? error.message : 'Remove from basket failed',
+              items: previousItems,
+              error: friendlyMessage,
             });
           }
           throw error;

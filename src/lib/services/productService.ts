@@ -291,8 +291,17 @@ export async function fetchFullProduct(
   const introSummary =
     mapped.introSummary || contentBlocks?.find((b) => b.text)?.text?.slice(0, 160);
 
+  const fallbackWarranty =
+    !mapped.warrantyLabel && specifications["گارانتی"]
+      ? specifications["گارانتی"].includes("گارانتی")
+        ? specifications["گارانتی"]
+        : `گارانتی ${specifications["گارانتی"]}`
+      : undefined;
+
   const product: Product = {
     ...mapped,
+    warrantyLabel: mapped.warrantyLabel ?? fallbackWarranty,
+    warrantyName: mapped.warrantyName ?? specifications["گارانتی"],
     image: finalPrimary || mapped.image,
     additionalImages: additionalImages.length ? additionalImages : mapped.additionalImages,
 

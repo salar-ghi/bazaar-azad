@@ -8,6 +8,7 @@ import {
   Minus,
   Plus,
   Share2,
+  ShieldCheck,
   ShoppingCart,
   Star,
   X,
@@ -19,7 +20,8 @@ import type { Product, ProductVariantOption } from "@/types/product";
 import ProductVariantSelector, {
   getDefaultVariantSelection,
 } from "@/components/product/ProductVariantSelector";
-import { useBasketStore } from "@/store/basketStore";
+import { formatBasketErrorMessage, useBasketStore } from "@/store/basketStore";
+import { formatWarrantyLabel } from "@/lib/category-mappers";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useCompareStore } from "@/store/compareStore";
 import { useToast } from "@/hooks/use-toast";
@@ -155,10 +157,10 @@ const ProductQuickViewModal = ({
           : `${product.name} - تعداد: ${quantity}`,
       });
       setQuantity(1);
-    } catch {
+    } catch (error) {
       toast({
         title: "خطا در افزودن به سبد خرید",
-        description: "لطفاً دوباره تلاش کنید.",
+        description: formatBasketErrorMessage(error),
         variant: "destructive",
       });
     }
@@ -336,6 +338,13 @@ const ProductQuickViewModal = ({
                   </div>
                 )}
               </div>
+
+              {formatWarrantyLabel(product) && (
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{formatWarrantyLabel(product)}</span>
+                </div>
+              )}
 
               <h2 className="text-lg sm:text-xl font-extrabold leading-relaxed text-slate-900">
                 {product.name}
