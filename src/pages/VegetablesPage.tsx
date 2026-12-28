@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
-import { categorySeo } from '@/lib/seo-config';
+import { buildCategorySeo } from '@/lib/product-seo';
 import VegetablesHeader from '@/components/vegetables/VegetablesHeader';
 import VegetablesFilters from '@/components/vegetables/VegetablesFilters';
 import VegetablesProductsList from '@/components/vegetables/VegetablesProductsList';
@@ -41,9 +41,26 @@ const VegetablesPage = () => {
   // Get seasonal products (products marked as new)
   const seasonalProducts = sourceProducts.filter(p => p.isNew);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: 'vegetables',
+        categoryName: 'میوه و سبزیجات',
+        products: sourceProducts,
+        path: '/category/vegetables',
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <SEO title={categorySeo['vegetables'].title} description={categorySeo['vegetables'].description} path={categorySeo['vegetables'].path} keywords={categorySeo['vegetables'].keywords} />
+      <SEO
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
+      />
       <Navbar />
       
       <main className="flex-grow">

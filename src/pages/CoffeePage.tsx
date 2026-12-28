@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import CoffeeHeader from "@/components/coffee/CoffeeHeader";
 import CoffeeTasteFilters from "@/components/coffee/CoffeeTasteFilters";
 import CoffeeBanner from "@/components/coffee/CoffeeBanner";
@@ -128,17 +127,28 @@ const CoffeePage = () => {
     setIsQuickViewOpen(true);
   };
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "coffee",
+        categoryName: "قهوه و تجهیزات باریستا",
+        products: sourceProducts,
+        path: "/category/coffee",
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-amber-50/40 via-white to-orange-50/30"
     >
       <SEO
-        title={categorySeo["coffee"].title}
-        description={categorySeo["coffee"].description}
-        path={categorySeo["coffee"].path}
-        keywords={categorySeo["coffee"].keywords}
-        jsonLd={buildItemListJsonLd("قهوه و تجهیزات کافی", filteredAndSortedProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

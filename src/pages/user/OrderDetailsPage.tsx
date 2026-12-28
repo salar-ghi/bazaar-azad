@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -84,9 +85,19 @@ const OrderDetailsPage = () => {
     remoteOrder ??
     user?.orders.find((o) => String(o.id) === String(orderId));
 
+  const seoElement = (
+    <SEO
+      title={orderId ? `جزئیات سفارش ${orderId}` : 'جزئیات سفارش'}
+      description="مشاهده جزئیات اقلام، روش پرداخت و وضعیت ارسال سفارش در بازار آزاد."
+      path={orderId ? `/user/orders/${orderId}` : '/user/orders'}
+      noindex
+    />
+  );
+
   if (isLoadingOrder && !order) {
     return (
       <div className="min-h-screen flex flex-col" dir="rtl">
+        {seoElement}
         <Navbar />
         <main className="flex-grow container mx-auto py-16 px-4 flex flex-col items-center justify-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -100,6 +111,7 @@ const OrderDetailsPage = () => {
   if (!order) {
     return (
       <div className="min-h-screen flex flex-col" dir="rtl">
+        {seoElement}
         <Navbar />
         <main className="flex-grow container mx-auto py-8 px-4">
           <Card>
@@ -204,6 +216,7 @@ const OrderDetailsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col" dir="rtl">
+      {seoElement}
       <Navbar />
 
       <main className="flex-grow container mx-auto py-8 px-4">

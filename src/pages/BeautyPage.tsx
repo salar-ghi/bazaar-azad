@@ -12,8 +12,7 @@ import {
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import CategoryHeroBanner from "@/components/category/CategoryHeroBanner";
 import CategoryShell from "@/components/category/CategoryShell";
 import FacetSidebar from "@/components/filters/FacetSidebar";
@@ -94,17 +93,31 @@ const BeautyPage: React.FC = () => {
 
   const activeFilterCount = facets.activeCount + (activeSub !== "all" ? 1 : 0);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: isSkincare ? "skincare" : "beauty",
+        categoryName: isSkincare ? "مراقبت پوست" : "آرایشی و بهداشتی",
+        products: catalogSource,
+        path: isSkincare ? "/category/beauty?sub=skincare" : "/category/beauty",
+        ancestors: isSkincare
+          ? [{ name: "آرایشی و بهداشتی", path: "/category/beauty" }]
+          : undefined,
+      }),
+    [isSkincare, catalogSource],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-rose-50/40 via-white to-pink-50/30"
     >
       <SEO
-        title={categorySeo["beauty"].title}
-        description={categorySeo["beauty"].description}
-        path={categorySeo["beauty"].path}
-        keywords={categorySeo["beauty"].keywords}
-        jsonLd={buildItemListJsonLd("لوازم آرایشی و بهداشتی", filteredProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

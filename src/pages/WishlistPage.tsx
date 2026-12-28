@@ -149,7 +149,7 @@ const WishlistPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
-      <SEO title={pageSeo['wishlist'].title} description={pageSeo['wishlist'].description} path={pageSeo['wishlist'].path} />
+      <SEO title={pageSeo['wishlist'].title} description={pageSeo['wishlist'].description} path={pageSeo['wishlist'].path} noindex />
       <Navbar />
       
       <main className="flex-grow container mx-auto px-3 sm:px-4 py-5 sm:py-6">

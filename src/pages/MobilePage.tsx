@@ -11,8 +11,7 @@ import {
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import CategoryHeroBanner from "@/components/category/CategoryHeroBanner";
 import CategoryShell from "@/components/category/CategoryShell";
 import FacetSidebar from "@/components/filters/FacetSidebar";
@@ -62,17 +61,29 @@ const MobilePage = () => {
 
   const activeFilterCount = facets.activeCount + (activeBrandTab !== "all" ? 1 : 0);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "mobile",
+        categoryName: "گوشی موبایل",
+        products: mobileProducts,
+        path: "/category/mobile",
+        ancestors: [{ name: "کالای دیجیتال", path: "/category/electronics" }],
+      }),
+    [mobileProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-indigo-50/30"
     >
       <SEO
-        title={categorySeo["mobile"].title}
-        description={categorySeo["mobile"].description}
-        path={categorySeo["mobile"].path}
-        keywords={categorySeo["mobile"].keywords}
-        jsonLd={buildItemListJsonLd("گوشی موبایل", filteredProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

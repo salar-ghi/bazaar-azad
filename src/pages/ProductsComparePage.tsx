@@ -112,7 +112,7 @@ const ProductsComparePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SEO title={pageSeo['compare'].title} description={pageSeo['compare'].description} path={pageSeo['compare'].path} />
+      <SEO title={pageSeo['compare'].title} description={pageSeo['compare'].description} path={pageSeo['compare'].path} noindex />
       <Navbar />
       
       <main className="flex-grow container mx-auto py-8 px-4">

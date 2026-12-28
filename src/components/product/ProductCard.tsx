@@ -664,7 +664,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               itemType="https://schema.org/Offer"
             >
               <meta itemProp="priceCurrency" content="IRR" />
-              <meta itemProp="price" content={String(finalPrice)} />
+              <meta itemProp="price" content={String(Math.round(finalPrice * 10))} />
               <link
                 itemProp="availability"
                 href={

@@ -11,8 +11,7 @@ import {
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import CategoryHeroBanner from "@/components/category/CategoryHeroBanner";
 import CategoryShell from "@/components/category/CategoryShell";
 import FacetSidebar from "@/components/filters/FacetSidebar";
@@ -77,17 +76,29 @@ const LaptopPage = () => {
 
   const activeFilterCount = facets.activeCount + (activeCategory !== "all" ? 1 : 0);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "laptop",
+        categoryName: "لپ‌تاپ و نوت‌بوک",
+        products: laptopProducts,
+        path: "/category/laptop",
+        ancestors: [{ name: "کالای دیجیتال", path: "/category/electronics" }],
+      }),
+    [laptopProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-cyan-50/25"
     >
       <SEO
-        title={categorySeo["laptop"].title}
-        description={categorySeo["laptop"].description}
-        path={categorySeo["laptop"].path}
-        keywords={categorySeo["laptop"].keywords}
-        jsonLd={buildItemListJsonLd("لپ‌تاپ و نوت‌بوک", filteredProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

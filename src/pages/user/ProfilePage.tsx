@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -37,6 +38,12 @@ const ProfilePage: React.FC = () => {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center">
+        <SEO
+          title="پروفایل کاربری"
+          description="مدیریت حساب کاربری، سفارش‌ها و آدرس‌ها در بازار آزاد."
+          path="/user/profile"
+          noindex
+        />
         <p>در حال بارگذاری...</p>
       </div>
     );
@@ -53,6 +60,12 @@ const ProfilePage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title="پروفایل کاربری"
+        description="مدیریت حساب کاربری، سفارش‌ها و آدرس‌ها در بازار آزاد."
+        path="/user/profile"
+        noindex
+      />
       <Navbar />
       
       <main className="flex-grow py-8 bg-gray-50" dir='rtl'>

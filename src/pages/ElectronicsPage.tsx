@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import ElectronicsBanner from "@/components/electronics/ElectronicsBanner";
 import ElectronicsCategories from "@/components/electronics/ElectronicsCategories";
 import ElectronicsPromoStrip from "@/components/electronics/ElectronicsPromoStrip";
@@ -67,17 +66,28 @@ const ElectronicsPage = () => {
   const activeFilterCount =
     facets.activeCount + (activeCategory !== "all" ? 1 : 0);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "electronics",
+        categoryName: "کالای دیجیتال و الکترونیک",
+        products: baseProducts,
+        path: "/category/electronics",
+      }),
+    [baseProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-slate-50/70"
     >
       <SEO
-        title={categorySeo["electronics"].title}
-        description={categorySeo["electronics"].description}
-        path={categorySeo["electronics"].path}
-        keywords={categorySeo["electronics"].keywords}
-        jsonLd={buildItemListJsonLd("کالای دیجیتال و الکترونیک", filteredProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

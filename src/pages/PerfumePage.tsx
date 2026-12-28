@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import PerfumeHeader from "@/components/perfume/PerfumeHeader";
 import PerfumeNoteFilters, {
   scentFamilies,
@@ -168,17 +167,28 @@ const PerfumePage = () => {
     setIsQuickViewOpen(true);
   };
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "perfume",
+        categoryName: "عطر و ادکلن",
+        products: sourceProducts,
+        path: "/category/perfume",
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-purple-50/40 via-white to-pink-50/30"
     >
       <SEO
-        title={categorySeo["perfume"].title}
-        description={categorySeo["perfume"].description}
-        path={categorySeo["perfume"].path}
-        keywords={categorySeo["perfume"].keywords}
-        jsonLd={buildItemListJsonLd("عطر و ادکلن اصل", filteredAndSortedProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

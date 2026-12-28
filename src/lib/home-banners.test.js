@@ -22,7 +22,7 @@ describe('device-specific home banners', () => {
       name: 'عطر و ادکلن',
       imageUrl: 'data:image/png;base64,ZGVza3RvcA==',
       mobileImageUrl: 'data:image/webp;base64,bW9iaWxl',
-      link: 'https://bazaar-azad.lovable.app/category/perfume',
+      link: 'https://bazarazad.shop/category/perfume',
       type: 1,
       size: 4,
     };

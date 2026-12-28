@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
-import { categorySeo } from '@/lib/seo-config';
+import { buildCategorySeo } from '@/lib/product-seo';
 import BooksBanner from '@/components/books/BooksBanner';
 import BooksCategories from '@/components/books/BooksCategories';
 import BooksPromoStrip from '@/components/books/BooksPromoStrip';
@@ -47,9 +47,26 @@ const BooksPage: React.FC = () => {
     return products;
   }, [activeCategory, searchTerm, sourceProducts]);
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: 'books',
+        categoryName: 'کتاب و لوازم التحریر',
+        products: sourceProducts,
+        path: '/category/books',
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <SEO title={categorySeo['books'].title} description={categorySeo['books'].description} path={categorySeo['books'].path} keywords={categorySeo['books'].keywords} />
+      <SEO
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
+      />
       <Navbar />
       
       <main className="flex-grow">

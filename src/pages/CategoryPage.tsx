@@ -20,8 +20,7 @@ import ProductCard from "@/components/product/ProductCard";
 import ProductQuickViewModal from "@/components/product/ProductQuickViewModal";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buildItemListJsonLd, buildListingKeywords } from "@/lib/product-seo";
-import { categorySeo } from "@/lib/seo-config";
+import { buildCategorySeo } from "@/lib/product-seo";
 import { useCategoryProducts } from "@/hooks/useCategoryProducts";
 import {
   findCategoryAncestors,
@@ -167,19 +166,20 @@ const CategoryPage: React.FC<CategoryPageProps> = ({ categoryOverride }) => {
     shellAccent: "from-primary to-indigo-600",
   };
 
-  const preset = category ? categorySeo[slugLower] : undefined;
-  const seoTitle =
-    preset?.title ?? `${categoryName} | خرید آنلاین با ضمانت اصالت`;
-  const seoDescription =
-    preset?.description ??
-    `خرید آنلاین محصولات ${categoryName} با بهترین قیمت، ضمانت اصالت و ارسال سریع از فروشگاه bazarAzad.`;
-  const seoKeywords = buildListingKeywords(products, [
-    String(categoryName),
-    "خرید آنلاین",
-    "فروشگاه اینترنتی",
-    `خرید ${categoryName}`,
-    ...(preset?.keywords ?? []),
-  ]);
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: category || "all",
+        categoryName: String(categoryName),
+        products: baseProducts.length > 0 ? baseProducts : products,
+        path: slugLower === "offers" ? "/offers" : `/category/${category}`,
+        ancestors: ancestors.map((a) => ({
+          name: a.name,
+          path: getCategoryHref(a),
+        })),
+      }),
+    [category, categoryName, baseProducts, products, slugLower, ancestors],
+  );
 
   const handleReset = () => {
     facets.reset();
@@ -192,11 +192,11 @@ const CategoryPage: React.FC<CategoryPageProps> = ({ categoryOverride }) => {
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-slate-50/70"
     >
       <SEO
-        title={seoTitle}
-        description={seoDescription}
-        path={slugLower === "offers" ? "/offers" : `/category/${category}`}
-        keywords={seoKeywords}
-        jsonLd={buildItemListJsonLd(String(categoryName), products)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

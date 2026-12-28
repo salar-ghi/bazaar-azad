@@ -3,6 +3,9 @@ Allow: /
 Disallow: /basket
 Disallow: /checkout
 Disallow: /order-complete
+Disallow: /wishlist
+Disallow: /compare
+Disallow: /user/
 Disallow: /auth/
 
 Sitemap: https://bazarazad.shop/sitemap.xml

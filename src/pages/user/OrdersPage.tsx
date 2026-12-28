@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +55,12 @@ const OrdersPage = () => {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center">
+        <SEO
+          title="سفارش‌های من"
+          description="مشاهده تاریخچه و وضعیت سفارش‌ها در بازار آزاد."
+          path="/user/orders"
+          noindex
+        />
         <p>در حال بارگذاری...</p>
       </div>
     );
@@ -100,6 +107,12 @@ const OrdersPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title="سفارش‌های من"
+        description="مشاهده تاریخچه و وضعیت سفارش‌ها در بازار آزاد."
+        path="/user/orders"
+        noindex
+      />
       <Navbar />
       
       <main className="flex-grow py-8 bg-gray-50">

@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
-import { categorySeo } from '@/lib/seo-config';
+import { buildCategorySeo } from '@/lib/product-seo';
 import SupermarketBanner from '@/components/supermarket/SupermarketBanner';
 import SupermarketCategories from '@/components/supermarket/SupermarketCategories';
 import PromotionSection from '@/components/supermarket/PromotionSection';
@@ -47,9 +47,26 @@ const SupermarketPage = () => {
   );
   const newProducts = sourceProducts.filter((p) => p.isNew);
   
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: 'supermarket',
+        categoryName: 'سوپرمارکت آنلاین',
+        products: sourceProducts,
+        path: '/category/supermarket',
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <SEO title={categorySeo['supermarket'].title} description={categorySeo['supermarket'].description} path={categorySeo['supermarket'].path} keywords={categorySeo['supermarket'].keywords} />
+      <SEO
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
+      />
       <Navbar />
       
       <main className="flex-grow">

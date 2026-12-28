@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { toast } from 'sonner';
@@ -302,6 +303,12 @@ const OrderCompletePage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col" dir="rtl">
+      <SEO
+        title="نتیجه سفارش"
+        description="بررسی وضعیت پرداخت و مشاهده رسید سفارش در بازار آزاد."
+        path="/order-complete"
+        noindex
+      />
       <div className="print:hidden">
         <Navbar />
       </div>

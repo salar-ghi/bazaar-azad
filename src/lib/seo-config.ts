@@ -13,7 +13,7 @@ export const categorySeo: Record<string, PageSeo> = {
   supermarket: {
     title: 'سوپرمارکت آنلاین | خرید مواد غذایی و خواربار با تحویل سریع',
     description: 'سفارش آنلاین مواد غذایی، خواربار، لبنیات، نوشیدنی و پروتئین از سوپرمارکت bazarAzad با قیمت مناسب، تخفیف ویژه و ارسال سریع به سراسر کشور.',
-    path: '/supermarket',
+    path: '/category/supermarket',
     keywords: ['سوپرمارکت آنلاین', 'خرید خواربار', 'مواد غذایی', 'لبنیات', 'تحویل سریع'],
   },
   vegetables: {

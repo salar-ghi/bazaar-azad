@@ -106,7 +106,7 @@ const ProductImageSection: React.FC<ProductImageSectionProps> = ({ product }) =>
                       >
                         <img
                           src={img}
-                          alt=""
+                          alt={`${product.name} - تصویر کوچک ${i + 1}`}
                           width={48}
                           height={48}
                           loading="lazy"

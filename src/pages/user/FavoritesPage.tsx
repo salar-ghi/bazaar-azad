@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import { useUserStore } from '@/store/userStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -71,6 +72,12 @@ const FavoritesPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEO
+        title="علاقه‌مندی‌های من"
+        description="مشاهده و مدیریت لیست کالاهای مورد علاقه در بازار آزاد."
+        path="/user/favorites"
+        noindex
+      />
       <Navbar />
 
       <main className="flex-grow py-5 sm:py-6 bg-gray-50">

@@ -8,7 +8,7 @@
     <!-- Self-hosted variable Persian font preload (zero external CDN dependency) & API preconnect -->
     <link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://api.bazarazad.shop" crossorigin />
-    <script>if(location.pathname==='/'){try{var e='%VITE_API_BASE_URL%',b=(e&&e.indexOf('VITE_')<0?e:'https://api.bazarazad.shop/api').replace(/\/+$/,''),o=b.indexOf('/')===0?'':b.replace(/\/api$/i,''),d=innerWidth<768?'mobile':'desktop',p=fetch(b+'/Home/Index?device='+d,{headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(x){var h=x&&x.heroBanners,i,a,k,t,m,s,l;if(h)for(i=0;i<h.length;i++){a=h[i];k=a&&a.link&&String(a.link).trim();if(!k||k.indexOf('//')===0||/[\\\x00-\x1f]/.test(k)||!/^(\/|https?:)/i.test(k))continue;t=[a.device,a.deviceType,a.tag].concat(a.tags||[]).join().toLowerCase();if(/(desktop|mobile)/.test(t)&&t.indexOf(d)<0)continue;m=d==='mobile'?a.mobileImage:a.desktopImage;s=(m&&(m.imageBase64||m.imageUrl))||(d==='mobile'?a.mobileImageBase64||a.mobileImageUrl:a.desktopImageBase64||a.desktopImageUrl)||a.imageBase64||a.imageUrl;if(!s)continue;s=String(s).trim();if(/^https?:\/\/|^\/|^images\/|\.(png|jpe?g|gif|webp|avif)/i.test(s)&&s.indexOf('data:')!==0){l=document.createElement('link');l.rel='preload';l.as='image';l.setAttribute('fetchpriority','high');l.href=/^https?:\/\//i.test(s)?s:s.charAt(0)==='/'?(/^\/(placeholder|lovable-uploads|assets\/)/.test(s)?s:o+s):o+'/'+s;document.head.appendChild(l)}break}return x});p.catch(function(){});window.__HOME_PREFETCH__={device:d,promise:p}}catch(err){}}</script>
+    <script>if(location.pathname==='/'){try{var e='%VITE_API_BASE_URL%',b=(e&&e.indexOf('VITE_')<0?e:'https://api.bazarazad.shop/api').replace(/\/+$/,''),o=b.indexOf('/')===0?'':b.replace(/\/api$/i,''),d=innerWidth<768?'mobile':'desktop',p=fetch(b+'/Home/Index?device='+d,{headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(x){var h=x&&x.heroBanners,i,a,k,t,m,s,l;if(h)for(i=0;i<h.length;i++){a=h[i];k=a&&a.link&&String(a.link).trim();if(!k||k.indexOf('//')===0||/[\\\x00-\x1f]/.test(k)||!/^(\/|https?:)/i.test(k))continue;t=[a.device,a.deviceType,a.tag].concat(a.tags||[]).join().toLowerCase();if(/(desktop|mobile)/.test(t)&&t.indexOf(d)<0)continue;m=d==='mobile'?a.mobileImage:a.desktopImage;s=(m&&(m.imageBase64||m.imageUrl))||(d==='mobile'?a.mobileImageBase64||a.mobileImageUrl:a.desktopImageBase64||a.desktopImageUrl)||a.imageBase64||a.imageUrl;if(!s)continue;s=String(s).trim();if(/^https?:\/\/|^\/|^images\/|\.(png|jpe?g|gif|webp|avif)/i.test(s)&&s.indexOf('data:')!==0){l=document.createElement('link');l.rel='preload';l.as='image';l.setAttribute('fetchpriority','high');l.href=/^https?:\/\//i.test(s)?s:s.charAt(0)==='/'?(/^\/(placeholder|assets\/)/.test(s)?s:o+s):o+'/'+s;document.head.appendChild(l)}break}return x});p.catch(function(){});window.__HOME_PREFETCH__={device:d,promise:p}}catch(err){}}</script>
     <title>bazarAzad | خرید آنلاین</title>
     <meta name="description" content="خرید آنلاین موبایل، لپ‌تاپ، کالای دیجیتال، عطر و ادکلن، قهوه، لوازم آرایشی و تجهیزات ورزشی در bazarAzad؛ مشاهده قیمت، مشخصات و مقایسه محصولات." />
     <meta name="keywords" content="فروشگاه اینترنتی، خرید آنلاین، موبایل، لپ‌تاپ، لوازم دیجیتال، آرایشی بهداشتی، ورزشی، کتاب، تخفیف" />
@@ -35,13 +35,23 @@
         {
           "@type": "Organization",
           "name": "bazarAzad",
+          "alternateName": "بازار آزاد",
           "url": "https://bazarazad.shop"
         },
         {
           "@type": "WebSite",
           "name": "bazarAzad",
+          "alternateName": "بازار آزاد",
           "url": "https://bazarazad.shop",
-          "inLanguage": "fa-IR"
+          "inLanguage": "fa-IR",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://bazarazad.shop/category/all?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
         }
       ]
     }
@@ -51,7 +61,6 @@
   <body>
     <div id="root"></div>
     
-    <!-- <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script> -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -3,8 +3,7 @@ import { Award, Bike, Dumbbell, ShieldCheck, Target, Timer, Zap } from "lucide-r
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import { categorySeo } from "@/lib/seo-config";
-import { buildItemListJsonLd } from "@/lib/product-seo";
+import { buildCategorySeo } from "@/lib/product-seo";
 import CategoryHeroBanner from "@/components/category/CategoryHeroBanner";
 import CategoryShell from "@/components/category/CategoryShell";
 import FacetSidebar from "@/components/filters/FacetSidebar";
@@ -106,17 +105,28 @@ const SportsPage = () => {
     </>
   );
 
+  const seoData = useMemo(
+    () =>
+      buildCategorySeo({
+        slug: "sports",
+        categoryName: "لوازم ورزشی",
+        products: sourceProducts,
+        path: "/category/sports",
+      }),
+    [sourceProducts],
+  );
+
   return (
     <div
       dir="rtl"
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-50 via-white to-cyan-50/35"
     >
       <SEO
-        title={categorySeo["sports"].title}
-        description={categorySeo["sports"].description}
-        path={categorySeo["sports"].path}
-        keywords={categorySeo["sports"].keywords}
-        jsonLd={buildItemListJsonLd("لوازم ورزشی و سلامت", filteredAndSortedProducts)}
+        title={seoData.title}
+        description={seoData.description}
+        path={seoData.path}
+        keywords={seoData.keywords}
+        jsonLd={seoData.jsonLd}
       />
       <Navbar />
 

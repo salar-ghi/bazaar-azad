@@ -100,10 +100,19 @@ const Index = () => {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
             name: 'bazarAzad',
+            alternateName: 'بازار آزاد',
             url: 'https://bazarazad.shop/',
             inLanguage: 'fa-IR',
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: {
+                '@type': 'EntryPoint',
+                urlTemplate: 'https://bazarazad.shop/category/all?q={search_term_string}',
+              },
+              'query-input': 'required name=search_term_string',
+            },
           },
-          buildItemListJsonLd('محصولات منتخب bazarAzad', seoProducts),
+          buildItemListJsonLd('محصولات منتخب بازار آزاد', seoProducts),
         ]}
       />
 

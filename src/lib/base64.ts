@@ -83,7 +83,6 @@ export function toImageSrc(
     // Local Vite public assets stay as-is; everything else resolves against backend.
     if (
       trimmed.startsWith("/placeholder") ||
-      trimmed.startsWith("/lovable-uploads") ||
       trimmed.startsWith("/assets/")
     ) {
       return trimmed;

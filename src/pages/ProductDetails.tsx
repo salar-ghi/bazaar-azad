@@ -24,17 +24,22 @@ import ProductPurchaseBox from '@/components/product/ProductPurchaseBox';
 import ProductDetailsSkeleton from '@/components/product/ProductDetailsSkeleton';
 import LazySection from '@/components/common/LazySection';
 
-import SEO from '@/components/seo/SEO';
+import SEO, { resolveAbsoluteImageUrl } from '@/components/seo/SEO';
 
 const ProductReviews = lazy(() => import('@/components/product/ProductReviews'));
 const ProductRecommendations = lazy(
   () => import('@/components/product/ProductRecommendations'),
 );
 import {
+  buildProductTitle,
   buildProductDescription,
   buildProductJsonLd,
   buildBreadcrumbJsonLd,
   buildProductKeywords,
+  getProductFinalPriceToman,
+  getProductOldPriceToman,
+  isProductSeoInStock,
+  localizeCategory,
 } from '@/lib/product-seo';
 import { useReviewStore, type Review } from '@/store/reviewStore';
 import { useBrowsingHistoryStore } from '@/store/browsingHistoryStore';
@@ -219,13 +224,35 @@ const ProductDetails = () => {
 
   const seoMeta = useMemo(() => {
     if (!product) return null;
-    return {
-      title: `خرید ${product.name}${product.brand ? ` ${product.brand}` : ''} | قیمت و مشخصات`,
-      description: buildProductDescription(product),
-      keywords: buildProductKeywords(product),
-      jsonLd: [buildProductJsonLd(product), buildBreadcrumbJsonLd(product)],
+    const effectiveProduct: Product = {
+      ...product,
+      rating: averageRating || product.rating,
+      reviewCount: reviews.length || product.reviewCount,
     };
-  }, [product]);
+    const priceToman = getProductFinalPriceToman(effectiveProduct);
+    const oldPriceToman = getProductOldPriceToman(effectiveProduct);
+    const inStock = isProductSeoInStock(effectiveProduct);
+    const guarantee = formatWarrantyLabel(effectiveProduct);
+
+    return {
+      title: buildProductTitle(effectiveProduct),
+      description: buildProductDescription(effectiveProduct),
+      image: resolveAbsoluteImageUrl(effectiveProduct.image),
+      keywords: buildProductKeywords(effectiveProduct),
+      productMeta: {
+        id: effectiveProduct.id,
+        name: effectiveProduct.name,
+        priceToman,
+        oldPriceToman,
+        inStock,
+        guarantee,
+      },
+      jsonLd: [
+        buildProductJsonLd(effectiveProduct),
+        buildBreadcrumbJsonLd(effectiveProduct),
+      ],
+    };
+  }, [product, averageRating, reviews.length]);
 
   const productMetaRef = useRef<{
     id: number;
@@ -388,6 +415,12 @@ const ProductDetails = () => {
   
   if (!product) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+      <SEO
+        title="محصول یافت نشد"
+        description="محصول مورد نظر در فروشگاه اینترنتی بازار آزاد یافت نشد."
+        path={id ? `/product/${id}` : '/'}
+        noindex
+      />
       <div className="text-center p-8">
         <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
           <Package className="h-12 w-12 text-gray-400" />
@@ -402,7 +435,7 @@ const ProductDetails = () => {
     </div>
   );
 
-  const categoryName = categoryNameMap[product.category] || product.category;
+  const categoryName = categoryNameMap[product.category] || localizeCategory(product.category) || product.category;
   const handleToggleWishlist = () => toggleWishlist(product);
   const handleShare = async () => {
     const url = window.location.href;
@@ -438,9 +471,10 @@ const ProductDetails = () => {
           title={seoMeta.title}
           description={seoMeta.description}
           path={`/product/${product.id}`}
-          image={product.image}
+          image={seoMeta.image}
           type="product"
           keywords={seoMeta.keywords}
+          productMeta={seoMeta.productMeta}
           jsonLd={seoMeta.jsonLd}
         />
       )}
