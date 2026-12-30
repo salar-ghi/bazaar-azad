@@ -67,7 +67,7 @@ const categories: Category[] = [
     name: 'همه دسته‌بندی‌ها',
     icon: <ShoppingBag className="h-6 w-6" />,
     color: 'bg-gray-100 text-gray-600',
-    link: '/categories',
+    link: '/category/all',
   },
 ];
 

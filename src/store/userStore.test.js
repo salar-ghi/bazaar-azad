@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useUserStore } from './userStore';
-import { clearAuthTokens } from '../lib/auth';
+import { clearAuthTokens, getAuthToken, setAuthTokens } from '../lib/auth';
 import { mapApiAddress, toApiAddressPayload } from '../lib/services/userService';
 
 function encodeBase64UrlUtf8(obj) {
@@ -232,5 +232,77 @@ describe('userStore profile & address persistence across sign-out and sign-in', 
     });
     await useUserStore.getState().hydrateProfile();
     expect(fetchCalls).toBe(0);
+    expect(useUserStore.getState().isAuthenticated).toBe(false);
+    expect(useUserStore.getState().user).toBeNull();
+  });
+
+  test('skips /api/User/* calls and clears stale auth when JWT exp claim is expired', async () => {
+    let fetchCalls = 0;
+    globalThis.fetch = async () => {
+      fetchCalls += 1;
+      return new Response('{}', { status: 200 });
+    };
+
+    const expiredToken = makeJwt({
+      sub: '77',
+      unique_name: 'mina',
+      exp: Math.floor(Date.now() / 1000) - 60,
+    });
+    setAuthTokens(expiredToken, 'refresh-expired');
+
+    expect(getAuthToken()).toBeNull();
+
+    useUserStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '77',
+        username: 'mina',
+        phoneNumber: '09123334455',
+        addresses: [],
+        orders: [],
+      },
+    });
+
+    await useUserStore.getState().hydrateProfile();
+    expect(fetchCalls).toBe(0);
+    expect(useUserStore.getState().isAuthenticated).toBe(false);
+    expect(useUserStore.getState().user).toBeNull();
+  });
+
+  test('clears stale auth state once when /api/User/profile returns 401 without retrying', async () => {
+    const validToken = makeJwt({
+      sub: '88',
+      unique_name: 'ali',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    setAuthTokens(validToken, 'refresh-valid');
+
+    let userCalls = 0;
+    globalThis.fetch = async (url) => {
+      const urlStr = String(url);
+      if (urlStr.includes('/User/')) {
+        userCalls += 1;
+        return new Response('Unauthorized', { status: 401 });
+      }
+      return new Response('{}', { status: 200 });
+    };
+
+    useUserStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '88',
+        username: 'ali',
+        phoneNumber: '09120000000',
+        addresses: [],
+        orders: [],
+      },
+    });
+
+    await useUserStore.getState().hydrateProfile();
+    // Promise.allSettled sends profile + addresses once each, never retries
+    expect(userCalls).toBe(2);
+    expect(getAuthToken()).toBeNull();
+    expect(useUserStore.getState().isAuthenticated).toBe(false);
+    expect(useUserStore.getState().user).toBeNull();
   });
 });

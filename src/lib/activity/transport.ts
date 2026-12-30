@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api";
+import { getAuthToken } from "@/lib/auth-token";
 import type { ActivityBatchPayload, ActivityTransportResult } from "./types";
 
 /**
@@ -16,20 +17,6 @@ function resolveActivityEndpoint(): string {
   if (custom) return custom.trim();
   if (!API_BASE_URL) return "";
   return `${API_BASE_URL.replace(/\/+$/, "")}/Activity/batch`;
-}
-
-function readAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const authToken = window.localStorage.getItem("auth_token");
-    if (authToken) {
-      const expiresAt = Number(window.localStorage.getItem("auth_token_expires_at") || 0);
-      if (!expiresAt || Date.now() < expiresAt) return authToken;
-    }
-    return window.localStorage.getItem("token");
-  } catch {
-    return null;
-  }
 }
 
 function byteLength(str: string): number {
@@ -72,7 +59,7 @@ async function postSingleChunk(
   unload: boolean,
 ): Promise<ActivityTransportResult> {
   const body = JSON.stringify(chunk);
-  const token = readAuthToken();
+  const token = getAuthToken();
 
   // During page unload for anonymous visitors, sendBeacon is the lightest non-blocking option.
   if (

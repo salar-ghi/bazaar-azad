@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchHomeData, HomeApiResponse } from "@/lib/api";
-import { buildCategoryTree } from "@/hooks/useCategoryTree";
+import { seedCategoryTreeFromHome } from "@/hooks/useCategoryTree";
 import type { BannerDevice } from "@/lib/home-banners";
 
 const MOBILE_BREAKPOINT_QUERY = "(max-width: 767px)";
@@ -94,12 +94,8 @@ export function useHomeData(explicitDevice?: BannerDevice) {
   const snapshot = useMemo(() => readHomeSnapshot(device), [device]);
 
   useEffect(() => {
-    const rawTree = snapshot?.data?.categoryTree;
-    if (Array.isArray(rawTree) && rawTree.length > 0 && !queryClient.getQueryData(["category-tree"])) {
-      const built = buildCategoryTree(rawTree);
-      if (built.length > 0) {
-        queryClient.setQueryData(["category-tree"], built);
-      }
+    if (snapshot?.data) {
+      seedCategoryTreeFromHome(queryClient, snapshot.data);
     }
   }, [snapshot, queryClient]);
 
@@ -108,12 +104,7 @@ export function useHomeData(explicitDevice?: BannerDevice) {
     queryFn: async ({ signal }) => {
       const fresh = await fetchHomeData(device, signal);
       writeHomeSnapshot(device, fresh);
-      if (Array.isArray(fresh.categoryTree) && fresh.categoryTree.length > 0) {
-        const built = buildCategoryTree(fresh.categoryTree);
-        if (built.length > 0) {
-          queryClient.setQueryData(["category-tree"], built);
-        }
-      }
+      seedCategoryTreeFromHome(queryClient, fresh);
       return fresh;
     },
     initialData: snapshot?.data,

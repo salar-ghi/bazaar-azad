@@ -109,7 +109,7 @@ const CategoryPage: React.FC<CategoryPageProps> = ({ categoryOverride }) => {
     setSearchTerm(urlQuery);
   }, [urlQuery]);
 
-  const { data: categoryTree = [] } = useCategoryTree();
+  const { data: categoryTree = [] } = useCategoryTree({ requireFullTree: true });
   const { data: apiData, isLoading } = useCategoryProducts(category);
 
   const matchedNode = useMemo(

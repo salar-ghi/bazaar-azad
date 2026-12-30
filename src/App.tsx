@@ -7,6 +7,7 @@ import ActivityTrackerBootstrap from "./components/common/ActivityTrackerBootstr
 import { routeLoaders } from "./lib/route-prefetch";
 import { useBannerDevice } from "./hooks/useHomeData";
 import { peekGuestBasketId } from "./lib/services/basketService";
+import { isTokenValid } from "./lib/auth";
 import { useBasketStore } from "./store/basketStore";
 import { useUserStore } from "./store/userStore";
 import { useWishlistStore } from "./store/wishlistStore";
@@ -109,6 +110,10 @@ const BasketBootstrap = () => {
         : null;
 
     if (isAuthenticated && normalizedUserId) {
+      if (!isTokenValid()) {
+        useUserStore.getState().logout();
+        return;
+      }
       if (isHydratingProfile) return;
       if (profileHydratedForUserId !== normalizedUserId) {
         void hydrateProfile();

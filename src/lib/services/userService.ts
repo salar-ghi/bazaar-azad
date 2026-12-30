@@ -1,4 +1,5 @@
 import {
+  ApiError,
   addUserAddress,
   deleteUserAddress,
   fetchUserAddresses,
@@ -8,6 +9,7 @@ import {
   type ApiUserAddress,
   type ApiUserProfile,
 } from '@/lib/api';
+import { clearAuthTokens, getAuthToken } from '@/lib/auth';
 import type { User, UserAddress } from '@/store/userStore';
 
 export function normalizePhoneKey(phone?: string | null): string {
@@ -100,14 +102,32 @@ export function mapApiProfileFields(raw?: ApiUserProfile | null): Partial<User> 
   return result;
 }
 
+function isUnauthorizedRejection(res: PromiseSettledResult<unknown>): boolean {
+  return (
+    res.status === 'rejected' &&
+    res.reason instanceof ApiError &&
+    res.reason.statusCode === 401
+  );
+}
+
 export async function loadRemoteUserData(
   userId: string | number,
   signal?: AbortSignal,
-): Promise<{ profile: Partial<User>; addresses: UserAddress[] | null }> {
+): Promise<{ profile: Partial<User>; addresses: UserAddress[] | null; unauthorized?: boolean }> {
+  if (!getAuthToken()) {
+    clearAuthTokens();
+    return { profile: {}, addresses: null, unauthorized: true };
+  }
+
   const [profileRes, addressesRes] = await Promise.allSettled([
     fetchUserProfile(userId, signal),
     fetchUserAddresses(userId, signal),
   ]);
+
+  if (isUnauthorizedRejection(profileRes) || isUnauthorizedRejection(addressesRes)) {
+    clearAuthTokens();
+    return { profile: {}, addresses: null, unauthorized: true };
+  }
 
   const profile =
     profileRes.status === 'fulfilled' ? mapApiProfileFields(profileRes.value) : {};
@@ -126,6 +146,7 @@ export async function syncRemoteUserProfile(
   userId: string | number,
   user: Pick<User, 'name' | 'lastName' | 'email' | 'phoneNumber' | 'username'>,
 ): Promise<Partial<User> | null> {
+  if (!getAuthToken()) return null;
   try {
     const updated = await updateUserProfile(userId, {
       id: userId,
@@ -137,7 +158,10 @@ export async function syncRemoteUserProfile(
       username: user.username,
     });
     return updated ? mapApiProfileFields(updated) : null;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
     return null;
   }
 }
@@ -146,10 +170,14 @@ export async function createRemoteAddress(
   userId: string | number,
   address: Omit<UserAddress, 'id'>,
 ): Promise<UserAddress | null> {
+  if (!getAuthToken()) return null;
   try {
     const created = await addUserAddress(toApiAddressPayload(userId, address));
     return created ? mapApiAddress(created) : null;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
     return null;
   }
 }
@@ -159,19 +187,27 @@ export async function editRemoteAddress(
   addressId: number,
   address: UserAddress,
 ): Promise<boolean> {
+  if (!getAuthToken()) return false;
   try {
     await updateUserAddress(addressId, toApiAddressPayload(userId, address));
     return true;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
     return false;
   }
 }
 
 export async function removeRemoteAddress(addressId: number): Promise<boolean> {
+  if (!getAuthToken()) return false;
   try {
     await deleteUserAddress(addressId);
     return true;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
     return false;
   }
 }

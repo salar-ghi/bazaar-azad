@@ -31,7 +31,10 @@ const BottomCategorySheet: React.FC<BottomCategorySheetProps> = ({
   open,
   onOpenChange,
 }) => {
-  const { data: tree = [], isLoading } = useCategoryTree({ enabled: true });
+  const { data: tree = [], isLoading } = useCategoryTree({
+    enabled: open,
+    requireFullTree: true,
+  });
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

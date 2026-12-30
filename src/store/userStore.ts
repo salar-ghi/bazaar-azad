@@ -5,6 +5,7 @@ import {
   apiLogin,
   apiSignup,
   clearAuthTokens,
+  decodeJwtPayload,
   getAuthToken,
   setAuthTokens,
   type LoginResponse,
@@ -99,31 +100,8 @@ interface UserStore {
   removeAddress: (addressId: number) => void;
 }
 
-function decodeBase64Utf8(base64: string): string {
-  const atobFn =
-    typeof globalThis !== 'undefined' && typeof globalThis.atob === 'function'
-      ? globalThis.atob.bind(globalThis)
-      : null;
-  if (!atobFn) return '';
-  const binary = atobFn(base64);
-  if (typeof TextDecoder !== 'undefined') {
-    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-    return new TextDecoder('utf-8').decode(bytes);
-  }
-  return binary;
-}
-
 function parseJwtPayload(token: string): Record<string, unknown> {
-  try {
-    const [, payload] = token.split('.');
-    if (!payload) return {};
-    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
-    const decoded = decodeBase64Utf8(padded);
-    return decoded ? (JSON.parse(decoded) as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
+  return decodeJwtPayload(token) ?? {};
 }
 
 function pickString(...candidates: unknown[]): string {
@@ -389,13 +367,15 @@ export const useUserStore = create<UserStore>()(
           set({ isHydratingProfile: false, profileHydratedForUserId: null });
           return;
         }
-        const legacyToken =
-          typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-        if (!getAuthToken() && !legacyToken) {
-          set({
+        if (!getAuthToken()) {
+          clearAuthTokens();
+          set((state) => ({
+            user: null,
+            isAuthenticated: false,
             isHydratingProfile: false,
-            profileHydratedForUserId: String(current.id),
-          });
+            profileHydratedForUserId: null,
+            savedProfiles: upsertSavedProfiles(state.savedProfiles, state.user),
+          }));
           return;
         }
         const targetId = String(current.id);
@@ -408,7 +388,23 @@ export const useUserStore = create<UserStore>()(
 
         const task = (async () => {
           try {
-            const { profile, addresses } = await loadRemoteUserData(current.id);
+            const { profile, addresses, unauthorized } = await loadRemoteUserData(current.id);
+            if (unauthorized) {
+              clearAuthTokens();
+              set((state) => {
+                if (!state.user || String(state.user.id) !== targetId) {
+                  return state;
+                }
+                return {
+                  user: null,
+                  isAuthenticated: false,
+                  isHydratingProfile: false,
+                  profileHydratedForUserId: null,
+                  savedProfiles: upsertSavedProfiles(state.savedProfiles, state.user),
+                };
+              });
+              return;
+            }
             set((state) => {
               if (!state.isAuthenticated || !state.user || String(state.user.id) !== targetId) {
                 return state;
@@ -477,12 +473,10 @@ export const useUserStore = create<UserStore>()(
             savedProfiles: upsertSavedProfiles(state.savedProfiles, nextUser),
           };
         });
-        const legacyToken =
-          typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
         if (
           snapshotForSync &&
           hasValidRemoteUserId((snapshotForSync as User).id) &&
-          (getAuthToken() || legacyToken)
+          getAuthToken()
         ) {
           const u = snapshotForSync as User;
           void syncRemoteUserProfile(u.id, {
@@ -521,7 +515,7 @@ export const useUserStore = create<UserStore>()(
           };
         });
 
-        if (hasValidRemoteUserId(activeUserId)) {
+        if (hasValidRemoteUserId(activeUserId) && getAuthToken()) {
           const ownerId = activeUserId;
           const tempId = localId;
           void createRemoteAddress(ownerId, address).then((created) => {
@@ -568,7 +562,7 @@ export const useUserStore = create<UserStore>()(
           };
         });
 
-        if (hasValidRemoteUserId(activeUserId) && updatedTarget) {
+        if (hasValidRemoteUserId(activeUserId) && updatedTarget && getAuthToken()) {
           void editRemoteAddress(activeUserId, addressId, updatedTarget);
         }
       },
@@ -592,7 +586,7 @@ export const useUserStore = create<UserStore>()(
           };
         });
 
-        if (hasValidRemoteUserId(activeUserId)) {
+        if (hasValidRemoteUserId(activeUserId) && getAuthToken()) {
           void removeRemoteAddress(addressId);
         }
       },
@@ -611,10 +605,20 @@ export const useUserStore = create<UserStore>()(
           incoming.savedProfiles ?? currentState.savedProfiles,
           user,
         );
+        const hasValidSession = Boolean(incoming.isAuthenticated && getAuthToken());
+        if (incoming.isAuthenticated && !hasValidSession) {
+          clearAuthTokens();
+        }
         return {
           ...currentState,
           ...incoming,
-          user: user ? mergeUserWithSavedProfile(user, findSavedAccountProfile(savedProfiles, user)) : null,
+          isAuthenticated: hasValidSession,
+          user:
+            hasValidSession && user
+              ? mergeUserWithSavedProfile(user, findSavedAccountProfile(savedProfiles, user))
+              : null,
+          isHydratingProfile: false,
+          profileHydratedForUserId: null,
           savedProfiles,
         };
       },

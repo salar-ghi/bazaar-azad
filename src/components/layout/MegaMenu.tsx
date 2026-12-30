@@ -65,7 +65,10 @@ function resolveCategoryIcon(node: Pick<CategoryTreeNode, 'name' | 'slug'>): {
 const MegaMenu: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [hasHovered, setHasHovered] = useState(false);
-  const { data: tree = [], isLoading } = useCategoryTree({ enabled: open || hasHovered });
+  const { data: tree = [], isLoading } = useCategoryTree({
+    enabled: open || hasHovered,
+    requireFullTree: true,
+  });
   const [activeId, setActiveId] = useState<number | null>(null);
 
   useEffect(() => {

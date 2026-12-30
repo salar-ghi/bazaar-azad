@@ -1,5 +1,6 @@
 import type { BannerDevice, BannerImage } from "./home-banners";
 import type { PricingStrategy, ProductContentBlock } from "@/types/product";
+import { clearAuthTokens, getAuthToken } from "./auth-token";
 
 // export const API_BASE_URL = "https://localhost:5000/api";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -492,13 +493,7 @@ export class ApiError extends Error {
 }
 
 function readStoredAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  const authToken = window.localStorage.getItem("auth_token");
-  if (authToken) {
-    const expiresAt = Number(window.localStorage.getItem("auth_token_expires_at") || 0);
-    if (!expiresAt || Date.now() < expiresAt) return authToken;
-  }
-  return window.localStorage.getItem("token");
+  return getAuthToken();
 }
 
 async function parseErrorPayload(res: Response): Promise<{
@@ -964,12 +959,25 @@ export async function fetchUserProfile(
   _userId?: string | number,
   signal?: AbortSignal,
 ): Promise<ApiUserProfile> {
-  const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
-    `${USER_API_BASE}/profile`,
-    undefined,
-    signal,
-  );
-  return unwrapApiData(raw);
+  if (!readStoredAuthToken()) {
+    throw new ApiError("Authentication required", {
+      statusCode: 401,
+      errorCode: "NO_VALID_TOKEN",
+    });
+  }
+  try {
+    const raw = await apiFetch<ApiUserProfile | { data?: ApiUserProfile }>(
+      `${USER_API_BASE}/profile`,
+      undefined,
+      signal,
+    );
+    return unwrapApiData(raw);
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
+    throw err;
+  }
 }
 
 export async function updateUserProfile(
@@ -977,6 +985,12 @@ export async function updateUserProfile(
   profile: ApiUpdateUserProfileRequest,
   signal?: AbortSignal,
 ): Promise<ApiUserProfile | void> {
+  if (!readStoredAuthToken()) {
+    throw new ApiError("Authentication required", {
+      statusCode: 401,
+      errorCode: "NO_VALID_TOKEN",
+    });
+  }
   const body = JSON.stringify({
     id: userId,
     firstName: profile.firstName ?? profile.name,
@@ -998,13 +1012,26 @@ export async function fetchUserAddresses(
   userId: string | number,
   signal?: AbortSignal,
 ): Promise<ApiUserAddress[]> {
-  const raw = await apiFetch<ApiUserAddress[] | { data?: ApiUserAddress[] }>(
-    `${USER_API_BASE}/addresses/search/user?userId=${encodeURIComponent(String(userId))}`,
-    undefined,
-    signal,
-  );
-  const unwrapped = unwrapApiData(raw);
-  return Array.isArray(unwrapped) ? unwrapped : [];
+  if (!readStoredAuthToken()) {
+    throw new ApiError("Authentication required", {
+      statusCode: 401,
+      errorCode: "NO_VALID_TOKEN",
+    });
+  }
+  try {
+    const raw = await apiFetch<ApiUserAddress[] | { data?: ApiUserAddress[] }>(
+      `${USER_API_BASE}/addresses/search/user?userId=${encodeURIComponent(String(userId))}`,
+      undefined,
+      signal,
+    );
+    const unwrapped = unwrapApiData(raw);
+    return Array.isArray(unwrapped) ? unwrapped : [];
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 401) {
+      clearAuthTokens();
+    }
+    throw err;
+  }
 }
 
 export async function addUserAddress(

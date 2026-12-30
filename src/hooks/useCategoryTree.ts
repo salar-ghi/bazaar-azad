@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   fetchAllCategoriesCached,
   fetchCategoryTree,
   findCategoryBySlug,
+  type ApiCategory,
   type BackendCategory,
   type HomeApiResponse,
 } from "@/lib/api";
@@ -12,6 +13,7 @@ export interface CategoryTreeNode {
   id: number;
   name: string;
   slug?: string;
+  link?: string;
   parentId: number | null;
   image?: string;
   productCount: number;
@@ -231,7 +233,10 @@ export function flattenCategoryTree(tree: CategoryTreeNode[]): CategoryTreeNode[
   return result;
 }
 
-export function getCategoryHref(node: Pick<CategoryTreeNode, "id" | "slug">): string {
+export function getCategoryHref(node: Pick<CategoryTreeNode, "id" | "slug" | "link">): string {
+  if (node.link && node.link.startsWith("/")) {
+    return node.link;
+  }
   const segment = node.slug?.trim() || String(node.id);
   return `/category/${segment}`;
 }
@@ -332,34 +337,179 @@ export function getActiveTopCategories(
   return selected.length > 0 ? selected : FALLBACK_TOP_CATEGORIES.slice(0, limit);
 }
 
-async function loadCategoryTree(signal?: AbortSignal): Promise<CategoryTreeNode[]> {
+const CATEGORY_TREE_QUERY_KEY = ["category-tree"] as const;
+const CATEGORY_TREE_ORIGIN_KEY = ["category-tree-origin"] as const;
+
+function extractSlugFromCategoryLink(link?: string): string | undefined {
+  if (!link) return undefined;
+  const clean = link.trim().split("#")[0].split("?")[0];
+  const match = clean.match(/\/category\/([^/]+)\/?$/i);
+  if (match && match[1] && match[1].toLowerCase() !== "all") {
+    return decodeURIComponent(match[1]);
+  }
+  return undefined;
+}
+
+function normalizeSafeCategoryLink(link?: string): string | undefined {
+  if (!link) return undefined;
+  const trimmed = link.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+export function buildCategoryTreeFromHomeCategories(
+  categories: ApiCategory[],
+): CategoryTreeNode[] {
+  if (!Array.isArray(categories) || categories.length === 0) return [];
+  const nodes: CategoryTreeNode[] = [];
+  const seen = new Set<number>();
+
+  categories.forEach((raw, idx) => {
+    if (!raw || typeof raw.name !== "string" || !raw.name.trim()) return;
+    const rawExt = raw as ApiCategory & {
+      slug?: string;
+      productCount?: number;
+      totalProductCount?: number;
+    };
+    const numericId =
+      typeof raw.id === "number" && Number.isFinite(raw.id)
+        ? raw.id
+        : typeof raw.id === "string" && /^\d+$/.test(raw.id.trim())
+          ? Number(raw.id.trim())
+          : -(idx + 1);
+    if (seen.has(numericId)) return;
+    seen.add(numericId);
+
+    const safeLink = normalizeSafeCategoryLink(raw.link);
+    const slug =
+      normalizeSlug(rawExt.slug) ?? extractSlugFromCategoryLink(raw.link);
+    const explicitCount = Math.max(
+      toSafeCount(rawExt.productCount),
+      toSafeCount(rawExt.totalProductCount),
+    );
+    const count = explicitCount > 0 ? explicitCount : 1;
+
+    nodes.push({
+      id: numericId,
+      name: raw.name.trim(),
+      slug,
+      link: safeLink,
+      parentId: null,
+      image: normalizeImage(raw.imageUrl),
+      productCount: count,
+      totalProductCount: count,
+      children: [],
+    });
+  });
+
+  return nodes;
+}
+
+/**
+ * Seeds React Query's `["category-tree"]` cache directly from `GET /api/Home/Index`
+ * (`categoryTree` first, falling back to `categories`) so the homepage avoids extra
+ * `/Category/tree` or `/Category/categories` requests during initial load.
+ */
+export function seedCategoryTreeFromHome(
+  queryClient: QueryClient,
+  homeData?: HomeApiResponse | null,
+): boolean {
+  if (!homeData) return false;
+
+  if (Array.isArray(homeData.categoryTree) && homeData.categoryTree.length > 0) {
+    const built = buildCategoryTree(homeData.categoryTree);
+    if (built.length > 0) {
+      queryClient.setQueryData(CATEGORY_TREE_QUERY_KEY, built, {
+        updatedAt: Date.now(),
+      });
+      queryClient.setQueryData(CATEGORY_TREE_ORIGIN_KEY, "full");
+      return true;
+    }
+  }
+
+  if (Array.isArray(homeData.categories) && homeData.categories.length > 0) {
+    if (queryClient.getQueryData(CATEGORY_TREE_ORIGIN_KEY) === "full") {
+      return true;
+    }
+    const built = buildCategoryTreeFromHomeCategories(homeData.categories);
+    if (built.length > 0) {
+      queryClient.setQueryData(CATEGORY_TREE_QUERY_KEY, built, {
+        updatedAt: 0,
+      });
+      queryClient.setQueryData(CATEGORY_TREE_ORIGIN_KEY, "home-categories");
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function loadCategoryTree(
+  queryClient: QueryClient,
+  signal?: AbortSignal,
+): Promise<CategoryTreeNode[]> {
   try {
     const treePayload = await fetchCategoryTree(signal);
     const normalized = buildCategoryTree(treePayload);
-    if (normalized.length > 0) return normalized;
+    if (normalized.length > 0) {
+      queryClient.setQueryData(CATEGORY_TREE_ORIGIN_KEY, "full");
+      return normalized;
+    }
   } catch {
     // `/api/Category/tree` may not be deployed yet — fall back to flat categories.
   }
 
   const flatCategories = await fetchAllCategoriesCached(signal);
-  return buildCategoryTree(flatCategories);
+  const normalized = buildCategoryTree(flatCategories);
+  if (normalized.length > 0) {
+    queryClient.setQueryData(CATEGORY_TREE_ORIGIN_KEY, "full");
+  }
+  return normalized;
 }
 
-export function useCategoryTree(options?: { enabled?: boolean }) {
+export function useCategoryTree(options?: {
+  enabled?: boolean;
+  requireFullTree?: boolean;
+}) {
   const queryClient = useQueryClient();
+  const isHomeFetching = useIsFetching({ queryKey: ["home-data"] }) > 0;
   const homeDesktop = queryClient.getQueryData<HomeApiResponse>(["home-data", "desktop"]);
   const homeMobile = queryClient.getQueryData<HomeApiResponse>(["home-data", "mobile"]);
-  const homeTreePayload = homeDesktop?.categoryTree ?? homeMobile?.categoryTree;
-  const seededTree = useMemo(
-    () => (homeTreePayload ? buildCategoryTree(homeTreePayload) : undefined),
-    [homeTreePayload],
-  );
+  const homeData = homeDesktop ?? homeMobile;
+
+  const seeded = useMemo(() => {
+    if (homeData?.categoryTree && homeData.categoryTree.length > 0) {
+      const nodes = buildCategoryTree(homeData.categoryTree);
+      if (nodes.length > 0) return { nodes, isFull: true };
+    }
+    if (homeData?.categories && homeData.categories.length > 0) {
+      const nodes = buildCategoryTreeFromHomeCategories(homeData.categories);
+      if (nodes.length > 0) return { nodes, isFull: false };
+    }
+    return undefined;
+  }, [homeData]);
+
+  const isHomeRoute =
+    typeof window !== "undefined" && window.location.pathname === "/";
+  const requireFullTree = options?.requireFullTree ?? false;
+  const wantEnabled = options?.enabled ?? true;
+
+  // On `/`, wait for `Home/Index` to settle before falling back to `/Category/*`,
+  // and skip extra fetches completely for summary consumers (like Footer) when Home already seeded categories.
+  const canFetchFromNetwork =
+    wantEnabled &&
+    !(isHomeRoute && isHomeFetching) &&
+    !(seeded?.isFull) &&
+    !(isHomeRoute && !requireFullTree && Boolean(seeded?.nodes?.length || homeData));
 
   return useQuery<CategoryTreeNode[]>({
-    queryKey: ["category-tree"],
-    queryFn: ({ signal }) => loadCategoryTree(signal),
-    enabled: options?.enabled ?? true,
-    initialData: seededTree && seededTree.length > 0 ? seededTree : undefined,
+    queryKey: CATEGORY_TREE_QUERY_KEY,
+    queryFn: ({ signal }) => loadCategoryTree(queryClient, signal),
+    enabled: canFetchFromNetwork,
+    initialData: seeded && seeded.nodes.length > 0 ? seeded.nodes : undefined,
+    initialDataUpdatedAt: seeded?.isFull ? Date.now() : 0,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
